@@ -34,15 +34,18 @@ BARS.forEach(B=>{ B.alongU=B.nn[0]===0; B.face=B.alongU?(B.nn[1]<0?B.a[1]:B.b[1]
 const MAXB=6;
 
 /* ---------- nav grid: half foot cells around the house and the yard ---------- */
-const CS=0.5, U0=-50, V0=-46, NU=280, NV=240, NC=NU*NV;
+const CS=0.5, U0=-50, V0=-90, NU=280, NV=330, NC=NU*NV;
 const cell=(u,v)=>{ const i=Math.floor((u-U0)/CS), j=Math.floor((v-V0)/CS); return (i<0||j<0||i>=NU||j>=NV)?-1:j*NU+i; };
 const cu_=c=>U0+((c%NU)+0.5)*CS, cv_=c=>V0+(Math.floor(c/NU)+0.5)*CS;
-let WALL=null, BID=null, GROUND=null;
+let WALL=null, BID=null, GROUND=null, OBH=null, TREEC=[];   // WALL: 1 house wall, 2 yard obstacle, 3 tree trunk; OBH: obstacle height
+const onDeck=(u,v)=>u>-3&&u<9.8&&v>-12.2&&v<-0.1;
 const inHouse=(u,v)=>(u>-0.1&&u<38.15&&v>-0.1&&v<24.45)||(u>-16.1&&u<0.3&&v>-2.95&&v<12.6)||(u>37.9&&u<40&&v>9.5&&v<15.1);
 function pip(pt,poly){ let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i],b=poly[j]; if(((a[1]>pt[1])!==(b[1]>pt[1]))&&(pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])) c=!c; } return c; }
 function markSeg(a,b,th){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/0.15);
   for(let k=0;k<=n;k++){ const u=a[0]+(b[0]-a[0])*k/n, v=a[1]+(b[1]-a[1])*k/n; for(let du=-th;du<=th;du+=0.2) for(let dv=-th;dv<=th;dv+=0.2){ const c=cell(u+du,v+dv); if(c>=0) WALL[c]=1; } } }
-function buildGrid(){ if(WALL) return; WALL=new Uint8Array(NC); BID=new Int8Array(NC).fill(-1); GROUND=new Float32Array(NC).fill(NaN);
+function markRect(u0,u1,v0,v1,h){ for(let u=u0;u<=u1;u+=0.25) for(let v=v0;v<=v1;v+=0.25){ const c=cell(u,v); if(c>=0&&!WALL[c]&&BID[c]<0){ WALL[c]=2; OBH[c]=h; } } }
+function markDisc(cu,cv,rad,h,k){ for(let u=cu-rad;u<=cu+rad;u+=0.25) for(let v=cv-rad;v<=cv+rad;v+=0.25){ if((u-cu)**2+(v-cv)**2>rad*rad) continue; const c=cell(u,v); if(c>=0&&!WALL[c]&&BID[c]<0){ WALL[c]=k||2; OBH[c]=h; if(k===3) TREEC.push(c); } } }
+function buildGrid(){ if(WALL) return; WALL=new Uint8Array(NC); BID=new Int8Array(NC).fill(-1); GROUND=new Float32Array(NC).fill(NaN); OBH=new Float32Array(NC);
   const H=RP.HS.fp1;
   H.walls.forEach(w=>{ const P=w.outer; let mnu=1e9,mxu=-1e9,mnv=1e9,mxv=-1e9; P.forEach(p=>{ mnu=Math.min(mnu,p[0]); mxu=Math.max(mxu,p[0]); mnv=Math.min(mnv,p[1]); mxv=Math.max(mxv,p[1]); });
     for(let u=mnu-0.3;u<=mxu+0.3;u+=CS) for(let v=mnv-0.3;v<=mxv+0.3;v+=CS){ const c=cell(u,v); if(c<0) continue; const pu=cu_(c), pv=cv_(c);
@@ -53,12 +56,15 @@ function buildGrid(){ if(WALL) return; WALL=new Uint8Array(NC); BID=new Int8Arra
   // openings: their cells belong to a barrier (passable only when every board is gone)
   BARS.forEach((B,k)=>{ const [a0,a1]=B.alongU?[B.a[0]+0.05,B.b[0]-0.05]:[B.a[1]+0.05,B.b[1]-0.05];
     for(let s=a0;s<=a1;s+=0.2) for(let d=-0.75;d<=0.75;d+=0.2){ const u=B.alongU?s:B.face+d, v=B.alongU?B.face+d:s, c=cell(u,v); if(c>=0){ WALL[c]=0; BID[c]=k; } } });
+  // the yard: pool and its raised deck, the shed, the back deck's rails (positions from the main model)
+  markDisc(46.9,-34.6,14.8,3.0); markRect(40.5,59.5,-24,-9.5,2.9); markRect(33.5,44.1,-82.7,-66.1,8.5);
+  markRect(-3,9.8,-12.25,-11.85,4.2); markRect(9.45,9.85,-12.2,-0.1,4.2); markRect(-3.05,-2.65,-12.2,-2.86,4.2);
   // stations stand on furniture: blocked for walkers
   STN.forEach(s=>{ for(let du=-0.8;du<=0.8;du+=0.4) for(let dv=-0.8;dv<=0.8;dv+=0.4){ const c=cell(s.u+du,s.v+dv); if(c>=0&&BID[c]<0) WALL[c]=1; } });
 }
 const tmpV=new T.Vector3();
 function groundY(u,v){ const c=cell(u,v); if(c<0) return 0; let g=GROUND[c]; if(g===g) return g;
-  if(inHouse(cu_(c),cv_(c))) g=0; else { local.updateMatrixWorld(); tmpV.set(cu_(c),0,cv_(c)); local.localToWorld(tmpV); const h=RP.TH(tmpV.x,tmpV.z); tmpV.y=h; local.worldToLocal(tmpV); g=Number.isFinite(tmpV.y)?tmpV.y:-1; }
+  if(inHouse(cu_(c),cv_(c))) g=0; else if(onDeck(cu_(c),cv_(c))) g=1.2; else { local.updateMatrixWorld(); tmpV.set(cu_(c),0,cv_(c)); local.localToWorld(tmpV); const h=RP.TH(tmpV.x,tmpV.z); tmpV.y=h; local.worldToLocal(tmpV); g=Number.isFinite(tmpV.y)?tmpV.y:-1; }
   GROUND[c]=g; return g; }
 const pass=c=>c>=0&&!WALL[c]&&(BID[c]<0||G.boards[BID[c]]===0);
 const passStatic=c=>c>=0&&!WALL[c]&&BID[c]<0;
@@ -68,7 +74,10 @@ function bfs(dist,src,ok){ dist.fill(INF); if(src<0) return; let h=0,t=0; dist[s
     if(i>0&&dist[c-1]>d&&ok(c-1)){ dist[c-1]=d; Q[t++]=c-1; } if(i<NU-1&&dist[c+1]>d&&ok(c+1)){ dist[c+1]=d; Q[t++]=c+1; }
     if(c>=NU&&dist[c-NU]>d&&ok(c-NU)){ dist[c-NU]=d; Q[t++]=c-NU; } if(c<NC-NU&&dist[c+NU]>d&&ok(c+NU)){ dist[c+NU]=d; Q[t++]=c+NU; } } }
 let BF=null; const PF=new Float32Array(NC);
-function barrierFields(){ if(BF) return; BF=BARS.map(B=>{ const d=new Float32Array(NC); bfs(d,nearFree(cell(B.out[0],B.out[1]),passStatic),passStatic); return d; }); }
+function markTrees(){ TREEC.forEach(c=>{ if(WALL[c]===3){ WALL[c]=0; OBH[c]=0; } }); TREEC=[]; if(!RP.treeGrp||!RP.treeGrp.visible) return; local.updateMatrixWorld();
+  (RP.TREES||[]).forEach(t=>{ if(t.cut) return; tmpV.set(t.x,0,t.z); local.worldToLocal(tmpV); if(tmpV.x<U0||tmpV.x>U0+NU*CS||tmpV.z<V0||tmpV.z>V0+NV*CS) return;
+    const rad=Math.max(0.35,Math.min(1.4,t.h/70))*1.25+(t.ev&&t.h<30?Math.min(2.5,t.r*0.5):0); markDisc(tmpV.x,tmpV.z,rad+0.3,t.h,3); }); }
+function barrierFields(){ BF=BARS.map((B,k)=>{ const d=(BF&&BF[k])||new Float32Array(NC); bfs(d,nearFree(cell(B.out[0],B.out[1]),passStatic),passStatic); return d; }); }
 function nearFree(c,ok){ if(c<0) return -1; if(ok(c)) return c; for(let r=1;r<8;r++) for(let dj=-r;dj<=r;dj++) for(let di=-r;di<=r;di++){ const n=c+dj*NU+di; if(n>=0&&n<NC&&ok(n)) return n; } return -1; }
 // steer: the lowest neighbour (8 way) of a distance field
 function steer(F,u,v){ const c=cell(u,v); if(c<0) return null; let best=F[c], bu=0, bv=0; const i=c%NU;
@@ -263,10 +272,19 @@ body.hth-on .wk-bar,body.hth-on .wk-hint,body.hth-on .wk-tip,body.hth-on .today,
 #hth-card .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#hth-card .st div{padding:10px;border-radius:12px;background:rgba(255,255,255,.06);text-align:center}#hth-card .st b{display:block;font:700 24px Georgia,serif;color:#ffd98a}#hth-card .st span{font-size:11px;opacity:.7}
 #hth-card nav{display:flex;gap:10px;margin-top:16px}#hth-card nav button{flex:1;min-height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font:700 15px var(--f-ui,system-ui);cursor:pointer}
 #hth-card nav button.go{background:#e6533c;border-color:#e6533c;color:#fff}#hth-card nav button:focus-visible{outline:2px solid #f2c400;outline-offset:2px}
-#hth-card .best{font-size:13px;opacity:.75}
+#hth-card .best{font-size:13px;opacity:.75}#hth-card .lb{margin-top:6px}#hth-card .lbh{font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin:8px 0 4px}
+#hth-card .lb ol{margin:0;padding:0;list-style:none}#hth-card .lb li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}#hth-card .lb li b{color:#ffd98a;font-weight:600}
 @media (max-width:640px){#hth .n b{font-size:38px}#hth .p b{font-size:24px}#hth .hp{width:110px}}
 #hth.touch .hp{bottom:auto;top:calc(104px + env(safe-area-inset-top,0px))}#hth.touch .bf{bottom:auto;top:calc(116px + env(safe-area-inset-top,0px))}
-@media (prefers-reduced-motion:reduce){#hth-card,#hth .pop{animation:none}}`;
+#hth .mk{position:absolute;left:0;top:0;width:0;height:0;display:none}#hth .mk.on{display:block}
+#hth .mk .r{position:absolute;left:-19px;top:-19px;width:34px;height:34px;border-radius:50%;border:2px solid #ffb347;box-shadow:0 0 12px rgba(255,120,40,.6);animation:hthpulse 1s ease-in-out infinite}
+#hth .mk .t{position:absolute;left:-60px;top:20px;width:120px;text-align:center;font-size:11.5px;line-height:1.15}
+#hth .mk .t b{display:block;font:700 13px Georgia,serif;color:#ffd98a}
+#hth .mk .a{position:absolute;left:-13px;top:-13px;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:22px solid #ffb347;display:none;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}
+#hth .mk.edge .r{display:none}#hth .mk.edge .a{display:block}
+#hth .mk.open .r{border-color:#ff4a3a;box-shadow:0 0 16px rgba(255,40,20,.8)}#hth .mk.open .a{border-bottom-color:#ff4a3a}#hth .mk.open .t b{color:#ff8a7a}
+@keyframes hthpulse{50%{transform:scale(1.25);opacity:.6}}
+@media (prefers-reduced-motion:reduce){#hth-card,#hth .pop,#hth .mk .r{animation:none}}`;
 document.head.appendChild(css);
 const hudEl=document.createElement('div'); hudEl.id='hth'; hudEl.hidden=true; if(COARSE) hudEl.classList.add('touch'); hudEl.innerHTML=`<div class="hurt"></div><div class="n"><div><small>NIGHT</small><i id="hth-moon"></i></div><b id="hth-n">1</b></div>
 <div class="left" id="hth-left"></div><div class="xh" id="hth-xh"></div><div class="ban" id="hth-ban"><b></b><span></span></div><div class="msg" id="hth-msg"></div>
@@ -275,6 +293,22 @@ const hudEl=document.createElement('div'); hudEl.id='hth'; hudEl.hidden=true; if
 <div class="tb"><button type="button" class="fx" id="hth-fix" hidden>Fix</button><button type="button" id="hth-use" hidden>Buy</button><button type="button" id="hth-rel">Reload</button></div>`;
 document.body.appendChild(hudEl);
 const card=document.createElement('div'); card.id='hth-card'; card.hidden=true; card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true'); card.setAttribute('aria-labelledby','hth-t'); document.body.appendChild(card);
+const MK=BARS.map(B=>{ const e=document.createElement('div'); e.className='mk'; e.innerHTML='<i class="r"></i><i class="a"></i><div class="t"><b></b><span></span></div>'; hudEl.appendChild(e); return {e,b:e.querySelector('b'),s:e.querySelector('span'),a:e.querySelector('.a'),k:''}; });
+const mkP=new T.Vector3();
+// where they're getting in: a ring over each opening under attack, or an arrow at the screen edge pointing to it
+function markers(){ const cv=RP.renderer.domElement.getBoundingClientRect(), W=cv.width, H=cv.height; local.updateMatrixWorld();
+  BARS.forEach((B,k)=>{ const m=MK[k]; const at=Z.filter(W2=>W2.state==='tear'&&W2.bar===k).length, open=G.boards[k]===0&&Z.some(W2=>W2.state!=='dead'&&Math.hypot(W2.u-B.cu,W2.v-B.cv)<9);
+    const on=G.on&&!G.down&&(at>0||open); if(!on){ if(m.e.classList.contains('on')) m.e.classList.remove('on'); return; }
+    mkP.set(B.cu,B.sill+1.8,B.cv); local.localToWorld(mkP); const camD=mkP.clone().applyMatrix4(cam.matrixWorldInverse); mkP.project(cam);
+    const behind=camD.z>0, inView=!behind&&Math.abs(mkP.x)<0.88&&Math.abs(mkP.y)<0.82;
+    let x,y; const key=(open?'o':'')+(inView?'v':'e');
+    if(inView){ x=cv.left+(mkP.x+1)/2*W; y=cv.top+(1-mkP.y)/2*H; }
+    else { let dx=mkP.x, dy=mkP.y; if(behind){ dx=-dx; dy=-dy; } if(Math.abs(dx)<1e-3&&Math.abs(dy)<1e-3) dy=-1; const a=Math.atan2(dy,dx), rx=0.86, ry=0.74;
+      const k2=Math.min(rx/Math.max(1e-3,Math.abs(Math.cos(a))),ry/Math.max(1e-3,Math.abs(Math.sin(a)))); x=cv.left+(1+Math.cos(a)*k2)/2*W; y=cv.top+(1-Math.sin(a)*k2)/2*H;
+      m.a.style.transform=`rotate(${(Math.PI/2-a)}rad)`; }
+    m.e.style.transform=`translate(${x}px,${y}px)`;
+    if(m.k!==key+at){ m.k=key+at; m.e.className='mk on'+(inView?'':' edge')+(open?' open':''); m.b.textContent=open?'Open':G.boards[k]+'/'+MAXB; m.s.textContent=inView?'':B.n; }
+    else if(!open) m.b.textContent=G.boards[k]+'/'+MAXB; }); }
 let lastHud='';
 function hud(force){ if(!G.on) return; const t=TOOLS[G.tier], s=[G.night,G.pts,G.ammo,G.rel>0,Math.round(G.hp),G.maxhp,G.tier,Z.length+G.toSpawn,G.boards.join('')].join('|'); if(!force&&s===lastHud) return; lastHud=s;
   $('hth-n').textContent=G.night||'·'; $('hth-p').textContent=G.pts.toLocaleString();
@@ -300,7 +334,7 @@ function sphereT(cu,cy,cv,r){ const ox=oL.x-cu, oy=oL.y-cy, oz=oL.z-cv, b=ox*dL.
 function capT(cu,cv,y0,y1,r){ // ray against a vertical capsule, approximated by spheres along it
   let best=INF; for(let y=y0;y<=y1+1e-6;y+=r*0.9){ const t=sphereT(cu,y,cv,r); if(t<best) best=t; } return best; }
 function blockedAt(t){ const u=oL.x+dL.x*t, y=oL.y+dL.y*t, v=oL.z+dL.z*t; const c=cell(u,v); if(c<0) return false;
-  if(WALL[c]&&y<8.3&&y>-1.5) return true; if(inHouse(u,v)&&(y>8.4||y<-0.6)) return true; if(!inHouse(u,v)&&y<groundY(u,v)-0.2) return true; return false; }
+  if(WALL[c]===1&&y<8.3&&y>-1.5) return true; if(WALL[c]>1&&y<groundY(u,v)+OBH[c]) return true; if(inHouse(u,v)&&(y>8.4||y<-0.6)) return true; if(!inHouse(u,v)&&y<groundY(u,v)-0.2) return true; return false; }
 function occluded(tmax){ for(let t=0.6;t<tmax;t+=0.25) if(blockedAt(t)) return t; return 0; }
 function fire(cx,cy){ if(!G.on||G.down) return; if(G.rel>0) return; if(G.cool>0) return;
   if(G.ammo<=0){ reload(); return; }
@@ -371,7 +405,7 @@ function step(dt){
     if(D.t<=0){ root.remove(D.m); root.remove(D.halo); D.halo.material.dispose(); DROPS.splice(i,1); } }
   SG.children.forEach(o=>{ if(o.geometry&&o.geometry.type==='RingGeometry') o.material.opacity=0.45+0.35*Math.sin(now*3); });
   // fixing and stations
-  interact(dt);
+  interact(dt); markers();
   hud(); }
 function tryMove(W,du,dv){ const c=cell(W.u+du,W.v+dv); if(pass(c)){ W.u+=du; W.v+=dv; return true; }
   if(pass(cell(W.u+du,W.v))){ W.u+=du; return true; } if(pass(cell(W.u,W.v+dv))){ W.v+=dv; return true; } return false; }
@@ -431,27 +465,42 @@ function startNight(){ G.night++; const N=G.night; G.toSpawn=Math.round(5+N*3.2+
 function nightDone(){ const b=100*G.night; G.pts+=b; G.earned+=b; G.inter=11; snd('dawn'); banner('Night '+G.night+' held','+'+b+' points · next night in 10 s',4200); hud(true); }
 function down(){ G.down=true; snd('kill'); hap('thunder'); const s0=WK.h; let k=0; const fall=setInterval(()=>{ k+=0.05; WK.pitch=Math.min(0.9,WK.pitch+0.03); WK.h=Math.max(1.6,s0-k*5); WK.dirty=true; if(k>=1) clearInterval(fall); },30);
   const best=Math.max(G.night,+LS.get('rp-hold-best','0')||0); LS.set('rp-hold-best',String(best));
-  setTimeout(()=>{ clearInterval(fall); WK.h=s0; showCard('over'); },2200); }
+  setTimeout(()=>{ clearInterval(fall); WK.h=s0; showCard('over'); saveRun(); },2200); }
+
+/* ---------- household high scores (the artifact's own db; only signed-in household members can read or write) ---------- */
+let DB=null, ME=null, BOARD=[], dbTried=null;
+function dbInit(){ if(dbTried) return dbTried; dbTried=(async()=>{ try{ if(!window.claude||!claude.use) return; DB=await claude.use('db');
+    if(DB){ try{ const u=await claude.use('user'); const me=u&&await u.me(); ME=((me&&me.name)||'').split(' ')[0]||null; }catch(e){} } }catch(e){ DB=null; } })(); return dbTried; }
+async function loadBoard(){ if(!DB) return; try{ const snap=await DB.collection('hold').orderBy('night','desc').limit(40).get();
+  BOARD=snap.docs.map(d=>d.data()).filter(x=>x&&Number.isFinite(+x.night)).sort((a,b)=>b.night-a.night||(b.pts||0)-(a.pts||0)).slice(0,5); }catch(e){ console.warn('hold board',e); } }
+async function saveRun(){ await dbInit(); if(!DB||G.night<1) return; const d={name:ME||'Someone',night:G.night,kills:G.kills,heads:G.heads,pts:G.earned,at:Date.now()};
+  try{ await DB.collection('hold').add(d); }catch(e){ console.warn('hold save',e); } await loadBoard(); fillBoard(); }
+function fillBoard(){ const el=card.querySelector('.lb'); if(!el) return; el.textContent='';
+  if(!DB){ const p=document.createElement('p'); p.className='best'; p.textContent='Sign in to keep household high scores.'; el.appendChild(p); return; }
+  if(!BOARD.length){ const p=document.createElement('p'); p.className='best'; p.textContent='No household scores yet. Be the first.'; el.appendChild(p); return; }
+  const h=document.createElement('div'); h.className='lbh'; h.textContent='Household best nights'; el.appendChild(h); const ol=document.createElement('ol');
+  BOARD.forEach((x,i)=>{ const li=document.createElement('li'), n=document.createElement('span'), v=document.createElement('b');
+    n.textContent=(i+1)+'. '+String(x.name||'Someone').slice(0,24); v.textContent=`Night ${x.night|0} · ${(x.pts|0).toLocaleString()} pts`; li.append(n,v); ol.appendChild(li); }); el.appendChild(ol); }
 
 /* ---------- start, card, end ---------- */
 let saved=null;
 function showCard(kind){ const best=+LS.get('rp-hold-best','0')||0;
   if(kind==='over') card.innerHTML=`<div class="c"><h2 id="hth-t">The house fell</h2><div class="k">on night ${G.night}</div>
     <div class="st"><div><b>${G.kills}</b><span>walkers</span></div><div><b>${G.heads}</b><span>headshots</span></div><div><b>${G.fixed}</b><span>boards nailed</span></div></div>
-    <p class="best">${G.night>=best?'New best night.':'Best: night '+best+'.'} ${G.earned.toLocaleString()} points earned.</p><nav><button type="button" data-a="leave">Leave</button><button type="button" class="go" data-a="again">Again</button></nav></div>`;
+    <p class="best">${G.night>=best?'New best night on this device.':'Best here: night '+best+'.'} ${G.earned.toLocaleString()} points earned.</p><div class="lb"></div><nav><button type="button" data-a="leave">Leave</button><button type="button" class="go" data-a="again">Again</button></nav></div>`;
   else card.innerHTML=`<div class="c"><h2 id="hth-t">Hold the House</h2><div class="k">28 River Park · after dark</div>
     <p>Something climbed up out of the old Lake Hitchcock clay under the yard, and it wants in. Board up the windows, keep the lights on and last till dawn.</p>
     <ul>${COARSE?'<li>Stick to move, swipe to look</li><li><b>Tap</b> a walker to fire a nail at it</li><li>Hold <b>Fix</b> at an opening to nail boards back up</li><li>Walk up to a glowing station and tap <b>Buy</b></li>':
       '<li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>Shift</kbd> jog, drag to look</li><li><b>Click</b> a walker to fire, or <kbd>Space</kbd> at the crosshair (hold for the auto tools)</li><li>Hold <kbd>F</kbd> at an opening to nail boards up, <kbd>F</kbd> at a station to buy, <kbd>R</kbd> reload</li>'}
     <li>Stations: workbench (kitchen), lumber pile (front entry), first aid (living room), floodlights (porch)</li><li>Head shots pay more. Stay on the main floor.</li></ul>
-    <p class="best">${best?'Your best: night '+best+'.':'An easter egg. Nothing here touches your house records.'}</p>
+    <p class="best">${best?'Your best on this device: night '+best+'.':'An easter egg. Nothing here touches your house records.'}</p><div class="lb"></div>
     <nav><button type="button" data-a="no">Not tonight</button><button type="button" class="go" data-a="start">Start</button></nav></div>`;
-  card.hidden=false; setTimeout(()=>{ const b=card.querySelector('.go'); b&&b.focus(); },60); }
+  card.hidden=false; fillBoard(); setTimeout(()=>{ const b=card.querySelector('.go'); b&&b.focus(); },60); }
 card.addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; const a=b.dataset.a; card.hidden=true;
   if(a==='start') start(); else if(a==='again'){ teardown(false); start(); } else if(a==='leave') end('quit'); else if(a==='no'&&!G.on){} });
 card.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); card.hidden=true; if(G.on) end('quit'); } });
-function open(){ if(G.on||!card.hidden) return; ac(); showCard('title'); }
-function start(){ ac(); reset(); buildGrid(); barrierFields(); buildBoards(); buildStations(); findGlass();
+function open(){ if(G.on||!card.hidden) return; ac(); showCard('title'); dbInit().then(loadBoard).then(fillBoard); }
+function start(){ ac(); reset(); buildGrid(); markTrees(); barrierFields(); buildBoards(); buildStations(); findGlass();
   saved=saved||{night:null,trees:null};
   const nb=$('mc-night'); if(nb&&nb.getAttribute('aria-pressed')!=='true'){ nb.click(); saved.night=true; }
   RP.walkEnter('entry');
@@ -460,7 +509,7 @@ function start(){ ac(); reset(); buildGrid(); barrierFields(); buildBoards(); bu
   $('hth-xh').style.display=COARSE?'none':''; last=0; cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
   G.inter=3.5; banner('Hold the House','Board up. Here they come.',3000); hud(true); }
 function teardown(full){ G.on=false; cancelAnimationFrame(raf); Z.slice().forEach(removeWalker); DROPS.slice().forEach(D=>{ root.remove(D.m); root.remove(D.halo); }); DROPS.length=0;
-  TR.slice().forEach(m=>root.remove(m)); TR.length=0; DV.forEach(p=>p.life=0); fixHeld=false; G.fireHeld=false; G.down=false;
+  TR.slice().forEach(m=>root.remove(m)); TR.length=0; MK.forEach(m=>{ m.e.classList.remove('on'); m.k=''; }); DV.forEach(p=>p.life=0); fixHeld=false; G.fireHeld=false; G.down=false;
   if(full){ root.visible=false; glassSync(); hudEl.hidden=true; document.body.classList.remove('hth-on');
     if(saved&&saved.night){ const nb=$('mc-night'); if(nb&&nb.getAttribute('aria-pressed')==='true') nb.click(); } saved=null; } RP.requestRender(); }
 function end(why){ teardown(true); card.hidden=true; if(why==='quit'&&RP.WALKING) RP.walkExit(); }
