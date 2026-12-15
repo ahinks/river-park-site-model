@@ -2275,7 +2275,7 @@ function mkGhost(){ const g=grp('ghost'); if(!lot) return g;
   const y=gY(pa[0],pa[1])+1.2, m=new T.Mesh(sg,new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})); m.position.y=y; m.renderOrder=6; g.add(m);
   const dp=[]; C.concat([C[0]]).forEach((p,i,A)=>{ if(!i) return; const q=A[i-1]; for(let k=0;k<60;k++){ const x=q[0]+(p[0]-q[0])*k/60, z=q[1]+(p[1]-q[1])*k/60; dp.push(new T.Vector3(x,gY(x,z)+2,z)); } }); dp.push(dp[0].clone());
   const ol=new T.Line(new T.BufferGeometry().setFromPoints(dp),lmat(0xb5792e,0.95)); ol.renderOrder=21; g.add(ol); g.userData.ol=ol; g.userData.fm=m;
-  const c=P(RD-LEN/2,WID/2), s1=lab('Twohig farm, 1869 (approx.)',{h:60}); s1.position.set(c[0],y+30,c[1]); g.add(s1);
+  const c=P(RD-LEN/2,WID/2), s1=lab('Twohig farm, 1869 (approx.)',{h:60}); s1.position.set(c[0],y+30,c[1]); g.add(s1); g.userData.label=s1;
   const r=P(RD,WID/2), s2=lab('Road ≈540 ft north',{h:40}); s2.position.set(r[0],gY(r[0],r[1])+16,r[1]); g.add(s2);
   const e=P(RD-300,WID+200), s3=lab('1867 Twohig land east',{h:40}); s3.position.set(e[0],gY(e[0],e[1])+16,e[1]); g.add(s3);
   // the 1966 lot that replaces it
@@ -2283,17 +2283,17 @@ function mkGhost(){ const g=grp('ghost'); if(!lot) return g;
   const ll=new T.Line(new T.BufferGeometry().setFromPoints(lot.concat([lot[0]]).map(p=>new T.Vector3(p[0],gY(p[0],p[1])+2.5,p[1]))),lmat(0xf2c400,0)); ll.renderOrder=22; lg.add(ll);
   const s4=lab('Lot 4, 1966',{h:48}); s4.material.opacity=0; const lc=lot.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); s4.position.set(lc[0],gY(lc[0],lc[1])+24,lc[1]); lg.add(s4);
   g.userData.F={P,RD,LEN,WID,C};
-  g.userData.at=[c[0],c[1],2600,0.72,null]; g.userData.swap=()=>{ ll.material.userData.o=1; s4.material.userData.o=1; m.material.userData.o=0.12; fade(g,true,1600); };
+  g.userData.at=[c[0],c[1],2600,0.55,null]; g.userData.swap=()=>{ ll.material.userData.o=1; s4.material.userData.o=1; m.material.userData.o=0.12; fade(g,true,1600); };
   return g; }
 
 // ---------- 2. Lake Hitchcock: the old surface across the valley, and how far below the yard it sat ----------
 const lakeFt=lat=>166+(202-166)*(lat-42.0)/0.125;                       // USGS GQ-678: 166 ft at 42.000 N, 202 ft at 42.125 N
-function mkLake(){ const g=grp('lake'), k=kT(), S=26000, n=110, geo=new T.PlaneGeometry(S,S,n,n); geo.rotateX(-Math.PI/2); geo.translate(HOUSE[0],0,HOUSE[1]);
+function mkLake(){ const g=grp('lake'), k=kT(), S=90000, n=180, geo=new T.PlaneGeometry(S,S,n,n); geo.rotateX(-Math.PI/2); geo.translate(HOUSE[0]-25000,0,HOUSE[1]);   // reaches the valley floor, 5 miles west, where the lake actually was
   const p=geo.attributes.position, col=new Float32Array(p.count*4);
   for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i), lat=T3.w2ll(x,z)[0], ly=(lakeFt(lat)-REF)*k; p.setY(i,ly); const d=ly-gY(x,z);
-    col[i*4]=0.16; col[i*4+1]=0.42; col[i*4+2]=0.62; col[i*4+3]=d>0?Math.min(1,0.35+d/(60*k)):0; }
+    col[i*4]=0.16; col[i*4+1]=0.42; col[i*4+2]=0.62; col[i*4+3]=d>0?Math.min(1,0.6+d/(60*k)):0; }
   geo.setAttribute('color',new T.BufferAttribute(col,4));
-  const sheet=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,side:T.DoubleSide,fog:false})); sheet.renderOrder=5; sheet.raycast=()=>{}; g.add(sheet);
+  const sheet=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false})); sheet.renderOrder=5; sheet.raycast=()=>{}; g.add(sheet);
   const here=lakeFt(lat0), gy=gY(HOUSE[0],HOUSE[1]), ly=(here-REF)*k, top=gy+400;
   const post=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(HOUSE[0],top,HOUSE[1]),new T.Vector3(HOUSE[0],ly,HOUSE[1])]),lmat(0x7cc7ff,1)); post.renderOrder=22; g.add(post);
   [[gy,'Your yard · 233 ft'],[ly,`Old lake ≈${Math.round(here)} ft`]].forEach(([y,t])=>{ const s=lab(t,{h:190}); s.position.set(HOUSE[0],y+140,HOUSE[1]); g.add(s);
@@ -2410,7 +2410,7 @@ function camMove(at,ms,spin){ if(reduce){ fly(at); return; } camJob({kind:'move'
 function camTrack(get,d,ph,ms,spin){ if(reduce) return; camJob({kind:'track',get,d,ph,ms,spin:spin||0}); }
 function camJob(j){ j.s=camState(); j.el=0; CAM.job=j; CAM.last=performance.now(); if(!CAM.raf) CAM.raf=requestAnimationFrame(camTick); }
 function camTick(t){ CAM.raf=0; const j=CAM.job; if(!j||P.hold||!P.el){ CAM.job=null; return; }
-  const dt=Math.min(100,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=easeIO(k), s=j.s;
+  const dt=Math.min(1000,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=easeIO(k), s=j.s;
   if(j.kind==='move'){ const a=j.to, y1=a[5]==null?s.y:a[5]; let az1=a[4]==null?s.az:a[4]; while(az1-s.az>Math.PI) az1-=2*Math.PI; while(az1-s.az<-Math.PI) az1+=2*Math.PI;
     const d=Math.exp(Math.log(s.d)+(Math.log(a[2])-Math.log(s.d))*e);
     camPut(s.x+(a[0]-s.x)*e,s.y+(y1-s.y)*e,s.z+(a[1]-s.z)*e,d,s.ph+(a[3]-s.ph)*e,s.az+(az1-s.az)*e+j.spin*k); }
@@ -2610,24 +2610,24 @@ const CH=[
  {k:'lake',grade:'ice',y:'15,000 years ago',t:'A lake at the edge of the ice',map:'topo79',dur:23000,src:'Lake levels: USGS GQ-678 (166 ft at 42.000 N, 202 ft at 42.125 N). The level here is interpolated. Ice is an illustration.',
   lines:()=>{ const h=Math.round(lakeFt(lat0)); return ['As the last ice sheet melted back to the north, a ridge of debris at Rocky Hill dammed the Connecticut Valley.','Glacial Lake Hitchcock filled in behind it and lasted about 3,000 years.',`Here its surface stood about ${h} ft above sea level. Your yard is 233 ft, so the water stopped about ${233-h} ft below it.`,'Your lot was dry ground on the shore. Then the dam failed and the lake drained away.']; },
   beats:[[0,()=>{ const g=prop('ice'); if(g){ g.userData.reset(); g.userData.retreat(); } if(prop('snow')) liveOn(); }],[4800,g=>g.userData.rise&&g.userData.rise()],
-   [2600,()=>camMove([HOUSE[0]+N[0]*2500,HOUSE[1]+N[1]*2500,7000,1.28,null],9000,0.45)],[16500,g=>{ g.userData.drain&&g.userData.drain(); snd('whoosh'); camMove([HOUSE[0],HOUSE[1],12000,0.95,null],5500,0.2); }]]},
+   [2600,()=>camMove([HOUSE[0]-17000,HOUSE[1]-3000,24000,1.02,Math.PI/2],9000,0.1)],[16500,g=>{ g.userData.drain&&g.userData.drain(); snd('whoosh'); camMove([HOUSE[0],HOUSE[1],12000,0.95,null],5500,0.2); }]]},
  {k:'native',grade:'native',y:'Before 1674',t:'Minnechaug, the berry land',map:'aerial',dur:21000,src:'Hampden town history; the Story of your land tour. The canoe and camp are an illustration.',
   lines:['People reached this valley as the ice age ended, more than 12,000 years ago.','This was Nipmuc country, called Minnechaug, "berry land" or "berry hill."','The Scantic bottomlands behind your yard were likely spots for planting, trails and fishing camps.','In 1674 the land was sold to Springfield\'s Pynchon family.'],
   beats:[[300,g=>{ const o=g.userData.st&&g.userData.st[0]; if(o){ drop(o,1300); setTimeout(()=>pulse(g,o,0xff9a6a),900); } }],
    [700,()=>{ const c=prop('camp'); if(c&&c.userData.paddle){ c.userData.smoke(); c.userData.paddle(19000); } }],
-   [2700,()=>{ const c=groups.camp; if(c&&c.userData.canoe) camTrack(()=>c.userData.canoe.position,150,1.12,17000,0.7); }]]},
+   [2700,()=>{ const c=groups.camp; if(c&&c.userData.canoe) camTrack(()=>c.userData.canoe.position,650,0.9,17000,0.45); }]]},
  {k:'mills',grade:'old',y:'1741 to 1904',t:'The river goes to work',map:'m1870',dur:24000,src:'1870 Beers atlas, town history, 2017 open space plan. Positions read off hand drawn maps; approximate. The mill model is an illustration.',
   lines:()=>['Settlers built the first sawmill on the Scantic around 1741.','Grist mills, a fulling mill and dams followed. From 1845 woolen mills turned the east end into a factory village.',`${groups.mills&&groups.mills.userData.n||'Nine'} mill and dam sites from the old maps light up here, and the Ravine Mill turns its wheel again.`,'The Lacousic mill burned in 1892 and the Ravine Mill in 1904. With no railroad coming, they were never rebuilt.'],
   beats:[[0,g=>hideAll(g.userData.st)],[1800,g=>{ const st=(g.userData.st||[]).slice().sort((a,b)=>a.position.x-b.position.x); st.forEach((o,i)=>setTimeout(()=>pop(o,1000),i*500)); }],
-   [8200,()=>{ const m=prop('mill'); if(m&&m.userData.c){ m.userData.spin(); const [x,z]=m.userData.c; camMove([x+20,z+20,190,1.2,null,gY(x,z)+10],6500,0.6); } }],
-   [17500,()=>{ const [cx,cz]=T3.ll2w(42.056,-72.415); camMove([cx,cz,15000,0.85,null],5500,0.15); }]]},
+   [8200,()=>{ const m=prop('mill'); if(m&&m.userData.c){ m.userData.spin(); bg('aerial'); const [x,z]=m.userData.c; camMove([x+20,z+20,300,1.1,null,gY(x,z)+10],6500,0.5); } }],
+   [17500,()=>{ bg('m1870'); const [cx,cz]=T3.ll2w(42.056,-72.415); camMove([cx,cz,15000,0.85,null],5500,0.15); }]]},
  {k:'ghost',grade:'old',y:'1869',t:'The Twohig farm',map:'m1870',dur:24000,src:'Deed 267/134; plan 17235-G. Strip size from the deed; placement approximate. Buildings, plow team and furrows are illustrations.',
   lines:['In 1869 James Twohig, an Irish immigrant farmer, paid $600 for a 22-acre strip.','The deed measures it at 98 rods 12 links long and about 35 rods wide, running from the road toward Silas Chapin\'s land.','His family worked this ground for almost seventy years.','In 1966 a builder cut Lot 4 from the old farm.'],
-  beats:[[0,g=>farmDraw(g)],[2400,()=>prop('farm')],[4800,()=>{ const f=groups.farm; if(f&&f.userData.plow){ f.userData.plow(15000); camTrack(()=>f.userData.team.position,110,1.16,10500,0.6); } }],
-   [15500,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],2400,0.78,null],5000,0.2); }],[17500,g=>lotSwap(g)]]},
+  beats:[[0,g=>farmDraw(g)],[2400,()=>prop('farm')],[4800,g=>{ const f=groups.farm; if(g.userData.label) g.userData.label.visible=false; bg('aerial'); if(f&&f.userData.plow){ f.userData.plow(15000); camTrack(()=>f.userData.team.position,120,1.08,10500,0.5); } }],
+   [15500,g=>{ if(g.userData.label) g.userData.label.visible=true; bg('m1870'); const at=g.userData.at; if(at) camMove([at[0],at[1],2400,0.55,null],5000,0.2); }],[17500,g=>lotSwap(g)]]},
  {k:null,grade:'bw',y:'1938',t:'Walking the bounds',map:'slope',dur:17000,src:'Deed 1667/209; MassGIS LiDAR. No walls tagged. The walking marker and stone pile are illustrations.',at:[hw.x,hw.z,1600,0.45,null],
   lines:['In 1938 the widow Nora Delehanty deeded the 61-acre farm to John P. Delehanty, signing with her mark.','The deed walks the bounds: the middle of the Scantic, barbed wire grown into a tree, "a stake in a pile of field stones."','This is the LiDAR slope map, where old walls show as thin bright lines.','I found none near the lot clear enough to tag, so none are marked.'],
-  beats:[[500,()=>{ const b=prop('bounds'); if(b&&b.userData.walk) b.userData.walk(14500); }],[2600,()=>{ const b=groups.bounds; if(b&&b.userData.dot) camTrack(()=>b.userData.dot.position,950,0.72,13500,0.35); }]]},
+  beats:[[500,()=>{ const b=prop('bounds'); if(b&&b.userData.walk) b.userData.walk(14500); }],[2600,()=>{ const b=groups.bounds; if(b&&b.userData.dot) camTrack(()=>b.userData.dot.position,850,0.52,13500,0.35); }]]},
  {k:'pins',grade:'k66',y:'1966',t:'A house rises',map:'aerial',dur:26000,src:'Septic application 1966; MassDEP well record 636687; building permit 53; Land Court certificate 41737. Framing is an illustration.',
   lines:['The farm became River Park Drive.','On March 2, 1966 the Board of Health approved the septic plan. On March 30 the well was drilled to 109 ft.','Permit No. 53 came on May 15. The cellar was dug, the walls were framed, and the house went up.','Sixty years later came a new septic system, and in November 2026 the house became yours.'],
   beats:[[0,g=>{ hideAll(g.userData.st); houseFlat(); const b=groups.build; if(b) b.visible=false; }],[900,g=>drop(g.userData.st[0])],[2800,()=>camMove([hw.x,hw.z,380,0.82,null],4000,0.3)],
@@ -2639,15 +2639,18 @@ const CH=[
  {k:'core',grade:'now',y:'Below your feet',t:'What the house stands on',map:'aerial',dur:21000,src:'1966 septic application; 1996 perc test; MassDEP well 636687; USGS OF 74-61 and GQ-1368. The rig is an illustration.',
   lines:['Under the lawn is sand and gravel left by the glacier\'s meltwater. In 1966 water drained through it at about 1.5 minutes per inch.','The water table sits about 8 ft down.','The well driller hit rock at 57 ft and stopped at 109 ft.','The rock is most likely red Portland sandstone, though the house sits near an old fault line and it could be harder rock.'],
   beats:[[500,g=>{ const r=addRig(g); if(r) pop(r,1100); }],[1800,g=>drill(g)],[2700,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],210,1.34,null,at[5]+10],9500,0.8); }],[13500,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],330,1.2,null,at[5]],6500,0.4); }]]},
- {k:null,grade:'old',y:'1793',t:'Everyone who held this ground',own:1,map:'m1857',dur:OWN.length*2400+2500,src:'Hampden Registry deeds and Land Court certificates; atlases 1857 to 1912.',at:[hw.x,hw.z,1400,0.7,null],
-  lines:ownLines2,beats:OWN.map((o,j)=>[j*2400,()=>{ ownStep(j); const y=+o[0]; grade(y<1930?'old':y<1960?'bw':y<2000?'k66':'now'); }]).concat([[2800,()=>camMove([hw.x,hw.z,900,0.85,null],OWN.length*2400-1000,1.2)]])}];
+ {k:null,grade:'old',y:'1793',t:'Everyone who held this ground',own:1,map:'m1857',dur:OWN.length*2400+2500,src:'Hampden Registry deeds and Land Court certificates; atlases 1857 to 1912.',at:[hw.x,hw.z,1400,0.5,null],
+  lines:ownLines2,beats:OWN.map((o,j)=>[j*2400,()=>{ ownStep(j); const y=+o[0]; grade(y<1930?'old':y<1960?'bw':y<2000?'k66':'now'); }]).concat([[2800,()=>camMove([hw.x,hw.z,900,0.6,null],OWN.length*2400-1000,1.2)]])}];
 const MK={ghost:mkGhost,lake:mkLake,pins:mkPins,mills:mkMills,core:mkCore,native:mkNative};
 
 // ---------- styles ----------
 const css=document.createElement('style'); css.textContent=`
 .ls{position:fixed;left:50%;bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px));z-index:46;width:min(560px,calc(100vw - 20px));box-sizing:border-box;transform:translateX(-50%);color:var(--ink,#111);
   background:var(--glass,rgba(255,255,255,.88));border:1px solid var(--glass-line,rgba(0,0,0,.08));border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);overflow:hidden}
-@media (min-width:900px){.ls{left:calc(50% + 175px);width:min(560px,calc(100vw - 420px))}}
+@media (min-width:900px){.ls{width:min(600px,calc(100vw - 40px))}}
+.ls-cine #panel,.ls-cine .mapctl,.ls-cine #hint,.ls-cine #compass,.ls-cine #tech-hud,.ls-cine .tabbar,.ls-cine #today,.ls-cine #rp-coach,.ls-cine #insp{opacity:0!important;pointer-events:none!important;transition:opacity .8s ease}
+.ls.run .ls-p .s:not(.on){display:none}.ls.run .ls-p .s.on{font-size:16.5px;line-height:1.5;animation:lsSub .45s ease both}@keyframes lsSub{from{opacity:.15;transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.ls.run .ls-p .s.on{animation:none}}
 .ls.in{animation:lsIn .55s cubic-bezier(.2,.9,.25,1.12) both}@keyframes lsIn{from{opacity:0;transform:translate(-50%,28px) scale(.97)}}
 .ls-bar{display:flex;gap:3px;padding:10px 14px 0}.ls-bar i{flex:1;height:3px;border-radius:2px;background:rgba(127,127,127,.22);overflow:hidden}.ls-bar i b{display:block;height:100%;width:0;background:var(--accent,#f2c400)}
 .ls-b{padding:10px 18px 6px;max-height:min(46vh,340px);overflow-y:auto;overflow-x:hidden}
@@ -2666,7 +2669,7 @@ const css=document.createElement('style'); css.textContent=`
 .ls-lb{position:fixed;left:0;right:0;height:7vh;z-index:44;pointer-events:none;background:#05080b;opacity:0;transition:opacity 1.2s ease}.ls-lb.t{top:0}.ls-lb.b{bottom:0}.ls-lb.on{opacity:.82}
 @media (max-width:700px){.ls-lb{height:4vh}}
 .ls-yr{position:fixed;z-index:45;left:50%;top:22vh;transform:translateX(-50%);pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.55);width:calc(100vw - 24px)}
-@media (min-width:900px){.ls-yr{left:calc(50% + 175px);width:calc(100vw - 400px)}}
+@media (min-width:900px){.ls-yr{width:calc(100vw - 40px)}}
 .ls-yr b{display:block;font:700 clamp(34px,9vw,92px)/1 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.02em;overflow-wrap:anywhere}.ls-yr span{display:block;margin-top:8px;font:500 clamp(14px,3.6vw,20px) var(--f-ui,system-ui);opacity:.9}
 .ls-yr.go{animation:lsYr 2.6s ease both}@keyframes lsYr{0%{opacity:0;transform:translate(-50%,14px) scale(.94);filter:blur(6px)}18%{opacity:1;transform:translate(-50%,0) scale(1);filter:none}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) scale(1.03);filter:blur(4px)}}
 .ls-intro{position:fixed;inset:0;z-index:47;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 45%,rgba(20,32,42,.94),rgba(6,10,14,.98));color:#eef2f5;text-align:center;padding:24px;box-sizing:border-box;transition:opacity 1.4s ease}
@@ -2705,7 +2708,7 @@ function build(){ if(P.el) return; const el=document.createElement('section'); e
   const y=document.createElement('div'); y.className='ls-yr'; y.setAttribute('aria-hidden','true'); document.body.appendChild(y); P.yr=y;
   RP.stage.addEventListener('pointerdown',hold,{passive:true}); RP.stage.addEventListener('wheel',hold,{passive:true}); }
 function hold(){ P.hold=true; }
-function setPlay(on){ P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
+function setPlay(on){ P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); P.el&&P.el.classList.toggle('run',on); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
   P.lb&&P.lb.forEach(l=>l.classList.toggle('on',on)); fxOn(on||!!(P.el&&P.i>=0&&P.manual));
   if(on&&SND.on&&P.i>=0){ MU.start(); MU.set(CH[P.i].grade||'now'); if(!(P.vo&&P.voDone)) narrate(CH[P.i],P.vo?(P.say||0):0,P.vo?0:900); } if(!on){ hush(); clearTimeout(P.voT); MU.stop(); }
   if(on){ P.hold=false; loop(); } }
@@ -2734,7 +2737,7 @@ function paint(){ if(!P.el) return; const c=CH[P.i], k=Math.min(1,P.t/c.dur);
   P.el.querySelectorAll('.ls-bar b').forEach((b,j)=>{ b.style.width=(j<P.i?100:j>P.i?0:k*100)+'%'; });
   const ss=P.el.querySelectorAll('.ls-p .s'); if(ss.length&&P.run){ const n=ss.length, span=(c.dur-1800)/n, cur=Math.min(n-1,Math.floor(Math.max(0,P.t-600)/span));
     const cc=P.vo?Math.min(n-1,P.say||0):cur; ss.forEach((s,j)=>{ s.classList.toggle('on',j===cc); s.classList.toggle('past',j<cc); }); } }
-function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; const dt=Math.min(100,t-P.last); P.last=t; const c=CH[P.i];
+function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; const dt=Math.min(1000,t-P.last); P.last=t; const c=CH[P.i];   // real time, so a slow frame rate never stretches the film
     if(P.run){ P.t+=dt;
       // slow orbit, after the flight lands, unless the person grabbed the view
       if(!CAM.job&&!reduce&&!P.hold&&P.t>2600){ const a=(c.drift==null?0.025:c.drift)*dt/1000, tg=ctl.target, p=cam.position, x=p.x-tg.x, z=p.z-tg.z, ca=Math.cos(a), sa=Math.sin(a); p.x=tg.x+x*ca-z*sa; p.z=tg.z+x*sa+z*ca; ctl.update(); RP.requestRender(); }
@@ -2758,10 +2761,10 @@ function intro(){ build(); setPlay(false); lightsOn(false); houseReset(); const 
   document.body.appendChild(d); bg('topo79'); const [cx,cz]=T3.ll2w(42.058,-72.43); T3.flyTo(cx,cz,26000,0.9);
   let gone=false; const go=()=>{ if(gone) return; gone=true; d.classList.add('out'); setTimeout(()=>d.remove(),1500); P.el.querySelector('.pp').onclick=()=>setPlay(!P.run); show(0); setPlay(true); };
   d.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{ const on=b.dataset.s==='1'; if(on){ MU.init(); if(VO.ok){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){} } } soundTo(on); go(); }); setTimeout(()=>d.querySelector('.pri')&&d.querySelector('.pri').focus(),50); setTimeout(go,reduce?9000:9000); }
-function close(){ cancelAnimationFrame(P.raf); hush(); clearTimeout(P.voT); P.vo=false; MU.stop(); cancelAnimationFrame(LIVE.raf); LIVE.raf=0; document.querySelectorAll('.ls-dip').forEach(n=>n.remove()); propsOff(); CAM.job=null; grade('now'); fxOn(false); lightsOn(false); P.run=false; Object.values(groups).forEach(g=>{ g.userData.stopPulse&&g.userData.stopPulse(); fade(g,false,500); }); houseReset();
+function close(){ document.body.classList.remove('ls-cine'); cancelAnimationFrame(P.raf); hush(); clearTimeout(P.voT); P.vo=false; MU.stop(); cancelAnimationFrame(LIVE.raf); LIVE.raf=0; document.querySelectorAll('.ls-dip').forEach(n=>n.remove()); propsOff(); CAM.job=null; grade('now'); fxOn(false); lightsOn(false); P.run=false; Object.values(groups).forEach(g=>{ g.userData.stopPulse&&g.userData.stopPulse(); fade(g,false,500); }); houseReset();
   ['el','yr'].forEach(k=>{ if(P[k]){ P[k].remove(); P[k]=null; } }); P.lb&&P.lb.forEach(l=>l.remove()); P.lb=null; document.querySelectorAll('.ls-intro').forEach(n=>n.remove());
   RP.stage.removeEventListener('pointerdown',hold); RP.stage.removeEventListener('wheel',hold); P.i=-1; }
-function open(i){ if(SND.on) MU.init(); if(i==null||i===0) intro(); else { build(); show(i); setPlay(false); } }
+function open(i){ document.body.classList.add('ls-cine'); if(SND.on) MU.init(); if(i==null||i===0) intro(); else { build(); show(i); setPlay(false); } }
 
 // ---------- entry points ----------
 const add=(after,id,cls)=>{ const a=$(after); if(!a||$(id)) return; const b=document.createElement('button'); b.type='button'; b.id=id; b.className=cls||a.className; b.textContent='Play the story of the land (2 min)'; b.addEventListener('click',()=>open(0)); a.after(b); };
@@ -2786,7 +2789,8 @@ const bg=k=>{ const b=document.querySelector(`#t3-bg button[data-k="${k}"]`); if
 const fly=(d,pol,az)=>T3.flyTo(hw.x,hw.z,d,pol,az);
 const css=document.createElement('style'); css.textContent=`
 .sr-lb{position:fixed;left:0;right:0;height:9vh;z-index:46;background:#020406;pointer-events:none;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}.sr-lb.t{top:0;transform-origin:top}.sr-lb.b{bottom:0;transform-origin:bottom}.sr-on .sr-lb{transform:scaleY(1)}
-.sr{position:fixed;inset:0;z-index:47;pointer-events:none;color:#fff;font-family:var(--f-ui,system-ui)}
+.sr-on #panel,.sr-on .mapctl,.sr-on #hint,.sr-on #compass,.sr-on #tech-hud,.sr-on .tabbar{opacity:0!important;pointer-events:none!important;transition:opacity .6s}
+.sr-film{position:fixed;inset:0;z-index:47;pointer-events:none;color:#fff;font-family:var(--f-ui,system-ui)}
 .sr-card{position:absolute;left:max(28px,6vw);bottom:calc(9vh + 28px);max-width:min(560px,calc(100vw - 56px));text-shadow:0 2px 30px rgba(0,0,0,.6)}
 .sr-card b{display:block;font:700 clamp(54px,11vw,120px)/.9 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .sr-card span{display:block;margin-top:12px;font:500 clamp(15px,3.6vw,21px)/1.35 var(--f-ui,system-ui);color:#e4ebf0;max-width:30ch}
@@ -2835,7 +2839,7 @@ function title(t,end){ const d=document.createElement('div'); d.className='sr-ti
   S.el.appendChild(d); requestAnimationFrame(()=>d.classList.add('in')); window.RPHaptic&&window.RPHaptic(end?'welcome':'card'); if(end) d.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a; if(k==='again'){ stop(); start(); } else { stop(); if(k==='story'&&window.RPLandStory) window.RPLandStory.open(0); } });
   return d; }
 function hold(){ S.hold=true; }
-function start(){ if(S.el) return; if(window.RPLandStory) window.RPLandStory.close(); const el=document.createElement('div'); el.className='sr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Showcase film');
+function start(){ if(S.el) return; if(window.RPLandStory) window.RPLandStory.close(); const el=document.createElement('div'); el.className='sr-film'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Showcase film');
   el.innerHTML='<div class="sr-card"></div><div class="sr-ctl"><button type="button" data-a="x">Close</button></div><div class="sr-bar"></div>'; document.body.appendChild(el); S.el=el;
   S.lb=['t','b'].map(k=>{ const d=document.createElement('div'); d.className='sr-lb '+k; document.body.appendChild(d); return d; }); requestAnimationFrame(()=>document.body.classList.add('sr-on'));
   el.querySelector('[data-a="x"]').onclick=stop; el.addEventListener('keydown',e=>{ if(e.key==='Escape') stop(); }); setTimeout(()=>el.querySelector('[data-a="x"]').focus(),60);
@@ -3750,5 +3754,56 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&AC) AC.su
 const hash=()=>{ const h=decodeURIComponent((location.hash||'').slice(1)).toLowerCase(); if(h==='hold-the-house'||h==='zombies') setTimeout(open,3000); };
 addEventListener('hashchange',hash); hash();
 window.RPHold={open,start,end:()=>end('quit'),state:()=>G,_dbg:{Z,BARS,STN,cell,pass,PF,get BF(){ return BF; },get WALL(){ return WALL; },get BID(){ return BID; },spawn,fire,step,groundY}};
+});
+})();
+/* ===== end x/hold.js ===== */
+/* 12/15/26 Room scans. Links every room to the Gaussian splat viewer (a separate private artifact, so the big scan
+   files never count against this artifact's file cap). Entry points: a "3D scan" link in the walk bar that follows the
+   room you're standing in, a Room scans card on Home, an action on the House card, and search ("kitchen scan"). */
+(function(){
+const VIEW='https://claude.ai/artifact/H4P7n9vx5r2DyZ7jvm3Rm7';
+const FL=[['Basement','basement',[['Bar area','bar-area'],['Laundry','laundry'],['Family room','family-room'],['Utility and workshop','utility-room']]],
+  ['1st floor','first-floor',[['Kitchen','kitchen'],['Dining area','dining-area'],['Living room','living-room'],['Front entry','front-entry'],['Hall','downstairs-hall'],['Bathroom','downstairs-bathroom'],['Screened porch','screened-porch']]],
+  ['2nd floor','second-floor',[['Primary bedroom','primary-bedroom'],['Front bedroom','front-bedroom'],['Back bedroom','back-bedroom'],['Hall','upstairs-hall'],['Bathroom','upstairs-bathroom']]]];
+// walk bar text is "<level> · <room>" using the main script's raw room names
+const WALK={'1st floor':{Kitchen:'kitchen',Bathroom:'downstairs-bathroom',Hall:'downstairs-hall',Stairs:'front-entry','Front entry':'front-entry','Dining area':'dining-area','Living room':'living-room','':'first-floor'},
+  '2nd floor':{Hall:'upstairs-hall',Stairs:'upstairs-hall',Bathroom:'upstairs-bathroom','Primary bedroom':'primary-bedroom','Back bedroom':'back-bedroom','Front bedroom':'front-bedroom','':'second-floor'},
+  'Basement':{'Bar area':'bar-area',Laundry:'laundry','Family room':'family-room','Utility room':'utility-room','':'basement'},
+  'Screened porch':{'':'screened-porch'}};
+const url=k=>VIEW+'#'+k;
+RPX.ready(RP=>{
+const $=id=>document.getElementById(id);
+const css=document.createElement('style'); css.textContent=`
+.rs-card{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
+.rs-card h3{margin:0 0 2px;font-size:16px}.rs-card p{margin:0 0 8px;font-size:12.5px;opacity:.75}
+.rs-fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.rs-fl b{font-size:12px;opacity:.7;width:100%}
+.rs-a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);color:inherit;text-decoration:none;font:600 12.5px var(--f-ui,system-ui)}
+.rs-a:hover{border-color:#f2c400}.rs-a:focus-visible{outline:2px solid #f2c400;outline-offset:2px}.rs-a.hl{background:#f2c400;color:#1a1600;border-color:#f2c400}
+#wk-scan{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:#f2c400;color:#1a1600;font:700 13px var(--f-ui,system-ui);text-decoration:none;white-space:nowrap}
+#wk-scan[hidden]{display:none}`; document.head.appendChild(css);
+// Home card
+function card(){ const hos=$('hos'); if(!hos||$('rs-card')) return; const d=document.createElement('div'); d.className='rs-card'; d.id='rs-card';
+  d.innerHTML='<h3>Inside the house: 3D scans</h3><p>Walk through each room as a Gaussian splat scan. Rooms without a scan open a two minute phone guide.</p>'+
+    FL.map(([n,fk,rs])=>`<div class="rs-fl"><b>${n}</b><a class="rs-a" data-k="${fk}" href="${url(fk)}" target="_blank" rel="noopener">Whole floor</a>${rs.map(([t,k])=>`<a class="rs-a" data-k="${k}" href="${url(k)}" target="_blank" rel="noopener">${t}</a>`).join('')}</div>`).join('');
+  const acts=hos.querySelector('.hos-acts'); (acts||hos.lastElementChild).after(d); }
+card();
+function show(k){ RP.setTab&&RP.setTab('home'); setTimeout(()=>{ card(); const c=$('rs-card'); if(!c) return; c.scrollIntoView({block:'center',behavior:'smooth'});
+  c.querySelectorAll('.rs-a').forEach(a=>a.classList.toggle('hl',a.dataset.k===k)); },300); }
+// walk bar link follows the room you're in
+const lvl=$('wk-level');
+if(lvl&&!$('wk-scan')){ const a=document.createElement('a'); a.id='wk-scan'; a.target='_blank'; a.rel='noopener'; a.hidden=true; a.textContent='3D scan';
+  const where=lvl.closest('.wk-where'); (where||lvl).after(a);
+  const sync=()=>{ const [lv,rm]=(lvl.textContent||'').split(' · '); const m=WALK[lv]; const k=m&&(m[rm||'']||m['']);
+    a.hidden=!k; if(k){ a.href=url(k); a.title='Open the 3D scan of this room in a new tab'; a.setAttribute('aria-label','Open the 3D scan of '+(rm||lv)); } };
+  new MutationObserver(sync).observe(lvl,{childList:true,characterData:true,subtree:true}); sync(); }
+// House card action
+try{ const h=RP.INFO&&RP.INFO.house; if(h){ h.acts=h.acts||[]; if(!h.acts.some(x=>x[0]==='Room scans (3D)')) h.acts.push(['Room scans (3D)',()=>show('')]); } }catch(e){}
+// search
+{ const _xs=window.__xSearch; window.__xSearch=a=>{ _xs&&_xs(a);
+  a('tool','Home','Room scans (3D)','Gaussian splat scans of every room, with a phone capture guide','scan scans splat gaussian 3d interior inside rooms walkthrough tour polycam scaniverse',()=>show(''),true);
+  FL.forEach(([n,fk,rs])=>rs.forEach(([t,k])=>a('tool','Scan',(n==='1st floor'||n==='2nd floor')&&/Hall|Bathroom/.test(t)?n+' '+t.toLowerCase():t,'3D scan · '+n,'scan splat 3d inside interior '+t.toLowerCase()+' '+n.toLowerCase(),()=>show(k),true))); }; }
+const hash=()=>{ const h=decodeURIComponent((location.hash||'').slice(1)).toLowerCase(); if(h==='scans'||h==='room-scans') setTimeout(()=>show(''),1500); };
+addEventListener('hashchange',hash); hash();
+window.RPScans={url,show};
 });
 })();

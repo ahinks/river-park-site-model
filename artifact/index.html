@@ -2161,7 +2161,14 @@ const roof = new THREE.Group(); local.add(roof);
   roof.add(prism(back,-0.45,G.DU0,roofMat)); roof.add(prism(back,G.DU1,38.5,roofMat));            // back slopes only at the end notches
   const yAt=v=>v<G.bB?G.eY+(v-G.eB)*(G.bY-G.eY)/(G.bB-G.eB):v>G.bF?G.eY+(G.eF-v)*(G.bY-G.eY)/(G.eF-G.bF):0;
   const gable=[[0,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[G.rV,G.rY-0.3],[G.bB,G.bY-0.3],[0,yAt(0)-0.3]];
-  roof.add(prism(gable,-0.1,0.4,wallMat1)); roof.add(prism(gable,37.64,38.14,wallMat1));
+  // 12/15/26: the gable infill starts at the top of the 2nd floor walls (y 17). It used to start at y 8 and covered the
+  // upstairs gable windows with a flat white wall, leaving only their casings and shutters showing.
+  const g17=(p,q)=>{ const t=(17-p[1])/(q[1]-p[1]); return [p[0]+(q[0]-p[0])*t,17]; };
+  const gTop=[g17([G.bB,G.bY-0.3],[G.rV,G.rY-0.3]),g17([G.bF,G.bY-0.3],[G.rV,G.rY-0.3]),[G.rV,G.rY-0.3]];
+  roof.add(prism(gTop,-0.1,0.4,wallMat1)); roof.add(prism(gTop,37.64,38.14,wallMat1));
+  // the strip in front of the 2nd floor walls (v 21.2 to the eave) still needs the full-height infill under the lower slope
+  const gFront=[[21.05,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[21.05,16.47]];
+  roof.add(prism(gFront,-0.1,0.4,wallMat1)); roof.add(prism(gFront,37.64,38.14,wallMat1));
   // gable-end windows sit on the 2nd floor walls; dormer pieces:
   const cheek=[[0,yAt(0)],[0,dormerY(0)],[G.rV,G.rY-0.1],[G.bB,G.bY]];
   roof.add(prism(cheek,G.DU0,G.DU0+0.4,wallMat2)); roof.add(prism(cheek,G.DU1-0.4,G.DU1,wallMat2));
@@ -6046,7 +6053,7 @@ function wxKind(w){ w=String(w||'').toLowerCase(); let cloud=0;
   const fog=/fog|mist|haze|smoke/.test(w); if(fog) cloud=Math.max(cloud,0.85);
   const heavy=/heavy|thunder|storm/.test(w)?1.8:/light|drizzle|flurr|chance/.test(w)?0.5:1; return {cloud,precip,fog,heavy,storm:/thunder|storm/.test(w)}; }
 function liveApply(){ const d=LIVE.on&&LIVE.d&&(Date.now()-Date.parse(LIVE.d.at)<6*3600e3)?LIVE.d:null; const k=LIVE.pv?wxKind(LIVE.pv):d?wxKind(d.weather):{cloud:0,precip:null,fog:false,heavy:1,storm:false};
-  LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); }
+  LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); if(typeof watchRender==='function') watchRender(); }
 const WX_OFF=false; // 12/5/26 paused at Alex's request; 12/15/26 back on (Hinksy asked for a live weather sky)
 async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; } let A=null; try{ A=await claude.use('assets'); }catch(e){} if(!A) return;
   try{ const {assets}=await A.list(); const J=assets.filter(a=>a.contentType==='application/json').sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
@@ -6341,7 +6348,7 @@ function watchRender(){ const el=$('hos-watch'); if(!el) return; const ev=watchE
   if(!wint&&!(ev&&ev.length)){ el.hidden=true; return; } el.hidden=false;
   const nDone=WINTER.filter(w=>READY.done[w[0]]).length;
   const evH=(ev||[]).map(e=>`<details class="wt-ev ${e.lvl}"><summary><span class="wt-dot"></span><b>${esc(e.t)}</b><span class="wt-more">What to do</span></summary><ul>${TIPS[e.k].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${e.k==='rain'?'<button type="button" class="wt-btn" data-wt="flood">See the river at the 100-year level</button>':''}</details>`).join('');
-  const note=ev===null?'<p class="wt-note">Live weather is paused, so this can\'t warn you about a freeze. The winter checklist still works.</p>':ev.length?'':'<p class="wt-note">Nothing to watch in the next two days.</p>';
+  const note=ev===null?'<p class="wt-note">No current weather reading, so this can\'t warn you about a freeze yet. The winter checklist still works.</p>':ev.length?'':'<p class="wt-note">Nothing to watch in the next two days.</p>';
   const list=wint?`<details class="wt-list"><summary><b>Winter ready</b><span class="wt-prog"><i style="width:${Math.round(nDone/WINTER.length*100)}%"></i></span><span class="wt-n">${nDone} of ${WINTER.length}</span></summary>
     <ul>${WINTER.map(([id,t,why,src])=>`<li><label><input type="checkbox" data-rd="${id}"${READY.done[id]?' checked':''}><span><b>${esc(t)}</b><small>${esc(why)}${src==='General'?'':` <em>${esc(src==='Inspection'?'From your inspection':'Your house')}</em>`}</small></span></label></li>`).join('')}</ul>
     <p class="wt-foot">Resets each winter${READY.src==='db'?', shared with everyone who can edit this page':', saved in this browser'}.</p></details>`:'';
@@ -6571,7 +6578,7 @@ function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-tod
   c.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.t==='home'&&typeof setTab==='function') setTab('home'); if(b.dataset.t==='sos'&&BOOK&&BOOK.open) BOOK.open('sos'); bye(); });
   let t=setTimeout(bye,14000); c.addEventListener('pointerenter',()=>clearTimeout(t)); c.addEventListener('focusin',()=>clearTimeout(t)); stage.addEventListener('pointerdown',bye,{once:true,passive:true}); }
 { const css=document.createElement('style'); css.textContent=`.today{position:fixed;z-index:35;right:calc(78px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:14px 14px 12px;border-radius:16px;background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);font:14px/1.4 var(--f-ui,system-ui);animation:tdIn .5s cubic-bezier(.2,.7,.2,1) both;transition:opacity .45s,transform .45s}
-.today.out{opacity:0;transform:translateY(-8px)}@keyframes tdIn{from{opacity:0;transform:translateY(-10px)}}
+.today.out{opacity:0;transform:translateY(-8px)}@media (max-width:520px){.today{right:calc(62px + env(safe-area-inset-right,0px))!important;left:auto!important;width:calc(100vw - 74px)!important}}@keyframes tdIn{from{opacity:0;transform:translateY(-10px)}}
 .today header{display:grid;grid-template-columns:1fr auto;align-items:start;gap:2px 8px}.today header b{font-size:16px}.today header span{grid-column:1;opacity:.75;font-size:13px}.today .tx{grid-row:1/span 2;grid-column:2;width:32px;height:32px;border:0;border-radius:16px;background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .today ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.today li{display:flex;gap:8px;align-items:baseline}.today li i{flex:none;width:8px;height:8px;border-radius:50%;background:#3fae6a;transform:translateY(-1px)}.today li.warn i{background:#e0a100}.today li.bad i{background:#d9442b}
 .today nav{display:flex;gap:8px;margin-top:12px}.today nav button{flex:1;min-height:38px;border-radius:19px;border:1px solid var(--line);background:transparent;color:inherit;font:600 13px var(--f-ui,system-ui);cursor:pointer}.today nav button:first-child{background:var(--fg);color:var(--panel);border-color:transparent}
@@ -6671,7 +6678,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=1797005600"></script>
+<script src="x/all.js?b=1797005900"></script>
 </body></html>
 
 </body></html>
