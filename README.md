@@ -8,6 +8,7 @@ Source for the 3D site model and home book, published as a claude.ai artifact (s
 | `artifact/` | Files served by the artifact that change often: `index.html` (main page), `x/all.js` (every add-on in one script), `n/boot.js` (three.js r170 engine), `d/` (images). |
 | `addons/` | Readable source of each add-on. They are merged into `artifact/x/all.js`; new add-ons are appended there as one IIFE. |
 | `tools/` | Python scripts: terrain and LiDAR (`dem/`), aerial and topo tile pipeline (`pipeline/`), the weather feed (`weather-make.py`) and the freeze and storm alert (`alert-check.py`). |
+| `scans/` | The room scan viewer, a separate private artifact (slug `820b1472-be63-4487-84ed-c482dcddd00e`). Spark 2.4.0 + three.js 0.180 from jsDelivr. Reads splat files from the project's `scans/` and `uploads/` folders through the `files` capability; the room each scan belongs to is kept in its db (`rooms/<room>`). |
 | `docs/` | Build notes: how add-ons hook into `window.RP`, the data sources, known gotchas, and the Google Calendar maintenance events. |
 
 ## Not in this repo
