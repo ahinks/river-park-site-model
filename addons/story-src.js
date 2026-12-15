@@ -95,7 +95,7 @@ function mkMills(){ const g=grp('mills'), k=kT(); const P=(typeof NBR==='object'
   const st=P.map(p=>{ const [x,z]=T3.ll2w(p.lat,p.lon), y=gY(x,z), s=new T.Group(); s.position.set(x,y,z); g.add(s);
     const h=700, stem=new T.Mesh(new T.CylinderGeometry(18,18,h,8),mat(0x8a5a2b,0.95,false)); stem.renderOrder=21; stem.position.y=h/2; s.add(stem);
     const dam=new T.Mesh(new T.BoxGeometry(260,60,60),mat(0x6b5b4b,1,false)); dam.renderOrder=21; dam.position.y=h; s.add(dam);
-    const nm=p.n.replace(/\s*\(.*?\)\s*/g,' ').trim(), L=lab(nm.length>26?nm.slice(0,24).replace(/\s+\S*$/,'')+'…':nm,{h:280}); L.position.y=h+260; s.add(L); return s; });
+    const nm=p.n.replace(/\s*\(.*?\)\s*/g,' ').trim(), L=lab(nm.length>26?nm.slice(0,24).replace(/\s+\S*$/,'')+'…':nm,{h:280}); L.position.y=h+260; s.add(L); s.traverse(o=>{ if(!o.material) return; o.onBeforeRender=(r,sc,cam)=>{ let d=1e9; try{ d=cam.position.distanceTo(RP.controls.target); }catch(e){} const k=Math.max(0,Math.min(1,(d-3000)/4000)); o.material._pre=o.material.opacity; o.material.opacity*=k*k*(3-2*k); }; o.onAfterRender=()=>{ if(o.material._pre!=null){ o.material.opacity=o.material._pre; o.material._pre=null; } }; }); return s; });
   g.userData.st=st; const [cx,cz]=T3.ll2w(42.056,-72.415); g.userData.at=[cx,cz,17000,0.82,null]; g.userData.n=P.length; return g; }
 
 // ---------- 6. soil and bedrock core beside the house (true depth, seen through the ground) ----------
@@ -141,10 +141,10 @@ function drop(o,ms){ if(o.userData.y0==null) o.userData.y0=o.position.y; const y
 function pop(o,ms){ o.visible=true; o.scale.setScalar(0.001); tween(ms||900,k=>{ const e=k>=1?1:1-(1+7*k)*Math.exp(-7*k); o.scale.setScalar(Math.max(0.001,e)); }); }
 // house rising out of the ground in 1966: first floor, then second floor, then the roof
 const HP=()=>[RP.f1,RP.f2,RP.roof].filter(Boolean);
-function houseFlat(){ HP().forEach(o=>{ if(o.userData.lsY==null) o.userData.lsY=o.position.y; o.position.y=o.userData.lsY-44; }); shadow(); RP.requestRender(); }
-function houseRise(){ snd('peel'); HP().forEach((o,i)=>setTimeout(()=>{ const y0=o.userData.lsY; if(y0==null) return; const from=o.position.y;
+function houseFlat(){ HP().forEach(o=>{ if(o.userData.lsY==null) o.userData.lsY=o.position.y; o.position.y=o.userData.lsY-44; o.visible=false; }); shadow(); RP.requestRender(); }
+function houseRise(){ snd('peel'); HP().forEach((o,i)=>setTimeout(()=>{ const y0=o.userData.lsY; if(y0==null) return; o.visible=true; const from=o.position.y;
   tween(1500,k=>{ const e=k>=1?1:1-(1+6.5*k)*Math.exp(-6.5*k)*(1-k); o.position.y=from+(y0-from)*e; shadow(); }); },i*900)); }
-function houseReset(){ HP().forEach(o=>{ if(o.userData.lsY!=null){ o.position.y=o.userData.lsY; o.userData.lsY=null; } }); shadow(); RP.requestRender(); }
+function houseReset(){ HP().forEach(o=>{ if(o.userData.lsY!=null){ o.position.y=o.userData.lsY; o.userData.lsY=null; } o.visible=true; }); shadow(); RP.requestRender(); }
 // farm strip: the boundary draws itself in, the furrows plow across, then it dissolves into Lot 4
 function farmDraw(g){ const ol=g.userData.ol, fm=g.userData.fm; if(!ol) return; const n=ol.geometry.attributes.position.count;
   ol.geometry.setDrawRange(0,2); tween(3600,k=>{ ol.geometry.setDrawRange(0,Math.max(2,Math.round(n*k))); },easeIO);
@@ -181,13 +181,13 @@ function camMove(at,ms,spin){ if(reduce){ fly(at); return; } camJob({kind:'move'
 function camTrack(get,d,ph,ms,spin){ if(reduce) return; camJob({kind:'track',get,d,ph,ms,spin:spin||0}); }
 function camJob(j){ j.s=camState(); j.el=0; CAM.job=j; CAM.last=performance.now(); if(!CAM.raf) CAM.raf=requestAnimationFrame(camTick); }
 function camTick(t){ CAM.raf=0; const j=CAM.job; if(!j||P.hold||!P.el){ CAM.job=null; return; }
-  const dt=Math.min(1000,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=easeIO(k), s=j.s;
+  const dt=Math.min(1000,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=0.5-0.5*Math.cos(Math.PI*k), s=j.s;
   if(j.kind==='move'){ const a=j.to, y1=a[5]==null?s.y:a[5]; let az1=a[4]==null?s.az:a[4]; while(az1-s.az>Math.PI) az1-=2*Math.PI; while(az1-s.az<-Math.PI) az1+=2*Math.PI;
     const d=Math.exp(Math.log(s.d)+(Math.log(a[2])-Math.log(s.d))*e);
-    camPut(s.x+(a[0]-s.x)*e,s.y+(y1-s.y)*e,s.z+(a[1]-s.z)*e,d,s.ph+(a[3]-s.ph)*e,s.az+(az1-s.az)*e+j.spin*k); }
-  else { const g=j.get(); if(!g) { CAM.job=null; return; } const c=camState(), f=Math.min(1,dt/350), q=Math.min(1,k*3.5), eq=easeOut(q);
+    camPut(s.x+(a[0]-s.x)*e,s.y+(y1-s.y)*e,s.z+(a[1]-s.z)*e,d,s.ph+(a[3]-s.ph)*e,s.az+(az1-s.az)*e+j.spin*e); }
+  else { const g=j.get(); if(!g) { CAM.job=null; return; } const c=camState(), f=1-Math.exp(-dt/350), q=Math.min(1,k*3.5), eq=easeOut(q);
     camPut(c.x+(g.x-c.x)*f,c.y+(g.y-c.y)*f,c.z+(g.z-c.z)*f,Math.exp(Math.log(s.d)+(Math.log(j.d)-Math.log(s.d))*eq),s.ph+(j.ph-s.ph)*eq,c.az+j.spin*dt/j.ms); }
-  if(k<1) CAM.raf=requestAnimationFrame(camTick); else CAM.job=null; }
+  if(k<1) CAM.raf=requestAnimationFrame(camTick); else { CAM.job=null; CAM.endT=performance.now(); } }
 
 // ---------- era looks: a color grade on the 3D view, plus vignette and film grain while the story plays ----------
 const GRADE={ice:'saturate(.55) hue-rotate(-14deg) brightness(1.06) contrast(1.07)',native:'saturate(.82) sepia(.2) contrast(1.04)',old:'sepia(.58) saturate(.78) contrast(1.07) brightness(.97)',
@@ -512,7 +512,7 @@ function build(){ if(P.el) return; const el=document.createElement('section'); e
   const y=document.createElement('div'); y.className='ls-yr'; y.setAttribute('aria-hidden','true'); document.body.appendChild(y); P.yr=y;
   RP.stage.addEventListener('pointerdown',hold,{passive:true}); RP.stage.addEventListener('wheel',hold,{passive:true}); }
 function hold(){ P.hold=true; }
-function setPlay(on){ P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); P.el&&P.el.classList.toggle('run',on); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
+function setPlay(on){ if(!on&&P.i>=0&&CH[P.i]&&CH[P.i].k==='pins'&&HP().some(o=>o.userData.lsY!=null&&!o.visible)) houseRise(); P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); P.el&&P.el.classList.toggle('run',on); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
   P.lb&&P.lb.forEach(l=>l.classList.toggle('on',on)); fxOn(on||!!(P.el&&P.i>=0&&P.manual));
   if(on&&SND.on&&P.i>=0){ MU.start(); MU.set(CH[P.i].grade||'now'); if(!(P.vo&&P.voDone)) narrate(CH[P.i],P.vo?(P.say||0):0,P.vo?0:900); } if(!on){ hush(); clearTimeout(P.voT); MU.stop(); }
   if(on){ P.hold=false; loop(); } }
@@ -546,7 +546,7 @@ function paint(){ if(!P.el) return; const c=CH[P.i], k=Math.min(1,P.t/c.dur);
 function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; const dt=Math.min(1000,t-P.last); P.last=t; const c=CH[P.i];   // real time, so a slow frame rate never stretches the film
     if(P.run){ P.t+=dt;
       // slow orbit, after the flight lands, unless the person grabbed the view
-      if(!CAM.job&&!reduce&&!P.hold&&P.t>2600){ const a=(c.drift==null?0.025:c.drift)*dt/1000, tg=ctl.target, p=cam.position, x=p.x-tg.x, z=p.z-tg.z, ca=Math.cos(a), sa=Math.sin(a); p.x=tg.x+x*ca-z*sa; p.z=tg.z+x*sa+z*ca; ctl.update(); RP.requestRender(); }
+      if(!CAM.job&&!reduce&&!P.hold&&P.t>2600){ const rq=Math.min(1,(t-(CAM.endT||0))/2500), a=(c.drift==null?0.025:c.drift)*dt/1000*rq*rq*(3-2*rq), tg=ctl.target, p=cam.position, x=p.x-tg.x, z=p.z-tg.z, ca=Math.cos(a), sa=Math.sin(a); p.x=tg.x+x*ca-z*sa; p.z=tg.z+x*sa+z*ca; ctl.update(); RP.requestRender(); }
     }
     // beats run on the story clock in both modes, so Next and Back still show each chapter's animation
     if(!P.run&&P.manual) P.t+=dt;

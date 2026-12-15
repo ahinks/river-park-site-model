@@ -5697,7 +5697,7 @@ const DEM={ok:false}, SEG={max:544}, U={hole:{value:0},tint:{value:new THREE.Vec
 const kT=()=>typeof P2==='object'&&P2.on?P2.k:0;
 function demAt(x,z){ if(!DEM.ok) return 0; let fx=(x-DEM.e[0])/DEM.c, fz=(z-DEM.e[2])/DEM.c; fx=clamp(fx,0,DEM.nx-1.001); fz=clamp(fz,0,DEM.nz-1.001);
   const i=fx|0, j=fz|0, tx=fx-i, tz=fz-j, n=DEM.nx, H=DEM.h; return ((H[j*n+i]*(1-tx)+H[j*n+i+1]*tx)*(1-tz)+(H[(j+1)*n+i]*(1-tx)+H[(j+1)*n+i+1]*tx)*tz)/10; }
-const SEASON_GLSL=`{ vec3 c=diffuseColor.rgb; float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,uSat)*uTint; c=mix(c,vec3(0.93,0.95,0.98)*(0.80+0.3*l),uSnow); c*=mix(vec3(1.0),vec3(0.24,0.28,0.42),uNight); diffuseColor.rgb=c; }`;
+const SEASON_GLSL=`{ vec3 c=diffuseColor.rgb; float l=dot(c,vec3(0.299,0.587,0.114)); c=mix(vec3(l),c,uSat)*uTint; c=mix(c,vec3(0.93,0.95,0.98)*(0.42+0.75*l),uSnow*(0.35+0.65*smoothstep(0.12,0.5,l))); c*=mix(vec3(1.0),vec3(0.24,0.28,0.42),uNight); diffuseColor.rgb=c; }`;
 function patchTown(m){ if(m.userData.tp) return m; m.userData.tp=1; m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{uHole:U.hole,uTint:U.tint,uSat:U.sat,uSnow:U.snow,uNight:U.night});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=(modelMatrix*vec4(position,1.0)).xz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vTw; uniform float uHole,uSat,uSnow,uNight; uniform vec3 uTint;')
@@ -6678,7 +6678,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=1797006000"></script>
+<script src="x/all.js?b=1797006100"></script>
 </body></html>
 
 </body></html>
