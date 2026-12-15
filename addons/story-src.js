@@ -47,7 +47,7 @@ function mkGhost(){ const g=grp('ghost'); if(!lot) return g;
   const y=gY(pa[0],pa[1])+1.2, m=new T.Mesh(sg,new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})); m.position.y=y; m.renderOrder=6; g.add(m);
   const dp=[]; C.concat([C[0]]).forEach((p,i,A)=>{ if(!i) return; const q=A[i-1]; for(let k=0;k<60;k++){ const x=q[0]+(p[0]-q[0])*k/60, z=q[1]+(p[1]-q[1])*k/60; dp.push(new T.Vector3(x,gY(x,z)+2,z)); } }); dp.push(dp[0].clone());
   const ol=new T.Line(new T.BufferGeometry().setFromPoints(dp),lmat(0xb5792e,0.95)); ol.renderOrder=21; g.add(ol); g.userData.ol=ol; g.userData.fm=m;
-  const c=P(RD-LEN/2,WID/2), s1=lab('Twohig farm, 1869 (approx.)',{h:60}); s1.position.set(c[0],y+30,c[1]); g.add(s1);
+  const c=P(RD-LEN/2,WID/2), s1=lab('Twohig farm, 1869 (approx.)',{h:60}); s1.position.set(c[0],y+30,c[1]); g.add(s1); g.userData.label=s1;
   const r=P(RD,WID/2), s2=lab('Road ≈540 ft north',{h:40}); s2.position.set(r[0],gY(r[0],r[1])+16,r[1]); g.add(s2);
   const e=P(RD-300,WID+200), s3=lab('1867 Twohig land east',{h:40}); s3.position.set(e[0],gY(e[0],e[1])+16,e[1]); g.add(s3);
   // the 1966 lot that replaces it
@@ -55,17 +55,17 @@ function mkGhost(){ const g=grp('ghost'); if(!lot) return g;
   const ll=new T.Line(new T.BufferGeometry().setFromPoints(lot.concat([lot[0]]).map(p=>new T.Vector3(p[0],gY(p[0],p[1])+2.5,p[1]))),lmat(0xf2c400,0)); ll.renderOrder=22; lg.add(ll);
   const s4=lab('Lot 4, 1966',{h:48}); s4.material.opacity=0; const lc=lot.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]); s4.position.set(lc[0],gY(lc[0],lc[1])+24,lc[1]); lg.add(s4);
   g.userData.F={P,RD,LEN,WID,C};
-  g.userData.at=[c[0],c[1],2600,0.72,null]; g.userData.swap=()=>{ ll.material.userData.o=1; s4.material.userData.o=1; m.material.userData.o=0.12; fade(g,true,1600); };
+  g.userData.at=[c[0],c[1],2600,0.55,null]; g.userData.swap=()=>{ ll.material.userData.o=1; s4.material.userData.o=1; m.material.userData.o=0.12; fade(g,true,1600); };
   return g; }
 
 // ---------- 2. Lake Hitchcock: the old surface across the valley, and how far below the yard it sat ----------
 const lakeFt=lat=>166+(202-166)*(lat-42.0)/0.125;                       // USGS GQ-678: 166 ft at 42.000 N, 202 ft at 42.125 N
-function mkLake(){ const g=grp('lake'), k=kT(), S=26000, n=110, geo=new T.PlaneGeometry(S,S,n,n); geo.rotateX(-Math.PI/2); geo.translate(HOUSE[0],0,HOUSE[1]);
+function mkLake(){ const g=grp('lake'), k=kT(), S=90000, n=180, geo=new T.PlaneGeometry(S,S,n,n); geo.rotateX(-Math.PI/2); geo.translate(HOUSE[0]-25000,0,HOUSE[1]);   // reaches the valley floor, 5 miles west, where the lake actually was
   const p=geo.attributes.position, col=new Float32Array(p.count*4);
   for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i), lat=T3.w2ll(x,z)[0], ly=(lakeFt(lat)-REF)*k; p.setY(i,ly); const d=ly-gY(x,z);
-    col[i*4]=0.16; col[i*4+1]=0.42; col[i*4+2]=0.62; col[i*4+3]=d>0?Math.min(1,0.35+d/(60*k)):0; }
+    col[i*4]=0.16; col[i*4+1]=0.42; col[i*4+2]=0.62; col[i*4+3]=d>0?Math.min(1,0.6+d/(60*k)):0; }
   geo.setAttribute('color',new T.BufferAttribute(col,4));
-  const sheet=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,side:T.DoubleSide,fog:false})); sheet.renderOrder=5; sheet.raycast=()=>{}; g.add(sheet);
+  const sheet=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false})); sheet.renderOrder=5; sheet.raycast=()=>{}; g.add(sheet);
   const here=lakeFt(lat0), gy=gY(HOUSE[0],HOUSE[1]), ly=(here-REF)*k, top=gy+400;
   const post=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(HOUSE[0],top,HOUSE[1]),new T.Vector3(HOUSE[0],ly,HOUSE[1])]),lmat(0x7cc7ff,1)); post.renderOrder=22; g.add(post);
   [[gy,'Your yard · 233 ft'],[ly,`Old lake ≈${Math.round(here)} ft`]].forEach(([y,t])=>{ const s=lab(t,{h:190}); s.position.set(HOUSE[0],y+140,HOUSE[1]); g.add(s);
@@ -181,7 +181,7 @@ function camMove(at,ms,spin){ if(reduce){ fly(at); return; } camJob({kind:'move'
 function camTrack(get,d,ph,ms,spin){ if(reduce) return; camJob({kind:'track',get,d,ph,ms,spin:spin||0}); }
 function camJob(j){ j.s=camState(); j.el=0; CAM.job=j; CAM.last=performance.now(); if(!CAM.raf) CAM.raf=requestAnimationFrame(camTick); }
 function camTick(t){ CAM.raf=0; const j=CAM.job; if(!j||P.hold||!P.el){ CAM.job=null; return; }
-  const dt=Math.min(100,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=easeIO(k), s=j.s;
+  const dt=Math.min(1000,t-CAM.last); CAM.last=t; if(P.run||P.manual) j.el+=dt; const k=Math.min(1,j.el/j.ms), e=easeIO(k), s=j.s;
   if(j.kind==='move'){ const a=j.to, y1=a[5]==null?s.y:a[5]; let az1=a[4]==null?s.az:a[4]; while(az1-s.az>Math.PI) az1-=2*Math.PI; while(az1-s.az<-Math.PI) az1+=2*Math.PI;
     const d=Math.exp(Math.log(s.d)+(Math.log(a[2])-Math.log(s.d))*e);
     camPut(s.x+(a[0]-s.x)*e,s.y+(y1-s.y)*e,s.z+(a[1]-s.z)*e,d,s.ph+(a[3]-s.ph)*e,s.az+(az1-s.az)*e+j.spin*k); }
@@ -228,7 +228,7 @@ function riverPath(){ const S=(typeof NBR==='object'&&NBR.streams||[]).filter(s=
   const pts=best.s.p.filter(p=>Math.hypot(p[0],p[1])<900).map(p=>{ const [la,lo]=m2ll(p[0],p[1]); const w=T3.ll2w(la,lo); return [w[0],w[1]]; });
   if(pts.length<2) return null; const out=[]; for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i], n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/20)); for(let k=0;k<n;k++) out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]); }
   out.push(pts[pts.length-1]); return out; }
-function mkCamp(){ const g=grp('camp'), path=riverPath(); g.userData.path=path; if(!path) return g;
+function mkCamp(){ const at3c=(x,z,dy)=>{ const v=at3(x,z,dy); v.y=Math.max(v.y,dy||0); return v; }; const g=grp('camp'), path=riverPath(); g.userData.path=path; if(!path) return g;
   const canoe=new T.Group(), hull=box(16,1.3,2.8,lam(0x6b4423)); hull.scale.set(1,1,1); canoe.add(hull);
   [-4,4].forEach(x=>{ const p=new T.Mesh(new T.CylinderGeometry(0.45,0.55,2.6,8),lam(0x7a4a30)); p.position.set(x,1.8,0); canoe.add(p); const h=new T.Mesh(new T.SphereGeometry(0.5,10,8),lam(0x3a2418)); h.position.set(x,3.4,0); canoe.add(h); });
   g.add(canoe); g.userData.canoe=canoe;
@@ -237,13 +237,20 @@ function mkCamp(){ const g=grp('camp'), path=riverPath(); g.userData.path=path; 
   const a=path[Math.max(0,ci-1)], b=path[Math.min(path.length-1,ci+1)], tx=b[0]-a[0], tz=b[1]-a[1], tl=Math.hypot(tx,tz)||1, nx=-tz/tl, nz=tx/tl;
   const side=((HOUSE[0]-path[ci][0])*nx+(HOUSE[1]-path[ci][1])*nz)>0?1:-1;
   [[30,0],[44,16],[40,-18]].forEach(([o,s2])=>{ const x=path[ci][0]+nx*o*side+tx/tl*s2, z=path[ci][1]+nz*o*side+tz/tl*s2;
-    const w=new T.Mesh(new T.SphereGeometry(7,18,10,0,Math.PI*2,0,Math.PI/2),lam(0x8a6a48)); w.scale.y=0.85; w.position.copy(at3(x,z)); g.add(w); });
-  const fx=path[ci][0]+nx*38*side, fz=path[ci][1]+nz*38*side, fire=new T.Mesh(new T.SphereGeometry(1.1,10,8),mat(0xff8a3a,1)); fire.position.copy(at3(fx,fz,0.6)); g.add(fire);
+    const w=new T.Mesh(new T.SphereGeometry(7,18,10,0,Math.PI*2,0,Math.PI/2),lam(0x8a6a48)); w.scale.y=0.85; w.position.copy(at3c(x,z)); g.add(w); });
+  const fx=path[ci][0]+nx*38*side, fz=path[ci][1]+nz*38*side, fire=new T.Mesh(new T.SphereGeometry(1.1,10,8),mat(0xff8a3a,1)); fire.position.copy(at3c(fx,fz,0.6)); g.add(fire);
   const smoke=[]; for(let i=0;i<7;i++){ const s=new T.Mesh(new T.SphereGeometry(1.6,10,8),mat(0xcfcfcf,0.0)); s.position.copy(fire.position); g.add(s); smoke.push(s); }
   g.userData.smoke=()=>{ const t0=performance.now(); let on=true; g.userData.stopSmoke=()=>{ on=false; }; const f=t=>{ if(!on||!g.visible) return; smoke.forEach((s,i)=>{ const k=(((t-t0)/4200)+i/smoke.length)%1; s.position.set(fire.position.x+Math.sin(k*5+i)*2*k,fire.position.y+k*26,fire.position.z+k*6); s.scale.setScalar(1+k*2.4); s.material.opacity=0.45*(1-k); }); RP.requestRender(); requestAnimationFrame(f); }; requestAnimationFrame(f); };
-  const lb=tag('Reenactment: canoe and camp (illustration)',7); lb.position.copy(at3(fx,fz,24)); g.add(lb);
-  g.userData.paddle=ms=>{ const n=path.length; tween(ms,k=>{ const f=k*(n-1), i=Math.min(n-2,Math.floor(f)), r=f-i, p=path[i], q=path[i+1], x=p[0]+(q[0]-p[0])*r, z=p[1]+(q[1]-p[1])*r;
-      canoe.position.copy(at3(x,z,0.4)); canoe.rotation.y=Math.atan2(-(q[1]-p[1]),q[0]-p[0]); canoe.children.forEach((c,j)=>{ if(j&&c.geometry.type==='CylinderGeometry') c.rotation.x=Math.sin(k*90+j)*0.25; }); }); };
+  const lb=tag('Reenactment: canoe and camp (illustration)',7); lb.position.copy(at3c(fx,fz,24)); g.add(lb);
+  { const lo=ci>=8?ci-8:ci+8, raw=(lo<ci?path.slice(lo,ci+1):path.slice(ci,lo+1).reverse());
+    const sm=raw.map((p,i)=>{ const a=raw[Math.max(0,i-2)], b=raw[Math.min(raw.length-1,i+2)]; return i===0||i===raw.length-1?p:[(a[0]+p[0]*2+b[0])/4,(a[1]+p[1]*2+b[1])/4]; });
+    const L=[0]; for(let i=1;i<sm.length;i++) L.push(L[i-1]+Math.hypot(sm[i][0]-sm[i-1][0],sm[i][1]-sm[i-1][1])); const tot=L[L.length-1]||1;
+    const at=d=>{ d=Math.max(0,Math.min(tot,d)); let i=1; while(i<L.length-1&&L[i]<d) i++; const r=(d-L[i-1])/((L[i]-L[i-1])||1), a=sm[i-1], b=sm[i]; return [a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]; };
+    const place=(d,yaw)=>{ const p=at(d), q=at(d+14), t=performance.now()/1000; let want=Math.atan2(-(q[1]-p[1]),q[0]-p[0]); if(yaw==null) yaw=want; let dA=want-yaw; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); yaw+=dA*0.06;
+      canoe.position.copy(at3c(p[0],p[1],1+Math.sin(t*1.3)*0.12)); canoe.rotation.set(Math.sin(t*0.9)*0.025,yaw,Math.sin(t*1.3+1)*0.015,'YXZ');
+      canoe.children.forEach((c,j)=>{ if(j&&c.geometry.type==='CylinderGeometry') c.rotation.x=Math.sin(t*2.2+j)*0.22; }); return yaw; };
+    let yaw=null; place(0,null);
+    g.userData.paddle=ms=>{ yaw=null; tween(ms,k=>{ const u=0.5*k+0.5*Math.sin(k*Math.PI/2); yaw=place(u*tot,yaw); }); }; }
   return g; }
 // 3. a working mill with a turning water wheel at the Ravine mill site
 function mkMill(){ const g=grp('mill'), poi=(typeof NBR==='object'&&NBR.pois||[]).find(p=>/Ravine/.test(p.n))||{lat:42.0598,lon:-72.4312};
@@ -340,32 +347,58 @@ const LIVE={raf:0,last:0}; function liveOn(){ if(LIVE.raf||reduce) return; LIVE.
 
 // ---------- v4: narrator and score ----------
 const SND={on:RPX.LS.get('rp-ls-sound','0')==='1'};
-const VO={ok:'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined',tok:0,voice:null};
+const VO={ok:'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined',tok:0,voice:null,on:RPX.LS.get('rp-ls-voice','0')==='1'};
 function pickVoice(){ if(!VO.ok) return null; const v=speechSynthesis.getVoices().filter(x=>/^en(-|_)?/i.test(x.lang)); if(!v.length) return null;
-  const pref=[/natural/i,/neural/i,/premium|enhanced/i,/google us english/i,/samantha/i,/daniel/i,/aria|jenny|guy/i,/en-us/i]; for(const r of pref){ const h=v.find(x=>r.test(x.name)||r.test(x.lang)); if(h) return h; } return v[0]; }
+  const us=x=>/en[-_]us/i.test(x.lang)?1:0, pref=[/online \(natural\)/i,/natural|neural/i,/premium/i,/enhanced/i,/google us english/i,/google uk english (fe)?male/i,/ava|zoe|evan|nathan|samantha/i,/network/i,/aria|jenny|guy|daniel/i];
+  for(const r of pref){ const h=v.filter(x=>r.test(x.name)).sort((a,b)=>us(b)-us(a)||(b.localService?0:1)-(a.localService?0:1))[0]; if(h) return h; } return v.find(us)||v[0]; }
 if(VO.ok){ VO.voice=pickVoice(); speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{ VO.voice=pickVoice(); }); }
 // speak lines from index j; onLine(j) as each starts, onEnd() after the last
 function say(L,j,onLine,onEnd){ if(!VO.ok) return onEnd(); speechSynthesis.cancel(); const tok=++VO.tok;
   const next=q=>{ if(tok!==VO.tok) return; if(q>=L.length) return onEnd(); onLine(q); const u=new SpeechSynthesisUtterance(L[q].replace(/≈/g,'about ').replace(/(\d) ft\b/g,'$1 feet').replace(/\bNo\. /g,'number '));
-    if(VO.voice) u.voice=VO.voice; u.lang=(VO.voice&&VO.voice.lang)||'en-US'; u.rate=0.95; u.pitch=1; u.onend=()=>setTimeout(()=>next(q+1),380); u.onerror=e=>{ if(tok===VO.tok&&e.error!=='interrupted'&&e.error!=='canceled') next(q+1); }; speechSynthesis.speak(u); MU.duck(true); };
+    if(VO.voice) u.voice=VO.voice; u.lang=(VO.voice&&VO.voice.lang)||'en-US'; u.rate=0.92; u.pitch=1; u.onend=()=>setTimeout(()=>next(q+1),380); u.onerror=e=>{ if(tok===VO.tok&&e.error!=='interrupted'&&e.error!=='canceled') next(q+1); }; speechSynthesis.speak(u); MU.duck(true); };
   next(j); }
 function hush(){ VO.tok++; if(VO.ok) speechSynthesis.cancel(); MU.duck(false); }
-// generative score: a slow pad chord per era plus sparse bell notes through a soft echo
+// 12/15/26 cinematic score: string-like pad, sub bass, timpani pulse, plucked arpeggio and bells through a hall reverb.
+// Each era has its own chord, tempo and energy; every chapter opens on a low boom with a cymbal swell.
 const ERA={ice:[38,45,52,57,64],native:[45,52,57,60,64],old:[50,57,62,66,69],bw:[40,47,55,59,62],k66:[48,55,59,64,67],now:[41,48,57,60,64],warm:[43,50,59,62,69]};
-const MU={ctx:null,m:null,pad:null,bell:0,era:null,
-  init(){ if(this.ctx) return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false; try{ const c=this.ctx=new AC(), m=this.m=c.createGain(); m.gain.value=0;
-    const lp=this.lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1400; const dl=c.createDelay(1.5), fb=c.createGain(), wet=c.createGain(); dl.delayTime.value=0.42; fb.gain.value=0.38; wet.gain.value=0.35;
-    lp.connect(m); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(m); m.connect(c.destination); return true; }catch(e){ return false; } },
-  start(){ if(!this.init()) return; this.ctx.resume&&this.ctx.resume(); const g=this.m.gain, t=this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(0.12,t+2.5);
-    clearInterval(this.bell); this.bell=setInterval(()=>this.note(),2600); },
-  stop(){ clearInterval(this.bell); this.bell=0; if(!this.ctx) return; const g=this.m.gain, t=this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(0,t+1.2); this.pad&&this.pad.forEach(o=>{ try{ o.stop(t+1.3); }catch(e){} }); this.pad=null; this.era=null; },
-  duck(on){ if(!this.ctx||!this.bell) return; const g=this.m.gain, t=this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(on?0.06:0.12,t+0.6); },
+const TEMPO={ice:60,native:72,old:88,bw:66,k66:100,now:78,warm:84}, ENERGY={ice:.4,native:.6,old:.85,bw:.5,k66:.95,now:.65,warm:1};
+const MU={ctx:null,m:null,bus:null,on:false,era:null,pad:null,tm:0,nt:0,st:0,lvl:0.5,
+  init(){ if(this.ctx) return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false; try{
+    const c=this.ctx=new AC(), m=this.m=c.createGain(); m.gain.value=0; const cp=c.createDynamicsCompressor(); cp.threshold.value=-18; cp.ratio.value=4; cp.attack.value=0.01; cp.release.value=0.3; m.connect(cp); cp.connect(c.destination);
+    const bus=this.bus=c.createGain(); bus.connect(m);
+    const len=c.sampleRate*3.2|0, ir=c.createBuffer(2,len,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+    const rv=c.createConvolver(); rv.buffer=ir; const wet=c.createGain(); wet.gain.value=0.55; bus.connect(rv); rv.connect(wet); wet.connect(m);
+    const dl=c.createDelay(1.5), fb=c.createGain(), dw=c.createGain(); dl.delayTime.value=0.375; fb.gain.value=0.32; dw.gain.value=0.22; this.echo=c.createGain(); this.echo.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dw); dw.connect(bus);
+    this.noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate); const nd=this.noise.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+    return true; }catch(e){ return false; } },
+  ramp(v,s){ if(!this.ctx) return; const g=this.m.gain, t=this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(v,t+s); },
+  start(){ if(!this.init()) return; this.ctx.resume&&this.ctx.resume(); this.on=true; this.ramp(this.lvl,2); clearInterval(this.tm); this.nt=this.ctx.currentTime+0.1; this.tm=setInterval(()=>this.tick(),80); },
+  stop(){ this.on=false; clearInterval(this.tm); this.tm=0; if(!this.ctx) return; this.ramp(0,1.4); const t=this.ctx.currentTime; this.pad&&this.pad.forEach(o=>{ try{ o.stop(t+1.6); }catch(e){} }); this.pad=null; this.era=null; },
+  duck(on){ if(this.on) this.ramp(on?this.lvl*0.55:this.lvl,0.5); },
   hz:n=>440*Math.pow(2,(n-69)/12),
-  set(k){ if(!this.ctx||!this.bell||this.era===k) return; this.era=k; const c=this.ctx, t=c.currentTime, ns=ERA[k]||ERA.now;
-    if(this.pad){ const old=this.pad; old.forEach(o=>{ o.g.gain.setValueAtTime(o.g.gain.value,t); o.g.gain.linearRampToValueAtTime(0,t+3); try{ o.stop(t+3.2); }catch(e){} }); }
-    this.pad=ns.slice(0,4).map((n,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.type=i?'triangle':'sine'; o.frequency.value=this.hz(n); o.detune.value=(i%2?6:-6); g.gain.value=0; g.gain.linearRampToValueAtTime(i?0.07:0.12,t+3.5); o.connect(g); g.connect(this.lp); o.start(t); o.g=g; return o; }); },
-  note(){ if(!this.ctx||!this.era||document.hidden||Math.random()<0.35) return; const c=this.ctx, t=c.currentTime, ns=ERA[this.era], n=ns[Math.floor(Math.random()*ns.length)]+12*(1+Math.floor(Math.random()*2));
-    const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=this.hz(n); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.09,t+0.02); g.gain.exponentialRampToValueAtTime(0.0008,t+3.2); o.connect(g); g.connect(this.lp); o.start(t); o.stop(t+3.3); } };
+  env(g,t,a,peak,d){ g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+d); },
+  set(k){ if(!this.ctx||!this.on||this.era===k) return; this.era=k; this.st=0; const c=this.ctx, t=c.currentTime, ns=ERA[k]||ERA.now;
+    if(this.pad){ this.pad.forEach(o=>{ o.g.gain.setValueAtTime(o.g.gain.value,t); o.g.gain.linearRampToValueAtTime(0,t+2.5); try{ o.stop(t+2.7); }catch(e){} }); }
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.7; lp.frequency.setValueAtTime(300,t); lp.frequency.linearRampToValueAtTime(700+900*(ENERGY[k]||.6),t+6); lp.connect(this.bus);
+    const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=0.07; lg.gain.value=260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(t);
+    const voices=[]; ns.slice(1,5).forEach((n,i)=>[-7,7].forEach(dt=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sawtooth'; o.frequency.value=this.hz(n); o.detune.value=dt; g.gain.value=0; g.gain.linearRampToValueAtTime(0.026,t+3); o.connect(g); g.connect(lp); o.start(t); o.g=g; voices.push(o); }));
+    const sub=c.createOscillator(), sg=c.createGain(); sub.type='sine'; sub.frequency.value=this.hz(ns[0]-12); sg.gain.value=0; sg.gain.linearRampToValueAtTime(0.16,t+3); sub.connect(sg); sg.connect(this.m); sub.start(t); sub.g=sg; voices.push(sub);
+    lfo.g={gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(){}}}; voices.push(lfo); this.pad=voices; this.hit(t+0.05); },
+  hit(t){ const c=this.ctx; if(!c) return; t=t||c.currentTime;
+    const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(70,t); o.frequency.exponentialRampToValueAtTime(32,t+1.4); this.env(g,t,0.01,0.55,1.8); o.connect(g); g.connect(this.m); g.connect(this.bus); o.start(t); o.stop(t+2);
+    const n=c.createBufferSource(), hp=c.createBiquadFilter(), ng=c.createGain(); n.buffer=this.noise; hp.type='highpass'; hp.frequency.value=5000; ng.gain.setValueAtTime(0.0001,t); ng.gain.linearRampToValueAtTime(0.05,t+0.9); ng.gain.exponentialRampToValueAtTime(0.0001,t+3.2); n.connect(hp); hp.connect(ng); ng.connect(this.bus); n.start(t); n.stop(t+3.3); },
+  drum(t,v){ const c=this.ctx, o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(48,t+0.35); this.env(g,t,0.005,v,0.5); o.connect(g); g.connect(this.m); g.connect(this.bus); o.start(t); o.stop(t+0.6); },
+  pluck(t,n,v,d){ const c=this.ctx, o=c.createOscillator(), f=c.createBiquadFilter(), g=c.createGain(); o.type='triangle'; o.frequency.value=this.hz(n); f.type='lowpass'; f.frequency.setValueAtTime(3200,t); f.frequency.exponentialRampToValueAtTime(500,t+d); this.env(g,t,0.004,v,d); o.connect(f); f.connect(g); g.connect(this.bus); g.connect(this.echo); o.start(t); o.stop(t+d+0.1); },
+  tick(){ if(!this.on||!this.era||!this.ctx) return; const c=this.ctx, ns=ERA[this.era], e=ENERGY[this.era]||.6, sp=60/(TEMPO[this.era]||76)/4;
+    if(document.hidden){ this.nt=c.currentTime+0.1; return; }
+    while(this.nt<c.currentTime+0.3){ const t=this.nt, s=this.st++, b=s%16, bar=Math.floor(s/16);
+      if(bar>=1||e>.8){   // the first bar of a chapter is pad and boom only, then the pulse comes in
+        if(b===0||(b===8&&e>.5)) this.drum(t,b===0?0.32:0.2); if(e>.85&&(b===6||b===14)) this.drum(t,0.12);
+        const arp=[ns[1],ns[2],ns[3],ns[4],ns[3]+12,ns[4],ns[3],ns[2]].map(x=>x+12);
+        if(e>=.55&&s%2===0) this.pluck(t,arp[(s/2)%8],0.07+0.04*e,0.5);
+        else if(e>.9&&s%2) this.pluck(t,arp[((s-1)/2+4)%8],0.04,0.35);
+        if(b===0&&bar%2===1) this.pluck(t,ns[4]+24,0.05,2.6); }
+      this.nt+=sp; } } };
 // dip to black between chapters, so map swaps happen out of sight
 function dip(fn){ if(reduce||!P.el||P.i<0){ fn(); return; } let d=document.querySelector('.ls-dip'); if(!d){ d=document.createElement('div'); d.className='ls-dip'; d.setAttribute('aria-hidden','true'); document.body.appendChild(d); }
   if(P.dipping) return; P.dipping=true; d.classList.add('on'); setTimeout(()=>{ P.dipping=false; try{ fn(); } finally { setTimeout(()=>d.classList.remove('on'),120); } },380); }
@@ -381,24 +414,24 @@ const CH=[
  {k:'lake',grade:'ice',y:'15,000 years ago',t:'A lake at the edge of the ice',map:'topo79',dur:23000,src:'Lake levels: USGS GQ-678 (166 ft at 42.000 N, 202 ft at 42.125 N). The level here is interpolated. Ice is an illustration.',
   lines:()=>{ const h=Math.round(lakeFt(lat0)); return ['As the last ice sheet melted back to the north, a ridge of debris at Rocky Hill dammed the Connecticut Valley.','Glacial Lake Hitchcock filled in behind it and lasted about 3,000 years.',`Here its surface stood about ${h} ft above sea level. Your yard is 233 ft, so the water stopped about ${233-h} ft below it.`,'Your lot was dry ground on the shore. Then the dam failed and the lake drained away.']; },
   beats:[[0,()=>{ const g=prop('ice'); if(g){ g.userData.reset(); g.userData.retreat(); } if(prop('snow')) liveOn(); }],[4800,g=>g.userData.rise&&g.userData.rise()],
-   [2600,()=>camMove([HOUSE[0]+N[0]*2500,HOUSE[1]+N[1]*2500,7000,1.28,null],9000,0.45)],[16500,g=>{ g.userData.drain&&g.userData.drain(); snd('whoosh'); camMove([HOUSE[0],HOUSE[1],12000,0.95,null],5500,0.2); }]]},
+   [2600,()=>camMove([HOUSE[0]-17000,HOUSE[1]-3000,24000,1.02,Math.PI/2],9000,0.1)],[16500,g=>{ g.userData.drain&&g.userData.drain(); snd('whoosh'); camMove([HOUSE[0],HOUSE[1],12000,0.95,null],5500,0.2); }]]},
  {k:'native',grade:'native',y:'Before 1674',t:'Minnechaug, the berry land',map:'aerial',dur:21000,src:'Hampden town history; the Story of your land tour. The canoe and camp are an illustration.',
   lines:['People reached this valley as the ice age ended, more than 12,000 years ago.','This was Nipmuc country, called Minnechaug, "berry land" or "berry hill."','The Scantic bottomlands behind your yard were likely spots for planting, trails and fishing camps.','In 1674 the land was sold to Springfield\'s Pynchon family.'],
   beats:[[300,g=>{ const o=g.userData.st&&g.userData.st[0]; if(o){ drop(o,1300); setTimeout(()=>pulse(g,o,0xff9a6a),900); } }],
-   [700,()=>{ const c=prop('camp'); if(c&&c.userData.paddle){ c.userData.smoke(); c.userData.paddle(19000); } }],
-   [2700,()=>{ const c=groups.camp; if(c&&c.userData.canoe) camTrack(()=>c.userData.canoe.position,150,1.12,17000,0.7); }]]},
+   [700,()=>{ const c=prop('camp'); if(c&&c.userData.paddle){ c.userData.smoke(); c.userData.paddle(20000); } }],
+   [2700,()=>{ const c=groups.camp; if(c&&c.userData.canoe) camTrack(()=>c.userData.canoe.position,220,1.0,17500,0.18); }]]},
  {k:'mills',grade:'old',y:'1741 to 1904',t:'The river goes to work',map:'m1870',dur:24000,src:'1870 Beers atlas, town history, 2017 open space plan. Positions read off hand drawn maps; approximate. The mill model is an illustration.',
   lines:()=>['Settlers built the first sawmill on the Scantic around 1741.','Grist mills, a fulling mill and dams followed. From 1845 woolen mills turned the east end into a factory village.',`${groups.mills&&groups.mills.userData.n||'Nine'} mill and dam sites from the old maps light up here, and the Ravine Mill turns its wheel again.`,'The Lacousic mill burned in 1892 and the Ravine Mill in 1904. With no railroad coming, they were never rebuilt.'],
   beats:[[0,g=>hideAll(g.userData.st)],[1800,g=>{ const st=(g.userData.st||[]).slice().sort((a,b)=>a.position.x-b.position.x); st.forEach((o,i)=>setTimeout(()=>pop(o,1000),i*500)); }],
-   [8200,()=>{ const m=prop('mill'); if(m&&m.userData.c){ m.userData.spin(); const [x,z]=m.userData.c; camMove([x+20,z+20,190,1.2,null,gY(x,z)+10],6500,0.6); } }],
-   [17500,()=>{ const [cx,cz]=T3.ll2w(42.056,-72.415); camMove([cx,cz,15000,0.85,null],5500,0.15); }]]},
+   [8200,()=>{ const m=prop('mill'); if(m&&m.userData.c){ m.userData.spin(); bg('aerial'); const [x,z]=m.userData.c; camMove([x+20,z+20,300,1.1,null,gY(x,z)+10],6500,0.5); } }],
+   [17500,()=>{ bg('m1870'); const [cx,cz]=T3.ll2w(42.056,-72.415); camMove([cx,cz,15000,0.85,null],5500,0.15); }]]},
  {k:'ghost',grade:'old',y:'1869',t:'The Twohig farm',map:'m1870',dur:24000,src:'Deed 267/134; plan 17235-G. Strip size from the deed; placement approximate. Buildings, plow team and furrows are illustrations.',
   lines:['In 1869 James Twohig, an Irish immigrant farmer, paid $600 for a 22-acre strip.','The deed measures it at 98 rods 12 links long and about 35 rods wide, running from the road toward Silas Chapin\'s land.','His family worked this ground for almost seventy years.','In 1966 a builder cut Lot 4 from the old farm.'],
-  beats:[[0,g=>farmDraw(g)],[2400,()=>prop('farm')],[4800,()=>{ const f=groups.farm; if(f&&f.userData.plow){ f.userData.plow(15000); camTrack(()=>f.userData.team.position,110,1.16,10500,0.6); } }],
-   [15500,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],2400,0.78,null],5000,0.2); }],[17500,g=>lotSwap(g)]]},
+  beats:[[0,g=>farmDraw(g)],[2400,()=>prop('farm')],[4800,g=>{ const f=groups.farm; if(g.userData.label) g.userData.label.visible=false; bg('aerial'); if(f&&f.userData.plow){ f.userData.plow(15000); camTrack(()=>f.userData.team.position,120,1.08,10500,0.5); } }],
+   [15500,g=>{ if(g.userData.label) g.userData.label.visible=true; bg('m1870'); const at=g.userData.at; if(at) camMove([at[0],at[1],2400,0.55,null],5000,0.2); }],[17500,g=>lotSwap(g)]]},
  {k:null,grade:'bw',y:'1938',t:'Walking the bounds',map:'slope',dur:17000,src:'Deed 1667/209; MassGIS LiDAR. No walls tagged. The walking marker and stone pile are illustrations.',at:[hw.x,hw.z,1600,0.45,null],
   lines:['In 1938 the widow Nora Delehanty deeded the 61-acre farm to John P. Delehanty, signing with her mark.','The deed walks the bounds: the middle of the Scantic, barbed wire grown into a tree, "a stake in a pile of field stones."','This is the LiDAR slope map, where old walls show as thin bright lines.','I found none near the lot clear enough to tag, so none are marked.'],
-  beats:[[500,()=>{ const b=prop('bounds'); if(b&&b.userData.walk) b.userData.walk(14500); }],[2600,()=>{ const b=groups.bounds; if(b&&b.userData.dot) camTrack(()=>b.userData.dot.position,950,0.72,13500,0.35); }]]},
+  beats:[[500,()=>{ const b=prop('bounds'); if(b&&b.userData.walk) b.userData.walk(14500); }],[2600,()=>{ const b=groups.bounds; if(b&&b.userData.dot) camTrack(()=>b.userData.dot.position,850,0.52,13500,0.35); }]]},
  {k:'pins',grade:'k66',y:'1966',t:'A house rises',map:'aerial',dur:26000,src:'Septic application 1966; MassDEP well record 636687; building permit 53; Land Court certificate 41737. Framing is an illustration.',
   lines:['The farm became River Park Drive.','On March 2, 1966 the Board of Health approved the septic plan. On March 30 the well was drilled to 109 ft.','Permit No. 53 came on May 15. The cellar was dug, the walls were framed, and the house went up.','Sixty years later came a new septic system, and in November 2026 the house became yours.'],
   beats:[[0,g=>{ hideAll(g.userData.st); houseFlat(); const b=groups.build; if(b) b.visible=false; }],[900,g=>drop(g.userData.st[0])],[2800,()=>camMove([hw.x,hw.z,380,0.82,null],4000,0.3)],
@@ -410,15 +443,18 @@ const CH=[
  {k:'core',grade:'now',y:'Below your feet',t:'What the house stands on',map:'aerial',dur:21000,src:'1966 septic application; 1996 perc test; MassDEP well 636687; USGS OF 74-61 and GQ-1368. The rig is an illustration.',
   lines:['Under the lawn is sand and gravel left by the glacier\'s meltwater. In 1966 water drained through it at about 1.5 minutes per inch.','The water table sits about 8 ft down.','The well driller hit rock at 57 ft and stopped at 109 ft.','The rock is most likely red Portland sandstone, though the house sits near an old fault line and it could be harder rock.'],
   beats:[[500,g=>{ const r=addRig(g); if(r) pop(r,1100); }],[1800,g=>drill(g)],[2700,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],210,1.34,null,at[5]+10],9500,0.8); }],[13500,g=>{ const at=g.userData.at; if(at) camMove([at[0],at[1],330,1.2,null,at[5]],6500,0.4); }]]},
- {k:null,grade:'old',y:'1793',t:'Everyone who held this ground',own:1,map:'m1857',dur:OWN.length*2400+2500,src:'Hampden Registry deeds and Land Court certificates; atlases 1857 to 1912.',at:[hw.x,hw.z,1400,0.7,null],
-  lines:ownLines2,beats:OWN.map((o,j)=>[j*2400,()=>{ ownStep(j); const y=+o[0]; grade(y<1930?'old':y<1960?'bw':y<2000?'k66':'now'); }]).concat([[2800,()=>camMove([hw.x,hw.z,900,0.85,null],OWN.length*2400-1000,1.2)]])}];
+ {k:null,grade:'old',y:'1793',t:'Everyone who held this ground',own:1,map:'m1857',dur:OWN.length*2400+2500,src:'Hampden Registry deeds and Land Court certificates; atlases 1857 to 1912.',at:[hw.x,hw.z,1400,0.5,null],
+  lines:ownLines2,beats:OWN.map((o,j)=>[j*2400,()=>{ ownStep(j); const y=+o[0]; grade(y<1930?'old':y<1960?'bw':y<2000?'k66':'now'); }]).concat([[2800,()=>camMove([hw.x,hw.z,900,0.6,null],OWN.length*2400-1000,1.2)]])}];
 const MK={ghost:mkGhost,lake:mkLake,pins:mkPins,mills:mkMills,core:mkCore,native:mkNative};
 
 // ---------- styles ----------
 const css=document.createElement('style'); css.textContent=`
 .ls{position:fixed;left:50%;bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px));z-index:46;width:min(560px,calc(100vw - 20px));box-sizing:border-box;transform:translateX(-50%);color:var(--ink,#111);
   background:var(--glass,rgba(255,255,255,.88));border:1px solid var(--glass-line,rgba(0,0,0,.08));border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);overflow:hidden}
-@media (min-width:900px){.ls{left:calc(50% + 175px);width:min(560px,calc(100vw - 420px))}}
+@media (min-width:900px){.ls{width:min(600px,calc(100vw - 40px))}}
+.ls-cine #panel,.ls-cine .mapctl,.ls-cine #hint,.ls-cine #compass,.ls-cine #tech-hud,.ls-cine .tabbar,.ls-cine #today,.ls-cine #rp-coach,.ls-cine #insp{opacity:0!important;pointer-events:none!important;transition:opacity .8s ease}
+.ls.run .ls-p .s:not(.on){display:none}.ls.run .ls-p .s.on{font-size:16.5px;line-height:1.5;animation:lsSub .45s ease both}@keyframes lsSub{from{opacity:.15;transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.ls.run .ls-p .s.on{animation:none}}
 .ls.in{animation:lsIn .55s cubic-bezier(.2,.9,.25,1.12) both}@keyframes lsIn{from{opacity:0;transform:translate(-50%,28px) scale(.97)}}
 .ls-bar{display:flex;gap:3px;padding:10px 14px 0}.ls-bar i{flex:1;height:3px;border-radius:2px;background:rgba(127,127,127,.22);overflow:hidden}.ls-bar i b{display:block;height:100%;width:0;background:var(--accent,#f2c400)}
 .ls-b{padding:10px 18px 6px;max-height:min(46vh,340px);overflow-y:auto;overflow-x:hidden}
@@ -437,7 +473,7 @@ const css=document.createElement('style'); css.textContent=`
 .ls-lb{position:fixed;left:0;right:0;height:7vh;z-index:44;pointer-events:none;background:#05080b;opacity:0;transition:opacity 1.2s ease}.ls-lb.t{top:0}.ls-lb.b{bottom:0}.ls-lb.on{opacity:.82}
 @media (max-width:700px){.ls-lb{height:4vh}}
 .ls-yr{position:fixed;z-index:45;left:50%;top:22vh;transform:translateX(-50%);pointer-events:none;text-align:center;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.55);width:calc(100vw - 24px)}
-@media (min-width:900px){.ls-yr{left:calc(50% + 175px);width:calc(100vw - 400px)}}
+@media (min-width:900px){.ls-yr{width:calc(100vw - 40px)}}
 .ls-yr b{display:block;font:700 clamp(34px,9vw,92px)/1 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.02em;overflow-wrap:anywhere}.ls-yr span{display:block;margin-top:8px;font:500 clamp(14px,3.6vw,20px) var(--f-ui,system-ui);opacity:.9}
 .ls-yr.go{animation:lsYr 2.6s ease both}@keyframes lsYr{0%{opacity:0;transform:translate(-50%,14px) scale(.94);filter:blur(6px)}18%{opacity:1;transform:translate(-50%,0) scale(1);filter:none}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) scale(1.03);filter:blur(4px)}}
 .ls-intro{position:fixed;inset:0;z-index:47;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 45%,rgba(20,32,42,.94),rgba(6,10,14,.98));color:#eef2f5;text-align:center;padding:24px;box-sizing:border-box;transition:opacity 1.4s ease}
@@ -450,7 +486,7 @@ const css=document.createElement('style'); css.textContent=`
 .ls-intro button{margin-top:22px;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font:600 14px var(--f-ui,system-ui);cursor:pointer}
 @media (max-width:700px){.tour,.ls,.pro-time,.pro-card,.arrive,.modebar,.placebar{max-width:calc(100vw - 20px)!important;box-sizing:border-box}.tour-b,.tour-b p,.tour-b b,.arrive b,.arrive span,.arrive small,.pro-card,.pro-time{overflow-wrap:anywhere}.arrive{width:calc(100vw - 32px)}.arrive small{letter-spacing:.08em}.ls-b{max-height:40vh}.ls-t{font-size:17.5px}.ls-p{font-size:14px}}
 .ls-dip{position:fixed;inset:0;z-index:44;background:#020406;opacity:0;pointer-events:none;transition:opacity .38s ease-in}.ls-dip.on{opacity:1;transition:opacity .35s ease-out}
-.ls-n .snd{margin-left:auto}.ls-n .snd[aria-pressed=false]{opacity:.7}
+.ls-n .vo{margin-left:auto}.ls-n .snd{margin-left:6px}.ls-n .vo:only-of-type{margin-left:auto}.ls-n .snd[aria-pressed=false],.ls-n .vo[aria-pressed=false]{opacity:.7}
 .ls-ib{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}.ls-intro .ls-ib button{margin-top:0}.ls-intro .ls-ib .pri{background:#f2c400;border-color:#f2c400;color:#14181c}
 .ls-intro .ls-ih{font-size:13px;color:#8597a6;margin-top:12px}
 @media (prefers-reduced-motion:reduce){.ls-dip{transition:none}.ls.in,.ls-b.sw,.ls-yr.go,.ls-intro>div>*{animation:none}.ls-p .s,.ls-own *,.ls-lb,.ls-intro{transition:none}}`; document.head.appendChild(css);
@@ -468,21 +504,23 @@ function count(node,to){ const m=/^(\d{4})$/.exec(to); if(reduce||!m){ node.text
 function lines(c){ return typeof c.lines==='function'?c.lines():c.lines; }
 function build(){ if(P.el) return; const el=document.createElement('section'); el.className='ls in'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Story of the land');
   el.innerHTML=`<div class="ls-bar">${CH.map(()=>'<i><b></b></i>').join('')}</div><button class="ls-x" aria-label="Close the story">×</button><div class="ls-b" aria-live="polite"></div>
-   <div class="ls-n"><button class="pv" aria-label="Previous chapter">${IC.back}</button><button class="pp" aria-label="Pause">${IC.pause}<span>Pause</span></button><button class="nx" aria-label="Next chapter">${IC.next}</button><span class="sp"></span><button class="snd" aria-pressed="${SND.on}" aria-label="Narration and music">${IC.snd}<span>${SND.on?'Sound on':'Sound off'}</span></button></div>`;
+   <div class="ls-n"><button class="pv" aria-label="Previous chapter">${IC.back}</button><button class="pp" aria-label="Pause">${IC.pause}<span>Pause</span></button><button class="nx" aria-label="Next chapter">${IC.next}</button><span class="sp"></span>${VO.ok?`<button class="vo" aria-pressed="${VO.on}" aria-label="Narrator voice">${VO.on?'Narrator on':'Narrator off'}</button>`:''}<button class="snd" aria-pressed="${SND.on}" aria-label="Music">${IC.snd}<span>${SND.on?'Music on':'Music off'}</span></button></div>`;
   document.body.appendChild(el); P.el=el;
-  el.querySelector('.ls-x').onclick=close; el.querySelector('.pv').onclick=()=>show(P.i-1); el.querySelector('.nx').onclick=()=>P.i<CH.length-1?show(P.i+1):finale(); el.querySelector('.pp').onclick=()=>setPlay(!P.run); el.querySelector('.snd').onclick=()=>soundTo(!SND.on);
+  el.querySelector('.ls-x').onclick=close; el.querySelector('.pv').onclick=()=>show(P.i-1); el.querySelector('.nx').onclick=()=>P.i<CH.length-1?show(P.i+1):finale(); el.querySelector('.pp').onclick=()=>setPlay(!P.run); el.querySelector('.snd').onclick=()=>soundTo(!SND.on); const vb=el.querySelector('.vo'); if(vb) vb.onclick=()=>voiceTo(!VO.on);
   el.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); else if(e.key==='ArrowRight') el.querySelector('.nx').click(); else if(e.key==='ArrowLeft') show(P.i-1); else if(e.key===' '&&e.target.tagName!=='BUTTON'){ e.preventDefault(); setPlay(!P.run); } });
   ['t','b'].forEach(s=>{ const d=document.createElement('div'); d.className='ls-lb '+s; document.body.appendChild(d); }); P.lb=document.querySelectorAll('.ls-lb');
   const y=document.createElement('div'); y.className='ls-yr'; y.setAttribute('aria-hidden','true'); document.body.appendChild(y); P.yr=y;
   RP.stage.addEventListener('pointerdown',hold,{passive:true}); RP.stage.addEventListener('wheel',hold,{passive:true}); }
 function hold(){ P.hold=true; }
-function setPlay(on){ P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
+function setPlay(on){ P.run=on; P.auto=on; P.manual=false; P.last=performance.now(); P.el&&P.el.classList.toggle('run',on); const b=P.el&&P.el.querySelector('.pp'); if(b){ b.innerHTML=(on?IC.pause:IC.play)+`<span>${on?'Pause':'Play'}</span>`; b.setAttribute('aria-label',on?'Pause':'Play'); }
   P.lb&&P.lb.forEach(l=>l.classList.toggle('on',on)); fxOn(on||!!(P.el&&P.i>=0&&P.manual));
   if(on&&SND.on&&P.i>=0){ MU.start(); MU.set(CH[P.i].grade||'now'); if(!(P.vo&&P.voDone)) narrate(CH[P.i],P.vo?(P.say||0):0,P.vo?0:900); } if(!on){ hush(); clearTimeout(P.voT); MU.stop(); }
   if(on){ P.hold=false; loop(); } }
 function vlines(c){ return c.own?['Everyone who has held this ground, from the first recorded deed in 1793.','Farmers, a land company, builders and families. And now, you.']:lines(c); }
-function narrate(c,j,wait){ hush(); clearTimeout(P.voT); P.vo=true; P.voDone=false; P.say=j; const ci=P.i; P.voT=setTimeout(()=>{ if(P.i!==ci||!P.run) return; say(vlines(c),j,q=>{ P.say=q; },()=>{ P.voDone=true; MU.duck(false); }); },wait==null?900:wait); }
-function soundTo(on){ SND.on=on; RPX.LS.set('rp-ls-sound',on?'1':'0'); const b=P.el&&P.el.querySelector('.snd'); if(b){ b.setAttribute('aria-pressed',on); b.querySelector('span').textContent=on?'Sound on':'Sound off'; }
+function narrate(c,j,wait){ if(!VO.on||!VO.ok){ hush(); clearTimeout(P.voT); P.vo=false; return; } hush(); clearTimeout(P.voT); P.vo=true; P.voDone=false; P.say=j; const ci=P.i; P.voT=setTimeout(()=>{ if(P.i!==ci||!P.run) return; say(vlines(c),j,q=>{ P.say=q; },()=>{ P.voDone=true; MU.duck(false); }); },wait==null?900:wait); }
+function voiceTo(on){ VO.on=on; RPX.LS.set('rp-ls-voice',on?'1':'0'); const b=P.el&&P.el.querySelector('.vo'); if(b){ b.setAttribute('aria-pressed',on); b.textContent=on?'Narrator on':'Narrator off'; }
+  if(on&&VO.ok){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){} if(P.run&&P.i>=0) narrate(CH[P.i],P.say||0,200); } else { hush(); clearTimeout(P.voT); P.vo=false; } }
+function soundTo(on){ SND.on=on; RPX.LS.set('rp-ls-sound',on?'1':'0'); const b=P.el&&P.el.querySelector('.snd'); if(b){ b.setAttribute('aria-pressed',on); b.querySelector('span').textContent=on?'Music on':'Music off'; }
   if(on&&P.run&&P.i>=0){ MU.start(); MU.set(CH[P.i].grade||'now'); narrate(CH[P.i],P.say||0,200); } else if(!on){ hush(); clearTimeout(P.voT); P.vo=false; MU.stop(); } }
 function yearCard(c){ if(!P.yr) return; P.yr.innerHTML=`<b>${esc(c.y)}</b><span>${esc(c.t)}</span>`; P.yr.classList.remove('go'); void P.yr.offsetWidth; P.yr.classList.add('go'); }
 function show(i){ if(i<0||i>=CH.length) return; if(P.el&&P.i>=0&&P.i!==i) dip(()=>show0(i)); else show0(i); }
@@ -505,7 +543,7 @@ function paint(){ if(!P.el) return; const c=CH[P.i], k=Math.min(1,P.t/c.dur);
   P.el.querySelectorAll('.ls-bar b').forEach((b,j)=>{ b.style.width=(j<P.i?100:j>P.i?0:k*100)+'%'; });
   const ss=P.el.querySelectorAll('.ls-p .s'); if(ss.length&&P.run){ const n=ss.length, span=(c.dur-1800)/n, cur=Math.min(n-1,Math.floor(Math.max(0,P.t-600)/span));
     const cc=P.vo?Math.min(n-1,P.say||0):cur; ss.forEach((s,j)=>{ s.classList.toggle('on',j===cc); s.classList.toggle('past',j<cc); }); } }
-function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; const dt=Math.min(100,t-P.last); P.last=t; const c=CH[P.i];
+function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; const dt=Math.min(1000,t-P.last); P.last=t; const c=CH[P.i];   // real time, so a slow frame rate never stretches the film
     if(P.run){ P.t+=dt;
       // slow orbit, after the flight lands, unless the person grabbed the view
       if(!CAM.job&&!reduce&&!P.hold&&P.t>2600){ const a=(c.drift==null?0.025:c.drift)*dt/1000, tg=ctl.target, p=cam.position, x=p.x-tg.x, z=p.z-tg.z, ca=Math.cos(a), sa=Math.sin(a); p.x=tg.x+x*ca-z*sa; p.z=tg.z+x*sa+z*ca; ctl.update(); RP.requestRender(); }
@@ -518,21 +556,21 @@ function loop(){ cancelAnimationFrame(P.raf); const f=t=>{ if(!P.el) return; con
     P.raf=requestAnimationFrame(f); }; P.raf=requestAnimationFrame(f); }
 function finale(){ setPlay(false); cancelAnimationFrame(P.raf); propsOff(); CAM.job=null; grade('warm'); lightsOn(true);
   setTimeout(()=>{ if(!P.el) return; const t=prop('truck'); t&&t.userData.back(); },900); setTimeout(()=>{ if(P.el&&prop('flies')) liveOn(); },2200);
-  if(SND.on){ MU.start(); MU.set('warm'); clearTimeout(P.voT); P.voT=setTimeout(()=>{ if(P.el&&SND.on) say(['Welcome home.','Two hundred and thirty three years of deeds, and now it is yours.'],0,()=>{},()=>{ MU.duck(false); setTimeout(()=>MU.stop(),14000); }); },1400); } setTimeout(()=>{ if(P.el) camMove([hw.x,hw.z,170,1.22,null],12000,1.1); },2700); const b=P.el&&P.el.querySelector('.ls-b'); if(!b) return; const pg=CH[P.i].k&&groups[CH[P.i].k]; if(pg) fade(pg,false,800); houseReset(); bg('aerial');
+  if(SND.on){ MU.start(); MU.set('warm'); clearTimeout(P.voT); P.voT=setTimeout(()=>{ if(P.el&&SND.on&&VO.on) say(['Welcome home.','Two hundred and thirty three years of deeds, and now it is yours.'],0,()=>{},()=>{ MU.duck(false); setTimeout(()=>MU.stop(),14000); }); },1400); } setTimeout(()=>{ if(P.el) camMove([hw.x,hw.z,170,1.22,null],12000,1.1); },2700); const b=P.el&&P.el.querySelector('.ls-b'); if(!b) return; const pg=CH[P.i].k&&groups[CH[P.i].k]; if(pg) fade(pg,false,800); houseReset(); bg('aerial');
   b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw');
   b.innerHTML=`<div class="ls-y">2026</div><h3 class="ls-t">Welcome home</h3><p class="ls-p"><span class="s on">From a glacial lakeshore to Nipmuc berry land, from the Twohig farm to River Park Drive. 233 years of deeds, and now it's yours.</span></p><p class="ls-s">Replay any chapter with Back, or start over below.</p>`;
   P.el.querySelectorAll('.ls-bar b').forEach(x=>{ x.style.width='100%'; });
   const pp=P.el.querySelector('.pp'); pp.innerHTML=IC.play+'<span>Replay</span>'; pp.onclick=()=>{ pp.onclick=()=>setPlay(!P.run); intro(); };
   P.i=CH.length-1; fly([hw.x,hw.z,420,0.95,null]); window.RPHaptic&&window.RPHaptic('welcome'); P.yr&&(P.yr.innerHTML='<b>Welcome home</b>',P.yr.classList.remove('go'),void P.yr.offsetWidth,P.yr.classList.add('go')); snd('done'); }
 function intro(){ build(); setPlay(false); lightsOn(false); houseReset(); const d=document.createElement('div'); d.className='ls-intro'; d.setAttribute('role','presentation');
-  d.innerHTML=`<div><div class="k">28 RIVER PARK DRIVE · HAMPDEN</div><h2>The story of your land</h2><p>Fifteen thousand years in eight chapters, told on the ground where it happened.</p><div class="ls-ib"><button type="button" class="pri" data-s="1">Play with sound</button><button type="button" data-s="0">Play silently</button></div><p class="ls-ih">Narration and music. Headphones help.</p></div>`;
+  d.innerHTML=`<div><div class="k">28 RIVER PARK DRIVE · HAMPDEN</div><h2>The story of your land</h2><p>Fifteen thousand years in eight chapters, told on the ground where it happened.</p><div class="ls-ib"><button type="button" class="pri" data-s="1">Play with music</button><button type="button" data-s="0">Play silently</button></div><p class="ls-ih">A film score plays. The narrator voice is optional on the card.</p></div>`;
   document.body.appendChild(d); bg('topo79'); const [cx,cz]=T3.ll2w(42.058,-72.43); T3.flyTo(cx,cz,26000,0.9);
   let gone=false; const go=()=>{ if(gone) return; gone=true; d.classList.add('out'); setTimeout(()=>d.remove(),1500); P.el.querySelector('.pp').onclick=()=>setPlay(!P.run); show(0); setPlay(true); };
   d.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{ const on=b.dataset.s==='1'; if(on){ MU.init(); if(VO.ok){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){} } } soundTo(on); go(); }); setTimeout(()=>d.querySelector('.pri')&&d.querySelector('.pri').focus(),50); setTimeout(go,reduce?9000:9000); }
-function close(){ cancelAnimationFrame(P.raf); hush(); clearTimeout(P.voT); P.vo=false; MU.stop(); cancelAnimationFrame(LIVE.raf); LIVE.raf=0; document.querySelectorAll('.ls-dip').forEach(n=>n.remove()); propsOff(); CAM.job=null; grade('now'); fxOn(false); lightsOn(false); P.run=false; Object.values(groups).forEach(g=>{ g.userData.stopPulse&&g.userData.stopPulse(); fade(g,false,500); }); houseReset();
+function close(){ document.body.classList.remove('ls-cine'); cancelAnimationFrame(P.raf); hush(); clearTimeout(P.voT); P.vo=false; MU.stop(); cancelAnimationFrame(LIVE.raf); LIVE.raf=0; document.querySelectorAll('.ls-dip').forEach(n=>n.remove()); propsOff(); CAM.job=null; grade('now'); fxOn(false); lightsOn(false); P.run=false; Object.values(groups).forEach(g=>{ g.userData.stopPulse&&g.userData.stopPulse(); fade(g,false,500); }); houseReset();
   ['el','yr'].forEach(k=>{ if(P[k]){ P[k].remove(); P[k]=null; } }); P.lb&&P.lb.forEach(l=>l.remove()); P.lb=null; document.querySelectorAll('.ls-intro').forEach(n=>n.remove());
   RP.stage.removeEventListener('pointerdown',hold); RP.stage.removeEventListener('wheel',hold); P.i=-1; }
-function open(i){ if(SND.on) MU.init(); if(i==null||i===0) intro(); else { build(); show(i); setPlay(false); } }
+function open(i){ document.body.classList.add('ls-cine'); if(SND.on) MU.init(); if(i==null||i===0) intro(); else { build(); show(i); setPlay(false); } }
 
 // ---------- entry points ----------
 const add=(after,id,cls)=>{ const a=$(after); if(!a||$(id)) return; const b=document.createElement('button'); b.type='button'; b.id=id; b.className=cls||a.className; b.textContent='Play the story of the land (2 min)'; b.addEventListener('click',()=>open(0)); a.after(b); };
