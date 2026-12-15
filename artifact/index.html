@@ -2105,9 +2105,12 @@ function openings(F,grp,M,sill,uMax,vMax,shutterSides){
         grp.add(box(uu[0],uu[1],v0,v1,(sill+6.8)/2-0.08,(sill+6.8)/2+0.08,M.trim));
         const n=Math.max(1,Math.round((v1-v0)/3.3)); for(let i=1;i<n;i++){ const x=v0+(v1-v0)*i/n; grp.add(box(uu[0],uu[1],x-0.18,x+0.18,sill,6.8,M.trim)); }
       }
-      if(front&&shutterSides.front){ grp.add(box(u0-1.6,u0-0.4,v1+0.02,v1+0.2,sill,6.8,M.shutter)); grp.add(box(u1+0.4,u1+1.6,v1+0.02,v1+0.2,sill,6.8,M.shutter)); }
+      // 12/15/26: a shutter is skipped where it would land on a neighboring opening (the paired gable windows upstairs),
+      // so the pair reads as one mulled unit instead of overlapping shutters fighting the next window's casing
+      const free=(a0,a1,b0,b1)=>!F.openings.some(p=>p!==o&&p.a[0]<a1+0.3&&p.b[0]>a0-0.3&&p.a[1]<b1+0.3&&p.b[1]>b0-0.3);
+      if(front&&shutterSides.front){ if(free(u0-1.6,u0-0.4,v0,v1)) grp.add(box(u0-1.6,u0-0.4,v1+0.02,v1+0.2,sill,6.8,M.shutter)); if(free(u1+0.4,u1+1.6,v0,v1)) grp.add(box(u1+0.4,u1+1.6,v1+0.02,v1+0.2,sill,6.8,M.shutter)); }
       if((south||north)&&shutterSides.ends){ const uu=south?[u0-0.2,u0-0.02]:[u1+0.02,u1+0.2];
-        grp.add(box(uu[0],uu[1],v0-1.6,v0-0.4,sill,6.8,M.shutter)); grp.add(box(uu[0],uu[1],v1+0.4,v1+1.6,sill,6.8,M.shutter)); }
+        if(free(u0,u1,v0-1.6,v0-0.4)) grp.add(box(uu[0],uu[1],v0-1.6,v0-0.4,sill,6.8,M.shutter)); if(free(u0,u1,v1+0.4,v1+1.6)) grp.add(box(uu[0],uu[1],v1+0.4,v1+1.6,sill,6.8,M.shutter)); }
     } else if(front){ grp.add(box(u0+0.1,u1-0.1,v0+0.1,v1-0.15,0,6.8,doorMat)); }
   });
 }
@@ -2158,7 +2161,14 @@ const roof = new THREE.Group(); local.add(roof);
   roof.add(prism(back,-0.45,G.DU0,roofMat)); roof.add(prism(back,G.DU1,38.5,roofMat));            // back slopes only at the end notches
   const yAt=v=>v<G.bB?G.eY+(v-G.eB)*(G.bY-G.eY)/(G.bB-G.eB):v>G.bF?G.eY+(G.eF-v)*(G.bY-G.eY)/(G.eF-G.bF):0;
   const gable=[[0,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[G.rV,G.rY-0.3],[G.bB,G.bY-0.3],[0,yAt(0)-0.3]];
-  roof.add(prism(gable,-0.1,0.4,wallMat1)); roof.add(prism(gable,37.64,38.14,wallMat1));
+  // 12/15/26: the gable infill starts at the top of the 2nd floor walls (y 17). It used to start at y 8 and covered the
+  // upstairs gable windows with a flat white wall, leaving only their casings and shutters showing.
+  const g17=(p,q)=>{ const t=(17-p[1])/(q[1]-p[1]); return [p[0]+(q[0]-p[0])*t,17]; };
+  const gTop=[g17([G.bB,G.bY-0.3],[G.rV,G.rY-0.3]),g17([G.bF,G.bY-0.3],[G.rV,G.rY-0.3]),[G.rV,G.rY-0.3]];
+  roof.add(prism(gTop,-0.1,0.4,wallMat1)); roof.add(prism(gTop,37.64,38.14,wallMat1));
+  // the strip in front of the 2nd floor walls (v 21.2 to the eave) still needs the full-height infill under the lower slope
+  const gFront=[[21.05,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[21.05,16.47]];
+  roof.add(prism(gFront,-0.1,0.4,wallMat1)); roof.add(prism(gFront,37.64,38.14,wallMat1));
   // gable-end windows sit on the 2nd floor walls; dormer pieces:
   const cheek=[[0,yAt(0)],[0,dormerY(0)],[G.rV,G.rY-0.1],[G.bB,G.bY]];
   roof.add(prism(cheek,G.DU0,G.DU0+0.4,wallMat2)); roof.add(prism(cheek,G.DU1-0.4,G.DU1,wallMat2));
@@ -5145,7 +5155,7 @@ $('wk-up').addEventListener('click',()=>stairBtn(1)); $('wk-down').addEventListe
     if(P.moved){ $('wk-tip').hidden=true; if(ring&&ring.visible) ring.visible=false; } WK.dirty=true; requestRender(); },true);
   const end=e=>{ if(!WALKING) return; const P=WK.ptrs.get(e.pointerId); if(!P) return; e.stopPropagation(); WK.ptrs.delete(e.pointerId); if(WK.ptrs.size<2) WK.pinch=null;
     if(!WK.ptrs.size) stage.classList.remove('looking');
-    if(e.type==='pointerup'&&!P.moved&&!P.multi&&performance.now()-P.t<700) wTap(e); };
+    if(e.type==='pointerup'&&!P.moved&&!P.multi&&performance.now()-P.t<700){ let used=false; try{ used=!!(window.__wTapHook&&window.__wTapHook(e)); }catch(_){} if(!used) wTap(e); } };
   addEventListener('pointerup',end,true); addEventListener('pointercancel',end,true);
   cv.addEventListener('wheel',e=>{ if(!WALKING) return; e.preventDefault(); e.stopImmediatePropagation(); walkZoom(Math.exp(e.deltaY*0.0012)); },{passive:false,capture:true});
   cv.addEventListener('contextmenu',e=>{ if(WALKING) e.preventDefault(); });
@@ -6043,7 +6053,7 @@ function wxKind(w){ w=String(w||'').toLowerCase(); let cloud=0;
   const fog=/fog|mist|haze|smoke/.test(w); if(fog) cloud=Math.max(cloud,0.85);
   const heavy=/heavy|thunder|storm/.test(w)?1.8:/light|drizzle|flurr|chance/.test(w)?0.5:1; return {cloud,precip,fog,heavy,storm:/thunder|storm/.test(w)}; }
 function liveApply(){ const d=LIVE.on&&LIVE.d&&(Date.now()-Date.parse(LIVE.d.at)<6*3600e3)?LIVE.d:null; const k=LIVE.pv?wxKind(LIVE.pv):d?wxKind(d.weather):{cloud:0,precip:null,fog:false,heavy:1,storm:false};
-  LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); }
+  LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); if(typeof watchRender==='function') watchRender(); }
 const WX_OFF=false; // 12/5/26 paused at Alex's request; 12/15/26 back on (Hinksy asked for a live weather sky)
 async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; } let A=null; try{ A=await claude.use('assets'); }catch(e){} if(!A) return;
   try{ const {assets}=await A.list(); const J=assets.filter(a=>a.contentType==='application/json').sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
@@ -6172,6 +6182,7 @@ window.__tour=Tour;
 const HELLO={name:''};
 (async()=>{ try{ const u=await claude.use('user'); if(!u) return; const me=await u.me(); HELLO.name=(me.name||'').split(' ')[0]; HELLO.owner=me.isOwner; homeHello(); }catch(e){} })();
 function greet(){ const h=new Date().getHours(); return h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening'; }
+window.__hello={greet,HELLO};   // 12/15/26: the Today card lives in a later block and needs these
 function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr'); sessionStorage.setItem('rp-arr','1'); }catch(e){ seen=true; }
   if(seen||reduce||location.hash||WALKING) return;
   const t=controls.target, off=camera.position.clone().sub(t); controls.target.set(X.TC[0]*0.3,0,X.TC[1]*0.3); camera.position.set(controls.target.x+6000,14000,controls.target.z+16000); controls.update(); requestRender();
@@ -6337,7 +6348,7 @@ function watchRender(){ const el=$('hos-watch'); if(!el) return; const ev=watchE
   if(!wint&&!(ev&&ev.length)){ el.hidden=true; return; } el.hidden=false;
   const nDone=WINTER.filter(w=>READY.done[w[0]]).length;
   const evH=(ev||[]).map(e=>`<details class="wt-ev ${e.lvl}"><summary><span class="wt-dot"></span><b>${esc(e.t)}</b><span class="wt-more">What to do</span></summary><ul>${TIPS[e.k].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${e.k==='rain'?'<button type="button" class="wt-btn" data-wt="flood">See the river at the 100-year level</button>':''}</details>`).join('');
-  const note=ev===null?'<p class="wt-note">Live weather is paused, so this can\'t warn you about a freeze. The winter checklist still works.</p>':ev.length?'':'<p class="wt-note">Nothing to watch in the next two days.</p>';
+  const note=ev===null?'<p class="wt-note">No current weather reading, so this can\'t warn you about a freeze yet. The winter checklist still works.</p>':ev.length?'':'<p class="wt-note">Nothing to watch in the next two days.</p>';
   const list=wint?`<details class="wt-list"><summary><b>Winter ready</b><span class="wt-prog"><i style="width:${Math.round(nDone/WINTER.length*100)}%"></i></span><span class="wt-n">${nDone} of ${WINTER.length}</span></summary>
     <ul>${WINTER.map(([id,t,why,src])=>`<li><label><input type="checkbox" data-rd="${id}"${READY.done[id]?' checked':''}><span><b>${esc(t)}</b><small>${esc(why)}${src==='General'?'':` <em>${esc(src==='Inspection'?'From your inspection':'Your house')}</em>`}</small></span></label></li>`).join('')}</ul>
     <p class="wt-foot">Resets each winter${READY.src==='db'?', shared with everyone who can edit this page':', saved in this browser'}.</p></details>`:'';
@@ -6562,12 +6573,12 @@ function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-tod
   if(over.length) items.push(['warn',`${over.length} maintenance task${over.length>1?'s':''} overdue: ${over[0].r.task||'task'}`]); else if(soon.length) items.push(['ok',`Due this month: ${soon[0].r.task||'task'}`]);
   if(!items.length) items.push(['ok','Nothing needs you today']);
   const c=document.createElement('section'); c.id='today'; c.className='today'; c.setAttribute('aria-label','Today at the house');
-  c.innerHTML=`<header><b>${esc(greet())}${HELLO.name?', '+esc(HELLO.name):''}</b>${wx?`<span>${esc(wx)}</span>`:''}<button type="button" class="tx" aria-label="Close">×</button></header><ul>${items.map(([k,t])=>`<li class="${k}"><i></i>${esc(t)}</li>`).join('')}</ul><nav><button type="button" data-t="home">Open Home</button><button type="button" data-t="sos">Emergency card</button></nav>`;
+  const HI=window.__hello||{greet:()=>'Hello',HELLO:{name:''}}; c.innerHTML=`<header><b>${esc(HI.greet())}${HI.HELLO.name?', '+esc(HI.HELLO.name):''}</b>${wx?`<span>${esc(wx)}</span>`:''}<button type="button" class="tx" aria-label="Close">×</button></header><ul>${items.map(([k,t])=>`<li class="${k}"><i></i>${esc(t)}</li>`).join('')}</ul><nav><button type="button" data-t="home">Open Home</button><button type="button" data-t="sos">Emergency card</button></nav>`;
   document.body.appendChild(c); let gone=false; const bye=()=>{ if(gone) return; gone=true; c.classList.add('out'); setTimeout(()=>c.remove(),500); };
   c.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.t==='home'&&typeof setTab==='function') setTab('home'); if(b.dataset.t==='sos'&&BOOK&&BOOK.open) BOOK.open('sos'); bye(); });
   let t=setTimeout(bye,14000); c.addEventListener('pointerenter',()=>clearTimeout(t)); c.addEventListener('focusin',()=>clearTimeout(t)); stage.addEventListener('pointerdown',bye,{once:true,passive:true}); }
 { const css=document.createElement('style'); css.textContent=`.today{position:fixed;z-index:35;right:calc(78px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 24px));box-sizing:border-box;padding:14px 14px 12px;border-radius:16px;background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);font:14px/1.4 var(--f-ui,system-ui);animation:tdIn .5s cubic-bezier(.2,.7,.2,1) both;transition:opacity .45s,transform .45s}
-.today.out{opacity:0;transform:translateY(-8px)}@keyframes tdIn{from{opacity:0;transform:translateY(-10px)}}
+.today.out{opacity:0;transform:translateY(-8px)}@media (max-width:520px){.today{right:calc(62px + env(safe-area-inset-right,0px))!important;left:auto!important;width:calc(100vw - 74px)!important}}@keyframes tdIn{from{opacity:0;transform:translateY(-10px)}}
 .today header{display:grid;grid-template-columns:1fr auto;align-items:start;gap:2px 8px}.today header b{font-size:16px}.today header span{grid-column:1;opacity:.75;font-size:13px}.today .tx{grid-row:1/span 2;grid-column:2;width:32px;height:32px;border:0;border-radius:16px;background:transparent;color:inherit;font-size:20px;cursor:pointer}
 .today ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.today li{display:flex;gap:8px;align-items:baseline}.today li i{flex:none;width:8px;height:8px;border-radius:50%;background:#3fae6a;transform:translateY(-1px)}.today li.warn i{background:#e0a100}.today li.bad i{background:#d9442b}
 .today nav{display:flex;gap:8px;margin-top:12px}.today nav button{flex:1;min-height:38px;border-radius:19px;border:1px solid var(--line);background:transparent;color:inherit;font:600 13px var(--f-ui,system-ui);cursor:pointer}.today nav button:first-child{background:var(--fg);color:var(--panel);border-color:transparent}
@@ -6591,6 +6602,7 @@ window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.m
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
   sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
   get iDec(){ return iDec; }, get iEv(){ return iEv; }, get iTrunk(){ return iTrunk; }, get TREES(){ return TREES; }, get decIdx(){ return decIdx; }, get evIdx(){ return evIdx; }};
 
@@ -6666,7 +6678,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=1797005400"></script>
+<script src="x/all.js?b=1797005900"></script>
 </body></html>
 
 </body></html>

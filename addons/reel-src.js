@@ -15,7 +15,8 @@ const bg=k=>{ const b=document.querySelector(`#t3-bg button[data-k="${k}"]`); if
 const fly=(d,pol,az)=>T3.flyTo(hw.x,hw.z,d,pol,az);
 const css=document.createElement('style'); css.textContent=`
 .sr-lb{position:fixed;left:0;right:0;height:9vh;z-index:46;background:#020406;pointer-events:none;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}.sr-lb.t{top:0;transform-origin:top}.sr-lb.b{bottom:0;transform-origin:bottom}.sr-on .sr-lb{transform:scaleY(1)}
-.sr{position:fixed;inset:0;z-index:47;pointer-events:none;color:#fff;font-family:var(--f-ui,system-ui)}
+.sr-on #panel,.sr-on .mapctl,.sr-on #hint,.sr-on #compass,.sr-on #tech-hud,.sr-on .tabbar{opacity:0!important;pointer-events:none!important;transition:opacity .6s}
+.sr-film{position:fixed;inset:0;z-index:47;pointer-events:none;color:#fff;font-family:var(--f-ui,system-ui)}
 .sr-card{position:absolute;left:max(28px,6vw);bottom:calc(9vh + 28px);max-width:min(560px,calc(100vw - 56px));text-shadow:0 2px 30px rgba(0,0,0,.6)}
 .sr-card b{display:block;font:700 clamp(54px,11vw,120px)/.9 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .sr-card span{display:block;margin-top:12px;font:500 clamp(15px,3.6vw,21px)/1.35 var(--f-ui,system-ui);color:#e4ebf0;max-width:30ch}
@@ -64,7 +65,7 @@ function title(t,end){ const d=document.createElement('div'); d.className='sr-ti
   S.el.appendChild(d); requestAnimationFrame(()=>d.classList.add('in')); window.RPHaptic&&window.RPHaptic(end?'welcome':'card'); if(end) d.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a; if(k==='again'){ stop(); start(); } else { stop(); if(k==='story'&&window.RPLandStory) window.RPLandStory.open(0); } });
   return d; }
 function hold(){ S.hold=true; }
-function start(){ if(S.el) return; if(window.RPLandStory) window.RPLandStory.close(); const el=document.createElement('div'); el.className='sr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Showcase film');
+function start(){ if(S.el) return; if(window.RPLandStory) window.RPLandStory.close(); const el=document.createElement('div'); el.className='sr-film'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Showcase film');
   el.innerHTML='<div class="sr-card"></div><div class="sr-ctl"><button type="button" data-a="x">Close</button></div><div class="sr-bar"></div>'; document.body.appendChild(el); S.el=el;
   S.lb=['t','b'].map(k=>{ const d=document.createElement('div'); d.className='sr-lb '+k; document.body.appendChild(d); return d; }); requestAnimationFrame(()=>document.body.classList.add('sr-on'));
   el.querySelector('[data-a="x"]').onclick=stop; el.addEventListener('keydown',e=>{ if(e.key==='Escape') stop(); }); setTimeout(()=>el.querySelector('[data-a="x"]').focus(),60);
