@@ -3756,6 +3756,7 @@ addEventListener('hashchange',hash); hash();
 window.RPHold={open,start,end:()=>end('quit'),state:()=>G,_dbg:{Z,BARS,STN,cell,pass,PF,get BF(){ return BF; },get WALL(){ return WALL; },get BID(){ return BID; },spawn,fire,step,groundY}};
 });
 })();
+/* ===== end x/hold.js ===== */
 /* 12/15/26 Room scans. Links every room to the Gaussian splat viewer (a separate private artifact, so the big scan
    files never count against this artifact's file cap). Entry points: a "3D scan" link in the walk bar that follows the
    room you're standing in, a Room scans card on Home, an action on the House card, and search ("kitchen scan"). */

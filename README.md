@@ -19,3 +19,6 @@ Source for the 3D site model and home book, published as a claude.ai artifact (s
 2. Publish `artifact/x/all.js` (and `index.html` if it changed).
 3. Bump the `all.js?b=` stamp in `index.html` on every `all.js` publish, or browsers keep serving the old file.
 4. Commit here with the artifact version id in the message.
+
+## Hold the House (easter egg, 12/15/26)
+Source `addons/hold-src.js`, appended to the end of `artifact/x/all.js` by `tools/append-hold.sh` (rerun it after every edit of the source). Ways in: knock three times on the front door while walking, search "hold the house" or "zombies", or the link hash `#hold-the-house`. It uses `RP.WK`, `RP.HS`, `RP.walkEnter`/`walkExit` from the bridge and `window.__wTapHook` in the walk tap handler. Debug handle: `window.RPHold`.
