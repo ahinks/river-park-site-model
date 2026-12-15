@@ -2105,9 +2105,12 @@ function openings(F,grp,M,sill,uMax,vMax,shutterSides){
         grp.add(box(uu[0],uu[1],v0,v1,(sill+6.8)/2-0.08,(sill+6.8)/2+0.08,M.trim));
         const n=Math.max(1,Math.round((v1-v0)/3.3)); for(let i=1;i<n;i++){ const x=v0+(v1-v0)*i/n; grp.add(box(uu[0],uu[1],x-0.18,x+0.18,sill,6.8,M.trim)); }
       }
-      if(front&&shutterSides.front){ grp.add(box(u0-1.6,u0-0.4,v1+0.02,v1+0.2,sill,6.8,M.shutter)); grp.add(box(u1+0.4,u1+1.6,v1+0.02,v1+0.2,sill,6.8,M.shutter)); }
+      // 12/15/26: a shutter is skipped where it would land on a neighboring opening (the paired gable windows upstairs),
+      // so the pair reads as one mulled unit instead of overlapping shutters fighting the next window's casing
+      const free=(a0,a1,b0,b1)=>!F.openings.some(p=>p!==o&&p.a[0]<a1+0.3&&p.b[0]>a0-0.3&&p.a[1]<b1+0.3&&p.b[1]>b0-0.3);
+      if(front&&shutterSides.front){ if(free(u0-1.6,u0-0.4,v0,v1)) grp.add(box(u0-1.6,u0-0.4,v1+0.02,v1+0.2,sill,6.8,M.shutter)); if(free(u1+0.4,u1+1.6,v0,v1)) grp.add(box(u1+0.4,u1+1.6,v1+0.02,v1+0.2,sill,6.8,M.shutter)); }
       if((south||north)&&shutterSides.ends){ const uu=south?[u0-0.2,u0-0.02]:[u1+0.02,u1+0.2];
-        grp.add(box(uu[0],uu[1],v0-1.6,v0-0.4,sill,6.8,M.shutter)); grp.add(box(uu[0],uu[1],v1+0.4,v1+1.6,sill,6.8,M.shutter)); }
+        if(free(u0,u1,v0-1.6,v0-0.4)) grp.add(box(uu[0],uu[1],v0-1.6,v0-0.4,sill,6.8,M.shutter)); if(free(u0,u1,v1+0.4,v1+1.6)) grp.add(box(uu[0],uu[1],v1+0.4,v1+1.6,sill,6.8,M.shutter)); }
     } else if(front){ grp.add(box(u0+0.1,u1-0.1,v0+0.1,v1-0.15,0,6.8,doorMat)); }
   });
 }
@@ -5145,7 +5148,7 @@ $('wk-up').addEventListener('click',()=>stairBtn(1)); $('wk-down').addEventListe
     if(P.moved){ $('wk-tip').hidden=true; if(ring&&ring.visible) ring.visible=false; } WK.dirty=true; requestRender(); },true);
   const end=e=>{ if(!WALKING) return; const P=WK.ptrs.get(e.pointerId); if(!P) return; e.stopPropagation(); WK.ptrs.delete(e.pointerId); if(WK.ptrs.size<2) WK.pinch=null;
     if(!WK.ptrs.size) stage.classList.remove('looking');
-    if(e.type==='pointerup'&&!P.moved&&!P.multi&&performance.now()-P.t<700) wTap(e); };
+    if(e.type==='pointerup'&&!P.moved&&!P.multi&&performance.now()-P.t<700){ let used=false; try{ used=!!(window.__wTapHook&&window.__wTapHook(e)); }catch(_){} if(!used) wTap(e); } };
   addEventListener('pointerup',end,true); addEventListener('pointercancel',end,true);
   cv.addEventListener('wheel',e=>{ if(!WALKING) return; e.preventDefault(); e.stopImmediatePropagation(); walkZoom(Math.exp(e.deltaY*0.0012)); },{passive:false,capture:true});
   cv.addEventListener('contextmenu',e=>{ if(WALKING) e.preventDefault(); });
@@ -6172,6 +6175,7 @@ window.__tour=Tour;
 const HELLO={name:''};
 (async()=>{ try{ const u=await claude.use('user'); if(!u) return; const me=await u.me(); HELLO.name=(me.name||'').split(' ')[0]; HELLO.owner=me.isOwner; homeHello(); }catch(e){} })();
 function greet(){ const h=new Date().getHours(); return h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening'; }
+window.__hello={greet,HELLO};   // 12/15/26: the Today card lives in a later block and needs these
 function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr'); sessionStorage.setItem('rp-arr','1'); }catch(e){ seen=true; }
   if(seen||reduce||location.hash||WALKING) return;
   const t=controls.target, off=camera.position.clone().sub(t); controls.target.set(X.TC[0]*0.3,0,X.TC[1]*0.3); camera.position.set(controls.target.x+6000,14000,controls.target.z+16000); controls.update(); requestRender();
@@ -6562,7 +6566,7 @@ function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-tod
   if(over.length) items.push(['warn',`${over.length} maintenance task${over.length>1?'s':''} overdue: ${over[0].r.task||'task'}`]); else if(soon.length) items.push(['ok',`Due this month: ${soon[0].r.task||'task'}`]);
   if(!items.length) items.push(['ok','Nothing needs you today']);
   const c=document.createElement('section'); c.id='today'; c.className='today'; c.setAttribute('aria-label','Today at the house');
-  c.innerHTML=`<header><b>${esc(greet())}${HELLO.name?', '+esc(HELLO.name):''}</b>${wx?`<span>${esc(wx)}</span>`:''}<button type="button" class="tx" aria-label="Close">×</button></header><ul>${items.map(([k,t])=>`<li class="${k}"><i></i>${esc(t)}</li>`).join('')}</ul><nav><button type="button" data-t="home">Open Home</button><button type="button" data-t="sos">Emergency card</button></nav>`;
+  const HI=window.__hello||{greet:()=>'Hello',HELLO:{name:''}}; c.innerHTML=`<header><b>${esc(HI.greet())}${HI.HELLO.name?', '+esc(HI.HELLO.name):''}</b>${wx?`<span>${esc(wx)}</span>`:''}<button type="button" class="tx" aria-label="Close">×</button></header><ul>${items.map(([k,t])=>`<li class="${k}"><i></i>${esc(t)}</li>`).join('')}</ul><nav><button type="button" data-t="home">Open Home</button><button type="button" data-t="sos">Emergency card</button></nav>`;
   document.body.appendChild(c); let gone=false; const bye=()=>{ if(gone) return; gone=true; c.classList.add('out'); setTimeout(()=>c.remove(),500); };
   c.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.t==='home'&&typeof setTab==='function') setTab('home'); if(b.dataset.t==='sos'&&BOOK&&BOOK.open) BOOK.open('sos'); bye(); });
   let t=setTimeout(bye,14000); c.addEventListener('pointerenter',()=>clearTimeout(t)); c.addEventListener('focusin',()=>clearTimeout(t)); stage.addEventListener('pointerdown',bye,{once:true,passive:true}); }
@@ -6591,6 +6595,7 @@ window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.m
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
   sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
   get iDec(){ return iDec; }, get iEv(){ return iEv; }, get iTrunk(){ return iTrunk; }, get TREES(){ return TREES; }, get decIdx(){ return decIdx; }, get evIdx(){ return evIdx; }};
 
@@ -6666,7 +6671,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=1797005400"></script>
+<script src="x/all.js?b=1797005500"></script>
 </body></html>
 
 </body></html>
