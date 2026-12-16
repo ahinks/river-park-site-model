@@ -275,7 +275,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px
 .wx-c{font:700 16px/1.2 var(--f-ui)}.wx-d{grid-column:1/-1}
 .wx-ic svg{width:34px;height:34px;color:#ffc27a;display:block}
 .wx-t{font:700 38px/1 var(--f-disp);letter-spacing:-.03em}
-.wx-d b{display:block;font-size:15px}.wx-d span{display:block;font-size:12.5px;opacity:.8;line-height:1.3}.wx-d .wx-src{opacity:.55;font-size:11.5px}
+.wx-d b{display:block;font-size:15px}.wx-d span{display:block;font-size:12.5px;opacity:.8;line-height:1.3}.wx-d .wx-src{opacity:.55;font-size:11.5px}.wx-d .wx-al{opacity:1;font-weight:700;color:#e8590c}
 .wx-fc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}
 .wx-p{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:8px;background:rgba(0,0,0,.16);text-align:center;min-width:0}
 .wx-p small{font-size:10.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -6045,7 +6045,7 @@ function audioTick(d){ if(!AU.on||!AU.ctx) return; const t=controls.target, dh=M
 function setAudio(on){ AU.on=on; LS.set('rp-snd',on?'1':'0'); if(on){ audioStart(); clearTimeout(AU.tm); AU.chirp&&AU.chirp(); } else if(AU.ctx){ AU.ctx.suspend(); clearTimeout(AU.tm); } if($('ds-snd')) $('ds-snd').checked=on; }
 document.addEventListener('visibilitychange',()=>{ if(AU.ctx){ if(document.hidden) AU.ctx.suspend(); else if(AU.on) AU.ctx.resume(); } });
 
-// ======================= live weather: NWS readings an hourly task uploads as assets; the newest one wins =======================
+// ======================= live weather: AccuWeather live via the viewer's connector; fallback NWS readings a scheduled task uploads as assets =======================
 const LIVE={on:LS.get('rp-live','1')==='1',d:null,cloud:0,fog:false,precip:null,t:0};
 function wxKind(w){ w=String(w||'').toLowerCase(); let cloud=0;
   if(/overcast/.test(w)) cloud=1; else if(/mostly cloudy|cloudy|considerable/.test(w)) cloud=0.8; else if(/partly|few clouds|scattered/.test(w)) cloud=0.4; else if(/fair|clear|sunny/.test(w)) cloud=0;
@@ -6058,7 +6058,31 @@ const WX_OFF=false; // 12/5/26 paused at Alex's request; 12/15/26 back on (Hinks
 async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; } let A=null; try{ A=await claude.use('assets'); }catch(e){} if(!A) return;
   try{ const {assets}=await A.list(); const J=assets.filter(a=>a.contentType==='application/json').sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
     for(const a of J){ try{ const j=await (await fetch(a.url,{cache:'no-store'})).json(); if(j&&j.kind==='rp-weather'){ LIVE.d=j; break; } }catch(e){} } }catch(e){}
-  liveApply(); }
+  liveApply(); wxAccu(); }
+// Live AccuWeather through the viewer's own connector (mcp capability). Location key 2250807 = Wilbraham, MA, the nearest AccuWeather point (~5 mi).
+// Viewers without the connector (public link) keep the hourly NWS file above. Results cache 10 min per viewer.
+const ACCU={S:'AccuWeather\u00ae',key:'2250807',busy:false,err:null};
+const DEG={N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5};
+const nUm=v=>{ const m=String(v==null?'':v).match(/-?\d+(\.\d+)?/); return m?+m[0]:null; };
+function accuMap(cur,day,mc){ const c=cur.currentConditions||{}, x=c.extended||{}, w=String(x.wind||'').split(' ');
+  const loc=cur.location||{}, P=[], D=(day&&day.dailyForecast)||[], tz='America/New_York';
+  const hr=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:tz});
+  D.forEach((d,i)=>{ const wd=new Date(d.date).toLocaleDateString('en-US',{weekday:'long',timeZone:tz});
+    if(!(i===0&&hr>=16)&&d.day) P.push({name:i===0?'Today':wd,label:'High',temp_f:d.day.temperature,short:d.day.phrase||d.day.iconPhrase,pop:d.day.precipValue||0});
+    if(d.night) P.push({name:i===0?'Tonight':wd+' Night',label:'Low',temp_f:d.night.temperature,short:d.night.phrase||d.night.iconPhrase,pop:d.night.precipValue||0}); });
+  const al=(cur.alerts||[]).filter(a=>a.isActive!==false).map(a=>({name:a.alertName||a.name,cat:a.category||'',until:[a.endDate,a.endTime].filter(Boolean).join(' '),end:a.endDateTimeEpoch||null,text:((a.affectedAreas||[])[0]||{}).text||''}));
+  const m=mc&&mc.minuteCastForecast;
+  return {kind:'rp-weather',v:2,src:'AccuWeather (live, your connector)',at:new Date().toISOString(),station:'AccuWeather · '+(loc.localizedName||'Wilbraham'),obs_time:loc.localTime||c.now||'',
+    temp_f:c.temperatureValue!=null?c.temperatureValue:nUm(c.temperature),feel_f:c.realFeelValue!=null?c.realFeelValue:null,dew_f:nUm(x.dewPoint),rh:x.humidityValue!=null?x.humidityValue:nUm(x.humidity),
+    wind_mph:x.windValue!=null?x.windValue:nUm(x.wind),wind_dir:DEG[w[0]]!=null?DEG[w[0]]:null,gust_mph:nUm(x.gusts)||null,weather:c.phrase||'',vis_mi:nUm(x.visibility),pres_inhg:nUm(x.pressure),
+    periods:P.slice(0,6),alerts:al,soon:m&&(m.summary60||m.summary120)?String(m.summary60||m.summary120):null}; }
+async function wxAccu(){ if(WX_OFF||ACCU.busy) return; let M=null; try{ M=await claude.use('mcp'); }catch(e){} if(!M) return; ACCU.busy=true;
+  const q={queryParams:{locationKey:ACCU.key,unit:'imperial',lang:'en'}}, o={cache:{staleTime:10*60000,gcTime:60*60000}};
+  try{ const cur=(await M.callTool(ACCU.S,'widgets-current-claude',q,o)).structuredContent; if(!cur||!cur.currentConditions) throw {code:'empty'};
+    const day=await M.callTool(ACCU.S,'widgets-daily-claude',q,o).then(r=>r.structuredContent).catch(()=>null);
+    const mc=await M.callTool(ACCU.S,'widgets-minutecast-claude',q,o).then(r=>r.structuredContent).catch(()=>null);
+    const d=accuMap(cur,day,mc); if(!d.periods.length&&LIVE.d&&LIVE.d.periods) d.periods=LIVE.d.periods; LIVE.d=d; ACCU.err=null; liveApply(); }
+  catch(e){ ACCU.err=e&&e.code||'error'; } finally{ ACCU.busy=false; } }
 const WXI={sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>',
   moon:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/>',cloud:'<path d="M7 18h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.3A3.4 3.4 0 0 0 7 18Z"/>',
   part:'<path d="M8 4.5v1.6M3.6 8.6h1.6M4.9 5.4l1.1 1.1M12.4 6.1l-1 1"/><path d="M8.2 11.2A3.6 3.6 0 0 1 12 8a3.7 3.7 0 0 1 2.8 1.3"/><path d="M8.5 19h9a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.8 1.1A2.8 2.8 0 0 0 8.5 19Z"/>',
@@ -6072,7 +6096,7 @@ function wxRender(){ const el=$('hos-wx'); if(!el) return; const d=LIVE.d; if(!d
   const age=(Date.now()-Date.parse(d.at))/3600e3, night=skyEl<0;
   el.innerHTML=`<div class="wx-now"><div class="wx-ic">${wxIcon(d.weather,night)}</div><div class="wx-t">${d.temp_f!=null?esc(Math.round(d.temp_f))+'°':'—'}</div>
     <b class="wx-c">${esc(d.weather||'')}</b><div class="wx-d"><span>${d.wind_mph?`Wind ${esc(CARD(d.wind_dir))} ${esc(d.wind_mph)} mph${d.gust_mph?`, gusts ${esc(d.gust_mph)}`:''}`:'Calm'}${d.rh!=null?` · ${esc(d.rh)}% humidity`:''}</span>
-    <span class="wx-src">${esc(d.station||'NWS')} · ${esc(d.obs_time||'')}${age>3?' · <i>not updated for '+Math.round(age)+' hours</i>':''}</span></div></div>
+    ${d.soon?`<span>${esc(d.soon)}</span>`:''}${(d.alerts||[]).map(a=>`<span class="wx-al">${esc(a.name)}${a.until?' until '+esc(a.until):''}</span>`).join('')}<span class="wx-src">${esc(d.station||'NWS')} · ${esc(d.obs_time||'')}${age>3?' · <i>not updated for '+Math.round(age)+' hours</i>':''}</span></div></div>
     <div class="wx-fc">${(d.periods||[]).slice(0,6).map(p=>`<div class="wx-p" title="${esc(p.short||'')}"><small>${esc(String(p.name||'').replace(/ Night$/,' night').replace(/^This /,''))}</small>${wxIcon(p.short,/night|tonight/i.test(p.name))}<b>${p.temp_f!=null?esc(p.temp_f)+'°':''}</b>${p.pop?`<span>${esc(p.pop)}%</span>`:''}</div>`).join('')}</div>`; }
 // rain and snow around the view
 let PR=null; const PN=5000;
@@ -6292,7 +6316,7 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
 
 
 // ======================= start =======================
-setInterval(()=>{ if(!document.hidden) wxLoad(); },10*60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LIVE.d&&Date.now()-Date.parse(LIVE.d.at)>65*60000) wxLoad(); });
+setInterval(()=>{ if(!document.hidden) wxLoad(); },10*60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&LIVE.d&&Date.now()-Date.parse(LIVE.d.at)>(LIVE.d.v===2?10:65)*60000) wxLoad(); });
 setInterval(()=>{ if(LIVE.on) skyUpdate(); },60000);
 setTimeout(()=>{ applyQuality(); applySeason(); wxLoad(); skyUpdate(); if(LS.get('rp-snd','0')==='1'&&$('ds-snd')) $('ds-snd').checked=false; goEraCap(); arrival(); },1400);
 function goEraCap(){ const c=$('tt-cap'); if(!c) return; const E=ERA[ERA.length-1]; c.innerHTML=`<div class="tt-y">Now</div><div><b>${esc(E.n)}</b><span>Slide back to see the old maps on the land, with who owned your lot each year.</span></div>`; }
@@ -6338,11 +6362,13 @@ const fresh=()=>LIVE.d&&Date.now()-Date.parse(LIVE.d.at)<6*3600e3?LIVE.d:null;
 function watchEvents(){ const d=fresh(); if(!d) return null; const P=(d.periods||[]).slice(0,4), ev=[];
   const lows=P.filter(p=>/low/i.test(p.label||'')&&p.temp_f!=null), lo=lows.length?Math.min(...lows.map(p=>p.temp_f)):null, lp=lows.find(p=>p.temp_f===lo);
   const cur=d.temp_f!=null?d.temp_f:99;
+  (d.alerts||[]).forEach(a=>{ if(a.end&&a.end<Date.now()) return; const n=(a.name+' '+a.cat).toLowerCase(); const k=/freeze|frost|cold|chill/.test(n)?(/hard|extreme|warning/.test(n)?'hard':'freeze'):/winter|snow|ice|blizzard|sleet/.test(n)?'snow':/flood|rain/.test(n)?'rain':'wind';
+    ev.push({k,lvl:/warning/i.test(a.name)?'bad':'warn',t:`${a.name}${a.until?' until '+a.until:''}`}); });
   if((lo!=null&&lo<=20)||cur<=20) ev.push({k:'hard',lvl:'bad',t:lo!=null&&lo<=20?`Hard freeze, down to ${lo}° ${lp.name.toLowerCase()}`:`Hard freeze now, ${cur}°`});
   else if((lo!=null&&lo<=32)||cur<=32) ev.push({k:'freeze',lvl:'warn',t:lo!=null&&lo<=32?`Below freezing, ${lo}° ${lp.name.toLowerCase()}`:`Below freezing now, ${cur}°`});
   const sn=P.find(p=>/snow|sleet|freezing rain|ice/i.test(p.short||'')); if(sn) ev.push({k:'snow',lvl:'warn',t:`${sn.short} ${sn.name.toLowerCase()}`});
   const rn=P.find(p=>/rain|showers|thunder/i.test(p.short||'')&&!/chance/i.test(p.short||'')&&(p.pop||0)>=80); if(rn&&!sn) ev.push({k:'rain',lvl:'warn',t:`${rn.short} ${rn.name.toLowerCase()}`});
-  if((d.gust_mph||0)>=40||P.some(p=>/windy|high wind/i.test(p.short||''))) ev.push({k:'wind',lvl:'warn',t:`Windy${d.gust_mph?`, gusts to ${d.gust_mph} mph`:''}`});
+  if(!ev.some(e=>e.k==='wind')&&((d.gust_mph||0)>=40||P.some(p=>/windy|high wind/i.test(p.short||'')))) ev.push({k:'wind',lvl:'warn',t:`Windy${d.gust_mph?`, gusts to ${d.gust_mph} mph`:''}`});
   return ev; }
 function watchRender(){ const el=$('hos-watch'); if(!el) return; const ev=watchEvents(), wint=winterNow();
   if(!wint&&!(ev&&ev.length)){ el.hidden=true; return; } el.hidden=false;
