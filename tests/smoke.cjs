@@ -36,7 +36,8 @@ const S = [
   // House report: opens from #report, renders the views, builds a PDF from the household's records.
   { n: 'report', vp: [1280, 800], h: '#report', w: 6000, stub: { db: { 'systems/boiler': { name: 'Boiler', category: 'Heating', make: 'Weil-McLain', model: 'CGa', installed: '2009-10-01' }, 'maint/b1': { task: 'Boiler service', every: 12, last: '2026-10-02' }, 'projects/p1': { title: 'Septic system replacement', date: '2026-11-12', cost: 28500, capital: true, who: 'Contractor' }, 'docs/d1': { title: 'Title 5 certificate', kind: 'Septic', date: '2026-11-20' } }, write: true },
     check: async p => { if (!(await p.$('#rpr'))) return 'house report did not open';
-      await p.click('#rpr-go'); await p.waitForFunction(() => window.__rprLast, null, { timeout: 60000 }).catch(() => {});
+      await p.click('#rpr-go'); // CI runners render SwiftShader frames slowly: three views can take over a minute there
+      await p.waitForFunction(() => window.__rprLast, null, { timeout: 180000 }).catch(() => {});
       const r = await p.evaluate(async () => { const b = window.__rprLast; if (!b) return null; const t = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < t.length; i++) s += String.fromCharCode(t[i]); return { size: b.size, head: s.slice(0, 5), pages: (s.match(/\/Type \/Page[^s]/g) || []).length, b64: btoa(s) }; });
       if (!r) return 'no PDF was built: ' + await p.evaluate(() => (document.getElementById('rpr-m') || {}).textContent);
       fs.writeFileSync(path.join(OUT, 'house-report.pdf'), Buffer.from(r.b64, 'base64'));
