@@ -15,7 +15,12 @@ Source for the 3D site model and home book, published as a claude.ai artifact (s
 - The home book data. It lives in the artifact's private database. The page saves a monthly records snapshot to the artifact's own storage, and Home > House health > Back up downloads the full .zip with photos and PDFs.
 
 ## Publishing
-1. Re-read the live artifact first, because other sessions also edit it.
-2. Publish `artifact/x/all.js` (and `index.html` if it changed).
-3. Bump the `all.js?b=` stamp in `index.html` on every `all.js` publish, or browsers keep serving the old file.
-4. Commit here with the artifact version id in the message.
+1. Re-read the live artifact first, because other sessions also edit it (compare sha256 from list_files with `artifact/`).
+2. `python3 tools/stamp.py` sets the `?b=` cache stamps in `index.html` to content hashes of `n/boot.js` and `x/all.js` and syntax-checks every script. No more manual stamp bumps.
+3. `cd tests && npm install --omit=dev && npm test` runs the real 3D smoke test (below). Publish only on green.
+4. Publish `artifact/x/all.js` and `artifact/index.html`, then commit here with the artifact version id in the message.
+
+## Tests
+`tests/smoke.cjs` serves `artifact/` locally and opens 13 scenarios in headless Chromium with SwiftShader WebGL: desktop, phone, classic engine, porch, land story, showcase, photo mode, then and now, Hold the House, snow preview, the house report PDF (built and checked), and the shared weather reading (write and read). three.js and jsPDF come from npm instead of the CDN, and `claude.use` is stubbed. It fails on any page error. Screenshots and the sample PDF land in `tests/out/`. GitHub runs it on every push that touches `artifact/` or `tests/` (`.github/workflows/smoke.yml`).
+
+Map tiles are not in the repo, so the ground in screenshots is flat color there. That is expected.

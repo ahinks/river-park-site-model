@@ -1,0 +1,32 @@
+name: 3D smoke test
+# Opens every major view of the site model in headless Chromium with real (SwiftShader) WebGL
+# and fails on any script error. Screenshots are kept as a build artifact for 14 days.
+on:
+  push:
+    paths: ['artifact/**', 'tests/**', '.github/workflows/smoke.yml']
+  pull_request:
+    paths: ['artifact/**', 'tests/**', '.github/workflows/smoke.yml']
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: tests/out/
+          retention-days: 14
