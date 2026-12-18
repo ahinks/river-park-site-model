@@ -1,7 +1,12 @@
 """Freeze and storm check for 28 River Park Drive.
-Reads the NWS point forecast and prints one JSON line:
-{"alert": bool, "title": str, "lines": [...], "todo": [...], "key": str}
-Run: python3 -I alert-check.py [--test] [--state PATH]
+Primary source: AccuWeather (Wilbraham, MA key 2250807, the nearest AccuWeather
+location to the house, about 5 mi north). The scheduled task saves the
+AccuWeather connector's daily forecast and government alert responses to files
+and passes them in. Without them it falls back to the NWS point forecast.
+Prints one JSON line:
+{"alert": bool, "title": str, "lines": [...], "todo": [...], "key": str, "source": str}
+Run: python3 -I alert-check.py [--accu DAILY.json] [--gov ALERTS.json]
+                               [--test] [--state PATH]
 --test forces a sample alert (for checking delivery). State file stops the
 same alert from repeating on consecutive mornings.
 """
@@ -17,45 +22,95 @@ test = "--test" in args
 state = args[args.index("--state") + 1] if "--state" in args else \
     "/mnt/project-files/site-model-src/alert-state.json"
 
-raw = subprocess.run(["curl", "-s", "-m", "30", "-A", "site-model-weather", URL],
-                     capture_output=True, text=True).stdout
-j = json.loads(raw)
-d, t = j["data"], j["time"]
-hazards = [h for h in (d.get("hazard") or []) if h]
-names, labels = t["startPeriodName"], t["tempLabel"]
-temps, texts = d["temperature"], d["text"]
+def arg(name):
+    return args[args.index(name) + 1] if name in args else None
 
 lines, todo, keys = [], [], []
 freeze = storm = False
+accu, gov = arg("--accu"), arg("--gov")
 
-# Next two nights
-for i in range(min(4, len(names))):
-    if labels[i] == "Low":
-        try: lo = int(temps[i])
-        except (TypeError, ValueError): continue
-        if lo <= HARD_FREEZE_F:
+def num(v):
+    m = re.search(r"-?\d+(\.\d+)?", str(v or ""))
+    return float(m.group()) if m else None
+
+if accu and os.path.exists(accu):
+    source = "AccuWeather"
+    days = json.load(open(accu)).get("dailyForecast") or []
+    # Next two nights (today and tomorrow), then storms over the next 2 days
+    for dd in days[:2]:
+        lo = num((dd.get("night") or {}).get("temperature"))
+        if lo is not None and lo <= HARD_FREEZE_F:
             freeze = True
-            lines.append(f"{names[i]}: low {lo}°F")
-            keys.append(f"freeze:{names[i]}")
+            lines.append(f"{dd.get('dayOfWeek','')} {dd.get('displayDate','')} night: low {int(lo)}°F")
+            keys.append(f"freeze:{dd.get('date','')[:10]}")
             break
+    alerts = []
+    if gov and os.path.exists(gov):
+        alerts += json.load(open(gov)).get("alerts") or []
+    for dd in days[:2]:
+        alerts += dd.get("alerts") or []
+        for part in ("day", "night"):
+            p = dd.get(part) or {}
+            ex = p.get("extended") or {}
+            when = f"{dd.get('dayOfWeek','')} {'night' if part == 'night' else ''}".strip()
+            g = num(ex.get("gustsValue", ex.get("gusts")))
+            if g is not None and g >= GUST_MPH:
+                storm = True
+                lines.append(f"{when}: gusts to {int(g)} mph")
+                keys.append(f"gust:{dd.get('date','')[:10]}:{part}")
+            sn = num(ex.get("snowValue", ex.get("snow")))
+            if sn is not None and sn >= SNOW_IN:
+                storm = True
+                lines.append(f"{when}: snow {sn:g} in")
+                keys.append(f"snow:{dd.get('date','')[:10]}:{part}")
+    seen = set()
+    for a in alerts:
+        name = a.get("description") or a.get("name") or a.get("title") \
+            or a.get("category") or "" if isinstance(a, dict) else str(a)
+        if isinstance(name, dict):
+            name = name.get("localized") or name.get("english") or ""
+        if name and name not in seen:
+            seen.add(name)
+            storm = True
+            lines.append(f"Alert: {name}")
+            keys.append(f"gov:{name}")
+else:
+    source = "National Weather Service point forecast"
+    raw = subprocess.run(["curl", "-s", "-m", "30", "-A", "site-model-weather", URL],
+                         capture_output=True, text=True).stdout
+    j = json.loads(raw)
+    d, t = j["data"], j["time"]
+    hazards = [h for h in (d.get("hazard") or []) if h]
+    names, labels = t["startPeriodName"], t["tempLabel"]
+    temps, texts = d["temperature"], d["text"]
 
-for h in hazards:
-    storm = True
-    lines.append(f"NWS: {h}")
-    keys.append(f"nws:{h}")
+    for i in range(min(4, len(names))):
+        if labels[i] == "Low":
+            try: lo = int(temps[i])
+            except (TypeError, ValueError): continue
+            if lo <= HARD_FREEZE_F:
+                freeze = True
+                lines.append(f"{names[i]}: low {lo}°F")
+                keys.append(f"freeze:{names[i]}")
+                break
 
-for i in range(min(4, len(texts))):
-    txt = texts[i] or ""
-    g = [int(x) for x in re.findall(r"gust as high as (\d+) mph", txt)]
-    if g and max(g) >= GUST_MPH:
+    for h in hazards:
         storm = True
-        lines.append(f"{names[i]}: gusts to {max(g)} mph")
-        keys.append(f"gust:{names[i]}")
-    s = re.findall(r"snow accumulation of (\d+) to (\d+) inches", txt)
-    if s and int(s[-1][1]) >= SNOW_IN:
-        storm = True
-        lines.append(f"{names[i]}: snow {s[-1][0]} to {s[-1][1]} in")
-        keys.append(f"snow:{names[i]}")
+        lines.append(f"NWS: {h}")
+        keys.append(f"nws:{h}")
+
+    for i in range(min(4, len(texts))):
+        txt = texts[i] or ""
+        g = [int(x) for x in re.findall(r"gust as high as (\d+) mph", txt)]
+        if g and max(g) >= GUST_MPH:
+            storm = True
+            lines.append(f"{names[i]}: gusts to {max(g)} mph")
+            keys.append(f"gust:{names[i]}")
+        s = re.findall(r"snow accumulation of (\d+) to (\d+) inches", txt)
+        if s and int(s[-1][1]) >= SNOW_IN:
+            storm = True
+            lines.append(f"{names[i]}: snow {s[-1][0]} to {s[-1][1]} in")
+            keys.append(f"snow:{names[i]}")
 
 if test:
     freeze = storm = True
@@ -85,4 +140,5 @@ if not keys and os.path.exists(state):
 title = ("Hard freeze" if freeze else "") + (" and " if freeze and storm else "") + \
         ("storm" if storm else "") + " ahead at River Park"
 print(json.dumps({"alert": alert, "title": title.strip()[:1].upper() + title.strip()[1:],
-                  "lines": lines, "todo": todo[:4], "key": key}))
+                  "lines": lines, "todo": todo[:4], "key": key,
+                  "source": source}))
