@@ -5828,7 +5828,7 @@ function setLotGround(k){ if(k==='none') return; const y=GMAP[k]||k; GYR.y=y;
   document.querySelectorAll('#gyears button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.y===y)));
   const L=T3D.layers.find(l=>l[0]===k); $('sat-yr').innerHTML=GYR.notes[y]||(L?L[1]:y);
   if(P2.ready&&$('l-sat').checked) p2Sat(true); }
-async function setTown(k,lot){ tk=k; const s=++townSeq; try{ localStorage.setItem('rp-t3',k); }catch(_){}
+async function setTown(k,lot){ tk=k; const s=++townSeq;
   document.querySelectorAll('#t3-bg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
   const L=T3D.layers.find(l=>l[0]===k); $('t3-cred').innerHTML=L&&L[2]?L[2]:'';
   if(lot!==false) setLotGround(k);
@@ -5844,7 +5844,7 @@ function floodLot(on){ if(!P2.ready||!tNear||!tFar) return false;
       const o=new THREE.Mesh(m.geometry,mat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale); o.renderOrder=-1; m.parent.add(o); return o; };
     FLM=[mk(tNear,'p3/near_fema.webp'),mk(tFar,'p3/far_fema.webp')]; }
   FLM.forEach(o=>{ o.visible=on; }); requestRender(); return true; }
-function setFlood(on){ try{ localStorage.setItem('rp-t3fl',on?'1':'0'); }catch(_){}
+function setFlood(on){
   if(!floodLot(on)){ const w=setInterval(()=>{ if(floodLot($('t3-flood').checked)) clearInterval(w); },700); }
   if(tk!=='none') setTown(tk,false); DP.key=''; }
 // ---------- sharper tiles near the view centre, streamed from the same bundles as the flat map ----------
@@ -5894,10 +5894,10 @@ function patchTick(d){ const t=controls.target, far=Math.hypot(t.x,t.z)>2400;
   if(DP.key!==key&&!DP.busy){ DP.key=key; buildPatch(tk,cx,cz,key); } }
 $('t3-bg').innerHTML=T3D.layers.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
 $('t3-bg').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) setTown(b.dataset.k); });
-let saved='aerial'; try{ saved=localStorage.getItem('rp-t3')||'aerial'; }catch(_){}
-let savedFl=false; try{ savedFl=localStorage.getItem('rp-t3fl')==='1'; }catch(_){}
-$('t3-flood').checked=savedFl; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
-setTimeout(()=>{ setTown(T3D.layers.some(l=>l[0]===saved)?saved:'aerial'); if(savedFl) setFlood(true); },1200);
+// Every visit opens on today's photo with no flood tint: the time slider and the story also call setTown, so a
+// remembered map would drop a returning visitor into a gray 1990s or 1952 view.
+$('t3-flood').checked=false; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
+setTimeout(()=>setTown('aerial'),1200);
 $('t3-fly').addEventListener('click',()=>{ townView(); if(PHONE.matches) setSheet('peek'); });
 
 // ---------- places pins in 3D ----------

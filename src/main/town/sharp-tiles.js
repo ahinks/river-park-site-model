@@ -45,9 +45,9 @@ function patchTick(d){ const t=controls.target, far=Math.hypot(t.x,t.z)>2400;
   if(DP.key!==key&&!DP.busy){ DP.key=key; buildPatch(tk,cx,cz,key); } }
 $('t3-bg').innerHTML=T3D.layers.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
 $('t3-bg').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) setTown(b.dataset.k); });
-let saved='aerial'; try{ saved=localStorage.getItem('rp-t3')||'aerial'; }catch(_){}
-let savedFl=false; try{ savedFl=localStorage.getItem('rp-t3fl')==='1'; }catch(_){}
-$('t3-flood').checked=savedFl; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
-setTimeout(()=>{ setTown(T3D.layers.some(l=>l[0]===saved)?saved:'aerial'); if(savedFl) setFlood(true); },1200);
+// Every visit opens on today's photo with no flood tint: the time slider and the story also call setTown, so a
+// remembered map would drop a returning visitor into a gray 1990s or 1952 view.
+$('t3-flood').checked=false; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
+setTimeout(()=>setTown('aerial'),1200);
 $('t3-fly').addEventListener('click',()=>{ townView(); if(PHONE.matches) setSheet('peek'); });
 
