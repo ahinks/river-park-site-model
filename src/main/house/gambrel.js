@@ -32,12 +32,19 @@ function shapeOf(outer,holes){
   (holes||[]).forEach(h=>s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1])))));
   return s;
 }
+// The walls are drawn in pieces between the openings. An outline along the join of two pieces reads as a crack in the siding, so
+// outline segments lying flat on an outside wall face are dropped. a and b are in house coordinates; corners of the house stay.
+const FACES=[['x',-0.1],['x',0],['x',37.97],['x',38.04],['x',38.14],['z',0],['z',21.24],['z',24.34]];
+function onSeam(a,b){ let n=0; for(const [k,c] of FACES) if(Math.abs(a[k]-c)<0.065&&Math.abs(b[k]-c)<0.065) n++; return n>0; }
+function wallEdges(g){ const e=new THREE.EdgesGeometry(g,30), P=e.attributes.position, out=[], a=new THREE.Vector3(), b=new THREE.Vector3();
+  for(let i=0;i<P.count;i+=2){ a.fromBufferAttribute(P,i); b.fromBufferAttribute(P,i+1); if(!onSeam(a,b)) out.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return o; }
 function extrudePoly(outer,holes,y0,h,mat,edge){
   const g=new THREE.ExtrudeGeometry(shapeOf(outer,holes),{depth:h,bevelEnabled:false});
   g.rotateX(Math.PI/2); g.translate(0,y0+h,0);
   const m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth;
   const grp=new THREE.Group(); grp.add(m);
-  if(edge){ grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,30),edge)); }
+  if(edge){ grp.add(new THREE.LineSegments(wallEdges(g),edge)); }
   return grp;
 }
 function box(u0,u1,v0,v1,y0,y1,mat){
@@ -58,13 +65,16 @@ function planPlane(F,y){
 }
 function openings(F,grp,M,sill,uMax,vMax,shutterSides){
   F.openings.forEach(o=>{
-    const [u0,v0]=o.a,[u1,v1]=o.b;
+    // the traced openings run up to 0.05 ft past the wall face; trim them flush so the panels above and below a window meet the siding
+    const u0=Math.max(0,o.a[0]), v0=Math.max(0,o.a[1]), u1=Math.min(uMax,o.b[0]), v1=Math.min(F.walls[0].outer.reduce((m,p)=>Math.max(m,p[1]),0),o.b[1]);
     if(o.kind==='solid'){ grp.add(box(u0,u1,v0,v1,0,8,M.wall)); return; }
-    grp.add(box(u0,u1,v0,v1,6.8,8,M.wall));
-    const front=v0>vMax-1, south=u1<1, north=u0>uMax-1;
+    // the panels above and below reach a little into the wall on each side, so the tracing's hairline gaps don't show as cracks
+    const ov=0.08, along=(u1-u0)>(v1-v0), pu=along?ov:0, pv=along?0:ov, panel=(y0,y1)=>grp.add(box(u0-pu,u1+pu,v0-pv,v1+pv,y0,y1,M.wall));
+    panel(6.8,8);
+    const front=o.a[1]>vMax-1, south=u1<1, north=u0>uMax-1;
     const alongU=(u1-u0)>(v1-v0);                 // wall runs along u (front/back walls)
     if(o.kind==='window'){
-      grp.add(box(u0,u1,v0,v1,0,sill,M.wall));
+      panel(0,sill);
       // solid glass set back in the wall, white casing proud of the outside face
       if(alongU){
         const out = v0<1 ? -1 : 1, face = out<0 ? v0 : v1, f0=face+out*0.02, f1=face+out*0.16;
@@ -100,6 +110,8 @@ f1.add(extrudePoly(H1.footprint,[],-0.9,0.9,slabMat,null));
 f1.add(planPlane(H1,0.03));
 H1.walls.forEach(p=>f1.add(extrudePoly(p.outer,p.holes,0,8,wallMat1,edgeMat)));
 openings(H1,f1,M1,3,38.04,24.34,{front:true,ends:true});
+// white corner posts, as on any vinyl-sided house (their exact width is an estimate)
+[[0,24.34],[38.04,24.34],[38.04,0]].forEach(([u,v])=>{ const x=u<1?[-0.09,0.36]:[37.68,38.13], z=v<1?[-0.09,0.36]:[23.98,24.43]; f1.add(box(x[0],x[1],z[0],z[1],-0.1,7.98,trimMat)); });
 // porch
 const P=HS.porch; const pu0=P.a[0],pu1=P.b[0],pv0=P.a[1],pv1=P.b[1];
 f1.add(box(pu0,pu1,pv0,pv1,-0.9,0.0,slabMat));

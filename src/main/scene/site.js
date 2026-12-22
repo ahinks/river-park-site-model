@@ -46,8 +46,8 @@ function sprite(text, opts){
   x.lineWidth=o.size*0.18; x.strokeStyle=o.stroke; x.strokeText(text,tw/2,c.height/2);
   x.fillStyle=o.color; x.fillText(text,tw/2,c.height/2);
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
-  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10){ s.material.depthTest=false; s.renderOrder=12; }
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthTest:false, depthWrite:false}));
+  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10) s.renderOrder=12;
   s.scale.set(o.h*s.userData.aspect,o.h,1); return s;
 }
 const labels = new THREE.Group(); site.add(labels);

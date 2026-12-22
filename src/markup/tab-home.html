@@ -1,10 +1,10 @@
     <section class="tabp" data-tab="home" hidden>
       <button class="areabtn sos" id="open-sos">Emergency card &middot; shutoffs &amp; contacts</button>
       <button class="areabtn" id="open-emerg">Show the shutoffs on the map</button>
-      <div class="sec"><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
-      <div class="sec"><h2>Home book</h2><div class="hgrid" id="h-book"></div>
+      <div class="sec" data-own><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
+      <div class="sec"><h2>Home book</h2><p class="small not-own">The records inside are private to the household.</p><div class="hgrid" data-own id="h-book"></div>
         <div class="btnrow"><button class="areabtn" id="open-book">Open home book</button><button class="areabtn" id="open-file">Property file</button></div></div>
-      <div class="sec"><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
+      <div class="sec" data-own><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
         <div class="btnrow"><button class="areabtn" id="bk-zip">Full backup (.zip)</button><button class="areabtn" id="bk-json">Records only (.json)</button></div>
         <p class="small" id="bk-msg" aria-live="polite"></p></div>
       <div class="sec"><h2>Property</h2>

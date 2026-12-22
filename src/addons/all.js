@@ -16,6 +16,7 @@
 //@include basement2.js
 //@include ground.js
 //@include night.js
+//@include finish.js
 //@include xray.js
 //@include fade.js
 //@include peel.js
@@ -38,3 +39,4 @@
 //@include scan-links.js
 //@include report.js
 //@include file-check.js
+//@include welcome.js

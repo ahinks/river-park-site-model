@@ -26,6 +26,22 @@ const SHARED = { kind: 'rp-weather', v: 2, src: 'AccuWeather (shared live readin
 // Scenarios: name, viewport, hash, wait ms, stub options, check(page) returning an error string or null.
 const S = [
   { n: 'desktop-home', vp: [1280, 800], h: '', w: 9000 },
+  // The opening flight must land at the house on both sizes, and a signed-out visitor gets the welcome card and no household cards.
+  ...[['desktop', [1280, 800]], ['phone', [390, 844]]].map(([k, vp]) => ({ n: 'arrival-' + k, vp, h: '', w: 0, mobile: k === 'phone',
+    check: async p => { await p.waitForFunction(() => window.RP && !document.body.classList.contains('arriving') && document.getElementById('hello'), null, { timeout: 90000 }).catch(() => {});
+      return p.evaluate(() => { const d = RP.camera.position.distanceTo(RP.controls.target), b = document.body.classList;
+        if (b.contains('arriving') || d > 330) return 'flight did not land: ' + Math.round(d) + ' ft away';
+        if (!document.getElementById('hello')) return 'no welcome card';
+        if (getComputedStyle(document.getElementById('hos-due').parentElement).display !== 'none') return 'empty household card shown to a visitor';
+        const m = document.getElementById('mapctl').getBoundingClientRect(), s = document.getElementById('grab').getBoundingClientRect();
+        return s.height && m.bottom > s.top ? 'map buttons run under the panel' : null; }); } })),
+  // Start here: the toggles really toggle, and closing the film puts the light and the lot lines back.
+  { n: 'start-here', vp: [1280, 800], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = k => document.querySelector(`.st-t[data-k="${k}"]`), $ = i => document.getElementById(i);
+      for (const k of ['xray', 'night', 'split']) { q(k).click(); await w(400); if (q(k).getAttribute('aria-pressed') !== 'true') return k + ' did not turn on'; q(k).click(); await w(400); if (q(k).getAttribute('aria-pressed') !== 'false') return k + ' did not turn off'; }
+      const st = () => JSON.stringify([$('stime').value, $('stime').step, $('l-sun').checked, $('l-lines').checked, window.__gridU.uGrid.value]), a = st();
+      q('film').click(); await w(600); RPShowcase.seek(41000); await w(4000); if (st() === a) return 'film did not move the clock'; RPShowcase.stop(); await w(300);
+      return st() === a ? null : 'film left settings changed: ' + a + ' to ' + st(); }) },
   { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
   { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },
   { n: 'porch', vp: [1280, 800], h: '#porch', w: 9000 },

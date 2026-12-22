@@ -1046,6 +1046,57 @@ details.acc[open]>summary h2{color:var(--accent)}
   .search>svg{top:16px}
   .keys{display:none!important}
 }
+
+/* 12/22/26 opening flight: only the land and the title until it lands, then the controls ease in */
+.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d{transition:opacity .7s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+body.arriving :is(.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d){opacity:0!important;pointer-events:none!important}
+body.arriving .panel{transform:translateX(-24px)}
+.arrive::before{content:"";position:absolute;z-index:-1;inset:-90px -22vw;background:radial-gradient(closest-side,rgb(6 14 18 / .5),transparent);pointer-events:none}
+.hint{left:auto;max-width:calc(100vw - 392px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.pmin .hint{max-width:calc(100vw - 210px)}
+
+/* Start here */
+.start{border-top:0!important;padding-top:0!important}
+.start>summary{padding-top:0}
+.st-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:4px}
+.st-t{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}
+.st-t i{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-md);background:var(--chip) url(d/start.webp) calc((var(--i) - 1) * 20%) 100% / 600% auto no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);transition:filter .2s}
+.st-then i{position:relative;overflow:hidden}
+.st-then i::before{content:"";position:absolute;inset:0;background:url(p3/near_1952.jpg) 50% 50% / 277% auto no-repeat;clip-path:inset(0 50% 0 0)}
+.st-then i::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:#fff}
+.st-t b{font:600 12.5px/1.2 var(--f-ui)}
+.st-t:hover i{filter:brightness(1.1)}
+.st-t:active i{filter:brightness(.92)}
+.st-t[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--accent)}
+.st-t[aria-pressed="true"] b{color:var(--accent)}
+.st-film{grid-column:1/-1;position:relative;border-radius:var(--r-lg);overflow:hidden;color:#fff}
+.st-film i{aspect-ratio:12/5;border-radius:0;background-position:0 0;background-size:100% auto}
+.st-film span{position:absolute;inset:auto 0 0 0;display:grid;gap:2px;padding:26px 14px 12px 54px;background:linear-gradient(to top,rgb(5 10 14 / .84),rgb(5 10 14 / .5) 55%,transparent)}
+.st-film span::before{content:"";position:absolute;left:14px;bottom:14px;width:28px;height:28px;border-radius:50%;background:#fff}
+.st-film span::after{content:"";position:absolute;left:25px;bottom:22px;border:6px solid transparent;border-left:10px solid #14211d;border-right:0}
+.st-film b{font:700 16px/1.15 var(--f-ui)}
+.st-film small{font:500 12.5px/1.3 var(--f-ui);color:rgb(255 255 255 / .86)}
+.walkbtn#v-walk{display:none}
+.hello p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+
+@media (max-width:640px){.hello{padding:10px 8px 11px 14px!important}.hello nav,.hello .more{display:none}.hello p{margin-top:0;font-size:13.5px}.hello .tx{width:28px;height:28px}.hello header b{font-size:15px}}
+
+/* what only the household can fill in stays out of a visitor's way */
+body.visitor [data-own],body.visitor #hos-wx:not(:has(.wx-now)),body.visitor #hos-watch:has(.wt-list),body:not(.visitor) .not-own{display:none!important}
+
+/* Home tab actions: the films moved to Start here, the rest wrap instead of squeezing into one row */
+.hos-acts{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+#ls-open2,#sr-open2,#tn-open2{display:none}
+
+/* phone map buttons */
+#mc-more{display:none}
+@media (max-width:640px){
+  #mc-more{display:grid;order:9}
+  .mapctl:not(.all) :is(#mc-in,#mc-out,#mc-town,#mc-fly,#mc-home){display:none}
+  .mapctl.all{display:grid;grid-template-columns:1fr 1fr}
+  .mapctl.all button{border-top:1px solid var(--line)}
+}
+@media (max-width:640px) and (max-height:740px){ .mapctl:not(.all) :is(#mc-trees,#mc-photo){display:none} }
 </style>
 </head><body>
 <div id="rp-load" role="status" aria-live="polite" aria-label="Loading the 3D model"><style>
@@ -1139,7 +1190,7 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
       </div>
       <div class="range">
         <label for="stime">Time <b id="stime-v">3:00 pm</b></label>
-        <input type="range" id="stime" min="300" max="1260" step="15" value="900">
+        <input type="range" id="stime" min="300" max="1380" step="15" value="900">
       </div>
       <p class="small" id="sun-note">Turn on to cast shadows for a real date and time, trees included.</p>
     </div>
@@ -1445,10 +1496,10 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
     <section class="tabp" data-tab="home" hidden>
       <button class="areabtn sos" id="open-sos">Emergency card &middot; shutoffs &amp; contacts</button>
       <button class="areabtn" id="open-emerg">Show the shutoffs on the map</button>
-      <div class="sec"><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
-      <div class="sec"><h2>Home book</h2><div class="hgrid" id="h-book"></div>
+      <div class="sec" data-own><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
+      <div class="sec"><h2>Home book</h2><p class="small not-own">The records inside are private to the household.</p><div class="hgrid" data-own id="h-book"></div>
         <div class="btnrow"><button class="areabtn" id="open-book">Open home book</button><button class="areabtn" id="open-file">Property file</button></div></div>
-      <div class="sec"><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
+      <div class="sec" data-own><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
         <div class="btnrow"><button class="areabtn" id="bk-zip">Full backup (.zip)</button><button class="areabtn" id="bk-json">Records only (.json)</button></div>
         <p class="small" id="bk-msg" aria-live="polite"></p></div>
       <div class="sec"><h2>Property</h2>
@@ -1519,7 +1570,7 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
 </aside>
 
 <button class="compass" id="compass" aria-label="Turn north up" title="North up"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g id="needle"><path d="M0 -15 L5 2 L0 -1 L-5 2Z" fill="#d23b2a"/><path d="M0 15 L5 2 L0 -1 L-5 2Z" fill="currentColor" opacity=".35"/><text class="nt" x="0" y="-5" text-anchor="middle" dy="-11">N</text></g></svg></button>
-<div class="hint" id="hint">Drag to move &middot; right-drag or <kbd>Shift</kbd>-drag to tilt and turn &middot; scroll zooms where you point &middot; double-click to fly in &middot; click anything for details &middot; <kbd>/</kbd> search &middot; <kbd>1</kbd>&ndash;<kbd>5</kbd> sections &middot; <kbd>F</kbd> floors &middot; <kbd>?</kbd> keys</div>
+<div class="hint" id="hint">Drag to move &middot; right-drag to turn &middot; scroll to zoom &middot; click anything &middot; <kbd>/</kbd> search &middot; <kbd>?</kbd> keys</div>
 <button class="popen" id="popen" aria-label="Show panel" title="Show panel ( \ )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>28 River Park</span></button>
 <div class="mapctl" id="mapctl" role="group" aria-label="Map controls">
   <button id="mc-in" aria-label="Zoom in" title="Zoom in ( + )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1992,8 +2043,8 @@ function sprite(text, opts){
   x.lineWidth=o.size*0.18; x.strokeStyle=o.stroke; x.strokeText(text,tw/2,c.height/2);
   x.fillStyle=o.color; x.fillText(text,tw/2,c.height/2);
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
-  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10){ s.material.depthTest=false; s.renderOrder=12; }
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthTest:false, depthWrite:false}));
+  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10) s.renderOrder=12;
   s.scale.set(o.h*s.userData.aspect,o.h,1); return s;
 }
 const labels = new THREE.Group(); site.add(labels);
@@ -2054,12 +2105,19 @@ function shapeOf(outer,holes){
   (holes||[]).forEach(h=>s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1])))));
   return s;
 }
+// The walls are drawn in pieces between the openings. An outline along the join of two pieces reads as a crack in the siding, so
+// outline segments lying flat on an outside wall face are dropped. a and b are in house coordinates; corners of the house stay.
+const FACES=[['x',-0.1],['x',0],['x',37.97],['x',38.04],['x',38.14],['z',0],['z',21.24],['z',24.34]];
+function onSeam(a,b){ let n=0; for(const [k,c] of FACES) if(Math.abs(a[k]-c)<0.065&&Math.abs(b[k]-c)<0.065) n++; return n>0; }
+function wallEdges(g){ const e=new THREE.EdgesGeometry(g,30), P=e.attributes.position, out=[], a=new THREE.Vector3(), b=new THREE.Vector3();
+  for(let i=0;i<P.count;i+=2){ a.fromBufferAttribute(P,i); b.fromBufferAttribute(P,i+1); if(!onSeam(a,b)) out.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return o; }
 function extrudePoly(outer,holes,y0,h,mat,edge){
   const g=new THREE.ExtrudeGeometry(shapeOf(outer,holes),{depth:h,bevelEnabled:false});
   g.rotateX(Math.PI/2); g.translate(0,y0+h,0);
   const m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth;
   const grp=new THREE.Group(); grp.add(m);
-  if(edge){ grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,30),edge)); }
+  if(edge){ grp.add(new THREE.LineSegments(wallEdges(g),edge)); }
   return grp;
 }
 function box(u0,u1,v0,v1,y0,y1,mat){
@@ -2080,13 +2138,16 @@ function planPlane(F,y){
 }
 function openings(F,grp,M,sill,uMax,vMax,shutterSides){
   F.openings.forEach(o=>{
-    const [u0,v0]=o.a,[u1,v1]=o.b;
+    // the traced openings run up to 0.05 ft past the wall face; trim them flush so the panels above and below a window meet the siding
+    const u0=Math.max(0,o.a[0]), v0=Math.max(0,o.a[1]), u1=Math.min(uMax,o.b[0]), v1=Math.min(F.walls[0].outer.reduce((m,p)=>Math.max(m,p[1]),0),o.b[1]);
     if(o.kind==='solid'){ grp.add(box(u0,u1,v0,v1,0,8,M.wall)); return; }
-    grp.add(box(u0,u1,v0,v1,6.8,8,M.wall));
-    const front=v0>vMax-1, south=u1<1, north=u0>uMax-1;
+    // the panels above and below reach a little into the wall on each side, so the tracing's hairline gaps don't show as cracks
+    const ov=0.08, along=(u1-u0)>(v1-v0), pu=along?ov:0, pv=along?0:ov, panel=(y0,y1)=>grp.add(box(u0-pu,u1+pu,v0-pv,v1+pv,y0,y1,M.wall));
+    panel(6.8,8);
+    const front=o.a[1]>vMax-1, south=u1<1, north=u0>uMax-1;
     const alongU=(u1-u0)>(v1-v0);                 // wall runs along u (front/back walls)
     if(o.kind==='window'){
-      grp.add(box(u0,u1,v0,v1,0,sill,M.wall));
+      panel(0,sill);
       // solid glass set back in the wall, white casing proud of the outside face
       if(alongU){
         const out = v0<1 ? -1 : 1, face = out<0 ? v0 : v1, f0=face+out*0.02, f1=face+out*0.16;
@@ -2122,6 +2183,8 @@ f1.add(extrudePoly(H1.footprint,[],-0.9,0.9,slabMat,null));
 f1.add(planPlane(H1,0.03));
 H1.walls.forEach(p=>f1.add(extrudePoly(p.outer,p.holes,0,8,wallMat1,edgeMat)));
 openings(H1,f1,M1,3,38.04,24.34,{front:true,ends:true});
+// white corner posts, as on any vinyl-sided house (their exact width is an estimate)
+[[0,24.34],[38.04,24.34],[38.04,0]].forEach(([u,v])=>{ const x=u<1?[-0.09,0.36]:[37.68,38.13], z=v<1?[-0.09,0.36]:[23.98,24.43]; f1.add(box(x[0],x[1],z[0],z[1],-0.1,7.98,trimMat)); });
 // porch
 const P=HS.porch; const pu0=P.a[0],pu1=P.b[0],pv0=P.a[1],pv1=P.b[1];
 f1.add(box(pu0,pu1,pv0,pv1,-0.9,0.0,slabMat));
@@ -2761,10 +2824,19 @@ const VIEWS={
   house:{pos:[70,48,78],tgt:[0,9,0]},
   street:{pos:[RX,5.5,26],tgt:[0,10,-4]},
   base:{pos:[38,46,58],tgt:[0,-6,0]},
+  split:{pos:[116,88,96],tgt:[0,16,4]},
+  xray:{pos:[128,104,92],tgt:[-4,0,10]},
+  porchlight:{pos:[92,17,58],tgt:[-2,8,6]},
+  hero:{pos:[104,27,90],tgt:[-2,8,6]},     // where the opening flight lands: the front and the porch, with the horizon behind
 };
+// The views above are framed for a wide window. On a narrow or short one, step back along the same line until the subject fits.
+function fitView(name){ const v=VIEWS[name], W=stage.clientWidth, H=stage.clientHeight; if(!W||!H||name[0]==='_') return v;
+  const phone=PHONE.matches, w=phone?W:document.body.classList.contains('pmin')?W:W-350; let k=Math.min(2.4,Math.max(1,1.06*H/Math.max(1,w)));
+  if(k<=1) return v; if(name==='street') k=Math.min(k,1.65);   // any further back is the neighbor's yard
+  const p=v.pos.map((c,i)=>v.tgt[i]+(c-v.tgt[i])*k); if(name==='street'||name==='hero') p[1]=v.pos[1]+(name==='hero'?10*(k-1):0); return {pos:p,tgt:v.tgt}; }
 let anim=null;
 function go(name,instant){
-  const v=VIEWS[name]; document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
+  const v=fitView(name); document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
   const p0=camera.position.clone(), t0=controls.target.clone(), p1=new THREE.Vector3(...v.pos), t1=new THREE.Vector3(...v.tgt);
   if(instant||reduce){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); requestRender(); return; }
   // 12/11/26 spring easing: critically damped curve, time scales with distance, a slight lift mid-flight
@@ -3445,9 +3517,14 @@ renderer.domElement.addEventListener('pointerup',e=>{
 
 // keep labels from piling up: draw the most important ones first, hide any that would overlap
 const _wp=new THREE.Vector3(), _sp=new THREE.Vector3();
+// a yard label on the far side of the house is hidden: does the line from the camera to it pass through the house?
+const _hb=new THREE.Box3(new THREE.Vector3(-14,0,0.5),new THREE.Vector3(37.5,17,23.8)), _hr=new THREE.Ray(), _hp=new THREE.Vector3();
+function behindHouse(p){ if(explode>0||!roof.visible) return false; local.worldToLocal(_hr.origin.copy(camera.position)); local.worldToLocal(_hp.copy(p)); if(_hb.containsPoint(_hp)) return false;
+  const L=_hp.distanceTo(_hr.origin); _hr.direction.copy(_hp).sub(_hr.origin).normalize(); const h=_hr.intersectBox(_hb,_hs); return !!h&&h.distanceTo(_hr.origin)<L; }
+const _hs=new THREE.Vector3();
 function shown(o){ for(let x=o.parent;x;x=x.parent){ if(!x.visible) return false; } return true; }
 function declutter(d){
-  if(WALKING){ labelSprites.forEach(s=>s.visible=false); return; }
+  if(WALKING||window.__noLabels){ labelSprites.forEach(s=>s.visible=false); return; }
   const W=renderer.domElement.clientWidth, H=renderer.domElement.clientHeight, tf=Math.tan(camera.fov*Math.PI/360);
   const cand=[];
   labelSprites.forEach(s=>{
@@ -3456,6 +3533,7 @@ function declutter(d){
     if(!want||!shown(s)){ s.visible=false; return; }
     s.getWorldPosition(_wp); _sp.copy(_wp).project(camera);
     if(_sp.z>1||_sp.x<-1.2||_sp.x>1.2||_sp.y<-1.2||_sp.y>1.2){ s.visible=false; return; }
+    if(s.userData.small&&d<650&&behindHouse(_wp)){ s.visible=false; return; }
     const dist=camera.position.distanceTo(_wp), hp=s.scale.y/(2*dist*tf)*H, wp=hp*s.userData.aspect;
     cand.push({s,dist,x:(_sp.x+1)/2*W,y:(1-_sp.y)/2*H,hw:wp*0.42,hh:hp*0.4});
   });
@@ -6134,7 +6212,7 @@ let fc=0;
     if(scene.fog&&!WALKING&&X.DEM.ok&&d>2500){ scene.fog.near=Math.max(scene.fog.near,d*1.2); scene.fog.far=Math.min(scene.fog.far,Math.max(9000,d*4.2)); }
     if(WATER.on&&WATER.anim){ const t=NOW(); WATER.meshes.forEach(m=>{ m.material.uniforms.uTime.value=t; }); requestRender(); }
     precipTick(d); if(LIVE.fog&&scene.fog&&!WALKING){ scene.fog.near=Math.min(scene.fog.near,d*0.4+150); scene.fog.far=Math.min(scene.fog.far,d*1.6+900); }
-    if(fc%90===0) patchGrounds(); if(fc%15===0) seasonU(); { const n=clamp((1.5-skyEl)/9,0,1)*(($('l-sun')&&$('l-sun').checked)?0.85:0.6); if(Math.abs(n-X.U.night.value)>0.005){ X.U.night.value=n; requestRender(); } } audioTick(d); }; }
+    if(fc%10===0) patchGrounds(); if(fc%15===0) seasonU(); { const n=clamp((1.5-skyEl)/9,0,1)*(($('l-sun')&&$('l-sun').checked)?0.85:0.6); if(Math.abs(n-X.U.night.value)>0.005){ X.U.night.value=n; requestRender(); } } audioTick(d); }; }
 
 // ======================= UI: Layers tab additions =======================
 const lp=document.querySelector('section.tabp[data-tab="layers"]');
@@ -6223,14 +6301,36 @@ window.__tour=Tour;
 const HELLO={name:''};
 (async()=>{ try{ const u=await claude.use('user'); if(!u) return; const me=await u.me(); HELLO.name=(me.name||'').split(' ')[0]; HELLO.owner=me.isOwner; homeHello(); }catch(e){} })();
 function greet(){ const h=new Date().getHours(); return h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening'; }
+// the household sees a greeting by name; anyone else sees what this page is
 window.__hello={greet,HELLO};   // 12/15/26: the Today card lives in a later block and needs these
+// The opening flight: one continuous move from high over the valley down to eye level with the house, once per session.
+// It runs through `anim`, so any view button, drag or deep link takes over cleanly. The clock is capped per frame, so a slow
+// machine sees the whole flight, and a tap or key on the way down fast-forwards it. `window.__landed(fn)` runs fn when it is over.
+const LAND={done:false,q:[]};
+window.__landed=fn=>{ LAND.done?fn():LAND.q.push(fn); };
+function landed(){ if(LAND.done) return; LAND.done=true; document.body.classList.remove('arriving'); window.__noLabels=false; LAND.q.splice(0).forEach(f=>{ try{ f(); }catch(e){ console.warn('landed',e); } }); }
 function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr'); sessionStorage.setItem('rp-arr','1'); }catch(e){ seen=true; }
-  if(seen||reduce||location.hash||WALKING) return;
-  const t=controls.target, off=camera.position.clone().sub(t); controls.target.set(X.TC[0]*0.3,0,X.TC[1]*0.3); camera.position.set(controls.target.x+6000,14000,controls.target.z+16000); controls.update(); requestRender();
-  const o=document.createElement('div'); o.className='arrive'; o.innerHTML=`<small>Hampden, Massachusetts</small><b>28 River Park Drive</b><span id="arr-hi">${greet()}</span>`; stage.appendChild(o);
-  setTimeout(()=>{ if(typeof go==='function') go('lot'); else X.flyTo(0,0,off.length(),0.9,0); },700);
-  setTimeout(()=>o.classList.add('out'),3800); setTimeout(()=>o.remove(),4800); }
-
+  if(seen||reduce||location.hash||WALKING) return landed();
+  const T=controls.target, V=fitView('hero'), t1=new THREE.Vector3(...V.tgt), off=new THREE.Vector3(...V.pos).sub(t1);
+  const d1=off.length(), ph1=Math.acos(off.y/d1), a1=Math.atan2(off.x,off.z), d0=19000, ph0=0.86, a0=a1-1.5, t0=new THREE.Vector3(X.TC[0]*0.3,0,X.TC[1]*0.3);
+  const DUR=6200, DRIFT=9000; let clock=0, prev=0, rate=1;
+  const pose=(k,extra)=>{ // distance falls evenly in zoom levels; the camera only tips up to the horizon in the last stretch
+    const s=k*k*k*(k*(k*6-15)+10), d=Math.exp(Math.log(d0)*(1-s)+Math.log(d1)*s), tip=Math.pow(s,2.6), ph=ph0+(ph1-ph0)*tip, a=a0+(a1-a0)*s+extra, m=1-Math.pow(1-s,3);
+    T.lerpVectors(t0,t1,m); camera.position.set(T.x+d*Math.sin(ph)*Math.sin(a),T.y+d*Math.cos(ph),T.z+d*Math.sin(ph)*Math.cos(a)); controls.update(); };
+  document.body.classList.add('arriving'); window.__noLabels=true; pose(0,0); requestRender();
+  const o=document.createElement('div'); o.className='arrive'; o.innerHTML='<small>Hampden, Massachusetts</small><b>28 River Park Drive</b><span>Built in 1966 on 0.69 acres</span>';
+  const skip=e=>{ if(LAND.done) return; rate=7; if(e.target===renderer.domElement||e.type==='wheel'){ e.stopImmediatePropagation(); if(e.cancelable) e.preventDefault(); } };
+  const EV=['pointerdown','wheel','keydown'], on=f=>EV.forEach(n=>window[f](n,skip,{capture:true,passive:false}));
+  const end=()=>{ on('removeEventListener'); o.classList.add('out'); setTimeout(()=>o.remove(),1000); landed(); };
+  const fly=t=>{ clock+=prev?Math.min(180,t-prev)*rate:0; prev=t; const k=Math.min(1,clock/DUR);
+    if(k>0.72) o.classList.add('out');
+    if(k<1){ pose(k,0); return; }
+    if(!LAND.done) end();
+    const x=Math.min(1,(clock-DUR)/DRIFT); pose(1,0.16*(1-Math.pow(1-x,2.2)));   // a last slow drift around the house
+    if(x>=1&&anim===fly) anim=null; };
+  const begin=()=>{ if(anim||WALKING||T.distanceTo(t0)>1){ on('removeEventListener'); return landed(); } stage.appendChild(o); on('addEventListener'); anim=fly; requestRender();
+    const watch=setInterval(()=>{ if(anim!==fly){ clearInterval(watch); if(!LAND.done) end(); } },250); };
+  const hold=setInterval(()=>{ const L=document.getElementById('rp-load'); if(L&&!L.classList.contains('out')) return; clearInterval(hold); setTimeout(begin,250); },100); }
 // ======================= Home tab: dashboard, smart home plan, Ask the house, house data =======================
 const COST={'Network rack':[350,800,'Wall rack, PoE switch and a UPS (router separate)'],'Smart home hub':[100,250,'Home Assistant Green or a mini PC, plus a Zigbee/Thread radio'],
   'Wi-Fi access point':[130,250,'Ceiling PoE access point'],'Outdoor access point':[180,300,'Weather-rated PoE access point'],'Camera':[90,200,'PoE camera; storage extra'],'Doorbell camera':[100,200,'Wired or PoE doorbell'],
@@ -6249,7 +6349,7 @@ function dueList(){ const D=(typeof BOOK==='object'&&BOOK.data&&BOOK.data.maint)
 function sunToday(){ if(typeof sunPos!=='function') return null; const d=new Date(), base=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); let rise=null,set=null;
   for(let m=180;m<=1320;m+=2){ const e=sunPos(base+m*60000).el; if(rise==null&&e>-0.833) rise=m; if(rise!=null&&e>-0.833) set=m; }
   return rise==null?null:{rise:new Date(base+rise*60000),set:new Date(base+set*60000)}; }
-function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
+function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=document.body.classList.contains('visitor')?'About this house':`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
 function homeRender(){ const box=$('hos'); if(!box) return; homeHello();
   $('hos-date').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   const s=sunToday(); $('hos-sun').textContent=s?`${fmtT(s.rise)} – ${fmtT(s.set)}`:'—';
@@ -6304,17 +6404,17 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
     <div class="wx" id="hos-wx" hidden aria-live="polite"></div>
     <div class="hos-grid">
       <div class="hos-c"><b id="hos-sun">—</b><span>Sunrise · sunset today</span></div>
-      <div class="hos-c"><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
-      <div class="hos-c"><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
+      <div class="hos-c" data-own><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
+      <div class="hos-c" data-own><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
       <div class="hos-c"><b>Zone X</b><span>100-yr water 4.9 ft below the house</span></div>
     </div>
     <form class="ask" id="ask" autocomplete="off"><input id="ask-q" type="text" placeholder="Ask the house: when is the septic due? where's the water shutoff?" aria-label="Ask the house"><button type="submit" id="ask-go">Ask</button></form>
     <div class="ask-out" id="ask-out" hidden aria-live="polite"></div>
-    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" id="hos-exp">Save house data (.json)</button></div>
+    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" data-own id="hos-exp">Save house data (.json)</button></div>
     <p class="small" id="hos-msg" aria-live="polite"></p>
   </div>`;
   hp.insertBefore(d.firstElementChild,hp.firstChild);
-  const plan=document.createElement('div'); plan.className='sec'; plan.innerHTML=`<h2>Smart home plan</h2>
+  const plan=document.createElement('div'); plan.className='sec'; plan.dataset.own=''; plan.innerHTML=`<h2>Smart home plan</h2>
     <div class="sh-sum" id="sh-sum"></div><div id="sh-plan"></div>
     <p class="small">Prices are typical retail ranges (my estimates, late 2026), not quotes. Status comes from the gear list in Plan &gt; Network: set a device to Bought, Installed or Connected as you go.</p>
     <details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
@@ -6337,7 +6437,7 @@ setInterval(()=>{ if(!document.hidden) wxLoad(); },10*60000); document.addEventL
 setInterval(()=>{ if(LIVE.on) skyUpdate(); },60000);
 setTimeout(()=>{ applyQuality(); applySeason(); wxLoad(); skyUpdate(); if(LS.get('rp-snd','0')==='1'&&$('ds-snd')) $('ds-snd').checked=false; goEraCap(); arrival(); },1400);
 function goEraCap(){ const c=$('tt-cap'); if(!c) return; const E=ERA[ERA.length-1]; c.innerHTML=`<div class="tt-y">Now</div><div><b>${esc(E.n)}</b><span>Slide back to see the old maps on the land, with who owned your lot each year.</span></div>`; }
-window.__hos={manifest,setWater,goEra,Tour,applySeason,applyQuality,WATER,skyUpdate,LIVE,liveApply,wxLoad,wxIcon};
+window.__hos={skyU,manifest,setWater,goEra,Tour,applySeason,applyQuality,WATER,skyUpdate,LIVE,liveApply,wxLoad,wxIcon};
 })();
 
 /* 12/8/26 Home OS v1.1: freeze & storm watch, energy & bills tracker, "Can I build here?".
@@ -6609,7 +6709,7 @@ setTimeout(()=>{ try{ watchInit(); }catch(e){ console.warn('watch',e); } try{ en
   if(LS.get('rp-ptool','')==='build'&&typeof setPlanTool==='function') setPlanTool('build'); },1600);
 // ======================= 12/15/26 Today card and deep links =======================
 // Today: once per browser session, a small card over the map with the weather, the most urgent watch item and what's due, plus one tap to the Home tab or the emergency card.
-function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return;
+function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return; if(window.RPVisitor&&window.RPVisitor()){ window.RPWelcome(); return; }
   const d=fresh(), ev=watchEvents()||[], dl=(typeof dueList==='function'?dueList():[]), over=dl.filter(x=>x.days<0), soon=dl.filter(x=>x.days>=0&&x.days<=30);
   const wx=d?`${d.temp_f!=null?Math.round(d.temp_f)+'°, ':''}${String(d.weather||'').toLowerCase()||'no conditions reported'}`:'';
   const items=[]; ev.slice(0,2).forEach(e=>items.push([e.lvl==='bad'?'bad':'warn',e.t]));
@@ -6638,13 +6738,14 @@ function deepLink(n){ n=n||0; const h=decodeURIComponent((location.hash||'').sli
   if(F[h]){ let ok=0; try{ ok=F[h](); }catch(e){ console.warn('deep link',h,e); } if(!ok) later(); return; }
   qIn.value=h.replace(/[-_+]/g,' '); runSearch(); if(hits.length) choose(0); else clearSearch(); }
 addEventListener('hashchange',()=>deepLink(0));
-setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(todayCard,4600); },2600);
+setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(()=>window.__landed(()=>setTimeout(todayCard,700)),4600); },2600);
 window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.material.map.image.src; }catch(e){ return null; } },watchRender,energyRender,bhCheck,bhPaint,bhVerdict,BH,bills,gasModel,READY,book:BK,tab:(t,p)=>{ if(typeof setTab==='function') setTab(t,p); }};
 })();
 
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
   sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  glassMats:[glassSolid,M2.glassS],driveMat:drive.children[0].material,onSeam,go,
   WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
   get iDec(){ return iDec; }, get iEv(){ return iEv; }, get iTrunk(){ return iTrunk; }, get TREES(){ return TREES; }, get decIdx(){ return decIdx; }, get evIdx(){ return evIdx; }};
@@ -6721,7 +6822,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css?b=7fa9d8c16e">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=ac6a9b3cd8"></script>
+<script src="x/all.js?b=e1838e4a65"></script>
 </body></html>
 
 </body></html>

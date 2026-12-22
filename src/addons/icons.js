@@ -58,7 +58,7 @@ window.RPIcons = {I, svg};
 const CSS = '.ri{width:18px;height:18px;flex:none;vertical-align:-3px}' +
   'button .ri+span, button .ri + *{margin-left:0}' +
   'button.has-ri{display:inline-flex;align-items:center;gap:6px;justify-content:center}' +
-  '.views button.has-ri,.floors button.has-ri{flex-direction:column;gap:2px;padding-top:6px;padding-bottom:5px;line-height:1.1}.views button.has-ri .ri,.floors button.has-ri .ri{width:17px;height:17px;vertical-align:0}' +
+  '.views button.has-ri,.floors button.has-ri,.presets button.has-ri{flex-direction:column;gap:2px;padding-top:6px;padding-bottom:5px;line-height:1.1}.views button.has-ri .ri,.floors button.has-ri .ri,.presets button.has-ri .ri{width:17px;height:17px;vertical-align:0}' +
   '.mapctl button .ri{width:20px;height:20px}' +
   '@media (prefers-reduced-motion:no-preference){button.has-ri .ri{transition:transform .18s ease}button.has-ri:active .ri{transform:scale(.9)}}';
 try {
