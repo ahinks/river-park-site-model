@@ -34,9 +34,9 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:flex;justify-content:spa
 <script>{
 const $=i=>document.getElementById(i), NS='http://www.w3.org/2000/svg';
 const ent=(name,state,domain,unit)=>({names:[name.toLowerCase()],domain,state,attr:unit?{unit_of_measurement:unit}:{}});
-const day=o=>{ const s={'Water heater leak':'off','Well tank leak':'off','Boiler leak':'off','Softener leak':'off','Washer leak':'off',t:'58',h:'51',m:'1240',g:'310',...o};
-  return [...['Water heater leak','Well tank leak','Boiler leak','Softener leak','Washer leak'].map(n=>ent(n,s[n],'binary_sensor')),ent('Basement temperature',s.t,'sensor','°F'),ent('Basement humidity',s.h,'sensor','%'),ent('Main panel power',s.m,'sensor','W'),ent('Generac panel power',s.g,'sensor','W')]; };
-const CASES=[['Normal day',day()],['Water heater leaks',day({'Water heater leak':'on'})],['Cold night',day({t:'39',h:'38',m:'2100'})],['Sensor goes silent',day({'Well tank leak':'unavailable'})],['Public visitor',null],['Read my house','live']];
+const day=o=>{ const s={'Water heater leak':'off','Well tank leak':'off','Boiler leak':'off','Softener leak':'off','Washer leak':'off',t:'58',h:'51',m:'1240',g:'310',p:'0',b:'118',f:'96',w:'4',...o};
+  return [...['Water heater leak','Well tank leak','Boiler leak','Softener leak','Washer leak'].map(n=>ent(n,s[n],'binary_sensor')),ent('Basement temperature',s.t,'sensor','°F'),ent('Basement humidity',s.h,'sensor','%'),ent('Main panel power',s.m,'sensor','W'),ent('Generac panel power',s.g,'sensor','W'),ent('Well pump power',s.p,'sensor','W'),ent('Boiler power',s.b,'sensor','W'),ent('Refrigerator power',s.f,'sensor','W'),ent('Washer and dryer power',s.w,'sensor','W')]; };
+const CASES=[['Normal day',day()],['Water heater leaks',day({'Water heater leak':'on'})],['Cold night',day({t:'39',h:'38',m:'2100'})],['Sensor goes silent',day({'Well tank leak':'unavailable'})],['Clamp on backwards',day({f:'-96'})],['Public visitor',null],['Read my house','live']];
 const C={ok:'#7be0ab',warn:'#ffc35c',off:'#ffc35c',bad:'#ff5b4f',none:'#a9c4d6'};
 const el=(n,a,t)=>{ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); if(t!=null) e.textContent=t; return e; };
 let stop=null;

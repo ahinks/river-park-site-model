@@ -3266,7 +3266,14 @@ const SLOTS=[
   {id:'tmp',    kind:'temp', name:'Basement temperature', label:'Basement air', u:30.4,v:9.2},
   {id:'hum',    kind:'hum',  name:'Basement humidity',    label:'Basement humidity'},
   {id:'pw-main',kind:'power',name:'Main panel power',     label:'Main panel'},
-  {id:'pw-sub', kind:'power',name:'Generac panel power',  label:'Generac sub panel'}];
+  {id:'pw-sub', kind:'power',name:'Generac panel power',  label:'Generac sub panel',load:1},
+  {id:'pw-pump',kind:'power',name:'Well pump power',      label:'Well pump',load:1},
+  {id:'pw-boil',kind:'power',name:'Boiler power',         label:'Boiler power',load:1},
+  {id:'pw-fridge',kind:'power',name:'Refrigerator power', label:'Refrigerator',load:1},
+  {id:'pw-laun',kind:'power',name:'Washer and dryer power',label:'Washer and dryer',load:1}];
+// Power comes from a Refoss EM16P through the refoss_rpc integration, which names a sensor "<channel name> power". So the
+// channel is called "Well pump" in the meter. "Main panel" and "Generac panel" are merged channels (both legs added).
+// load = can only use power, so a reading below zero means its clamp is on backwards. The mains may go negative with solar.
 // Starting points, not house rules. Pipes are at risk near 32 F; 45 and 40 leave time to react.
 const LIMIT={coldWarn:45,coldBad:40,damp:60};
 const GONE=new Set(['unavailable','unknown','','none']);
@@ -3307,7 +3314,9 @@ function one(s,found){
     return {...r,n,level:n<=LIMIT.coldBad?'bad':n<=LIMIT.coldWarn?'warn':'ok',text:Math.round(n)+' °F'}; }
   if(s.kind==='hum') return {...r,n,level:n>=LIMIT.damp?'warn':'ok',text:Math.round(n)+'%'};
   if(/^kw$/i.test(unit)) n*=1000;
-  return {...r,n,level:'ok',text:Math.round(n).toLocaleString('en-US')+' W'};
+  if(s.load&&n<-5) return {...r,level:'off',text:'Clamp may be on backwards'};
+  n=Math.round(s.load?Math.max(0,n):n)||0;   // small negatives on an idle circuit are noise
+  return {...r,n,level:'ok',text:n.toLocaleString('en-US')+' W'};
 }
 const DOMAIN={leak:'binary_sensor',temp:'sensor',hum:'sensor',power:'sensor'};
 const read=(entities,slots=SLOTS)=>slots.map(s=>one(s,entities.filter(e=>e.domain===DOMAIN[s.kind]&&e.names.includes(norm(s.name)))));

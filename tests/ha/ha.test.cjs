@@ -11,6 +11,8 @@ test('a silent or odd sensor is never shown as dry',()=>{ for(const s of ['unava
 test('duplicate names are flagged, not guessed',()=>A.equal(by(H.read([ent('Boiler leak','off'),ent('Boiler leak','on')]))['lk-boil'].level,'off'));
 test('Celsius and kW convert, cold levels',()=>{ const r=by(H.read([ent('Basement temperature','4','sensor',{unit_of_measurement:'°C'}),ent('Main panel power','1.5','sensor',{unit_of_measurement:'kW'})]));
   A.equal(r.tmp.text,'39 °F'); A.equal(r.tmp.level,'bad'); A.equal(r['pw-main'].text,'1,500 W'); });
+test('circuits read, and a clamp on backwards is flagged except on the mains',()=>{ const w=(n,s)=>ent(n,s,'sensor',{unit_of_measurement:'W'}), r=by(H.read([w('Well pump power','905.4'),w('Boiler power','-118'),w('Refrigerator power','-0.6'),w('Main panel power','-300')]));
+  A.equal(r['pw-pump'].text,'905 W'); A.equal(r['pw-boil'].level,'off'); A.match(r['pw-boil'].text,/backwards/); A.equal(r['pw-fridge'].text,'0 W'); A.equal(r['pw-fridge'].level,'ok'); A.equal(r['pw-main'].text,'-300 W'); A.equal(r['pw-laun'].level,'none'); });
 test('a leak outranks everything in the headline',()=>A.match(H.headline(H.read(H.parse(fx,yaml))).text,/^Water at the water heater/));
 test('unknown shapes raise bad_shape',()=>{ for(const p of [null,{error:'x'},{result:'hello'},'- a: [']) A.throws(()=>H.parse(p,yaml),{code:'bad_shape'}); });
 const run=(M,n=1)=>new Promise(ok=>{ const got=[]; H.watch(x=>{ got.push(x); if(got.length===n) ok(got); },{yaml,use:async()=>M}); });
