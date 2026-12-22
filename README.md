@@ -24,3 +24,6 @@ Source for the 3D site model and home book, published as a claude.ai artifact (s
 `tests/smoke.cjs` serves `artifact/` locally and opens 13 scenarios in headless Chromium with SwiftShader WebGL: desktop, phone, classic engine, porch, land story, showcase, photo mode, then and now, Hold the House, snow preview, the house report PDF (built and checked), and the shared weather reading (write and read). three.js and jsPDF come from npm instead of the CDN, and `claude.use` is stubbed. It fails on any page error. Screenshots and the sample PDF land in `tests/out/`. GitHub runs it on every push that touches `artifact/` or `tests/` (`.github/workflows/smoke.yml`).
 
 Map tiles are not in the repo, so the ground in screenshots is flat color there. That is expected.
+
+## Hold the House (easter egg, 12/15/26)
+Source `addons/hold-src.js`, appended to the end of `artifact/x/all.js` by `tools/append-hold.sh` (rerun it after every edit of the source). Ways in: knock three times on the front door while walking, search "hold the house" or "zombies", or the link hash `#hold-the-house`. It uses `RP.WK`, `RP.HS`, `RP.walkEnter`/`walkExit` from the bridge and `window.__wTapHook` in the walk tap handler. Debug handle: `window.RPHold`.
