@@ -1,6 +1,6 @@
-// node --test tests/ha/ha.test.cjs   (needs js-yaml@4). live-context.json is made with Home Assistant's own YAML dumper and sample values.
+// node --test tests/ha/ha.test.cjs   (run in tests/, or npm test). live-context.json is made with Home Assistant's own YAML dumper and sample values.
 const test=require('node:test'), A=require('node:assert/strict'), yaml=require('js-yaml');
-const H=require('../../addons/ha-src.js'), fx=require('./live-context.json');
+const H=require('../../src/addons/home-assistant.js'), fx=require('./live-context.json');
 const by=rows=>Object.fromEntries(rows.map(r=>[r.id,r]));
 const ent=(name,state,domain='binary_sensor',attr={})=>({names:[name.toLowerCase()],domain,state,attr});
 test('reads the real output shape',()=>{ const r=by(H.read(H.parse(fx,yaml)));

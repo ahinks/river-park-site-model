@@ -1,0 +1,22 @@
+/* 11/17/26 navigation pass: compact phone header, clear "you are here", keyboard help */
+.tabbar.maint-on button[aria-selected="true"]{background:none;color:var(--muted)}
+.tabbar button.on-maint{color:var(--accent);background:var(--accent-soft)}
+.tabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabbar button .kb{display:none}
+.keys{position:fixed;z-index:20;right:max(16px,env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));width:300px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.keys header{display:flex;align-items:center;justify-content:space-between}
+.keys header b{font:600 10.5px var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.keys header button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:var(--r-sm);width:28px;height:28px;cursor:pointer;font:600 16px/1 var(--f-ui)}
+.keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;font-size:13.5px;align-items:center}
+.keys dt{display:flex;gap:3px} .keys dd{margin:0;color:var(--muted)}
+.keys kbd,.hint kbd{font:600 11px var(--f-num);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--panel);color:var(--fg)}
+@media (max-width:640px){
+  .tag{display:none}
+  .head{padding:0 16px 0}
+  .head h1{font-size:17px;margin-top:0}
+  .search{padding:6px 12px 8px}
+  .search input{padding:8px 34px 8px 34px}
+  .search>svg{top:16px}
+  .keys{display:none!important}
+}
