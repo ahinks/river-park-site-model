@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basement sensors preview</title>
+<meta name="claude:search" content="A working preview of basement leak, temperature, humidity and power readings on a floor plan. Buttons switch between sample situations such as a leak, a cold night and a silent sensor, and one button reads a real Home Assistant connector. White page with a blue floor plan. Also called a smart home dashboard or sensor map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1720);--ink:light-dark(#111a22,#eef3f7);--mute:light-dark(#51606d,#a5b3bf);--line:light-dark(#cdd7df,#33424f);
+--plan:light-dark(#0f5c8c,#0c4064);--ok:light-dark(#1c7a49,#5fd095);--warn:light-dark(#9a5b00,#ffc35c);--bad:light-dark(#c4231b,#ff7d73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1160px;margin:auto;padding:28px max(16px,4vw) 48px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:22px;margin:0 0 8px}p{margin:0;max-width:66ch}.m{color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+button{font:700 15px Manrope,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible{outline:3px solid #f2c400;outline-offset:2px}
+.v{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.v{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;max-height:760px;background:var(--plan);border-radius:14px}
+svg text{font:700 .75px Manrope,system-ui,sans-serif;fill:#fff}
+ul{list-style:none;margin:12px 0 0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}li b{text-align:right}
+.ok{color:var(--ok)}.warn,.off{color:var(--warn)}.bad{color:var(--bad)}.none{color:var(--mute)}
+#head{font-size:clamp(26px,3.4vw,34px);line-height:1.1;font-weight:800}
+.old{opacity:.55}
+</style></head><body><main>
+<h1>Basement sensors</h1>
+<p class="m">Preview for the site model. Every reading is a made-up sample until you press "Read my house". Sensor spots are approximate.</p>
+<nav id="nav" aria-label="Situation"></nav>
+<div class="v"><svg id="plan" viewBox="22.5 -1.7 16.5 27.7" role="img" aria-label="Plan of the utility side of the basement with sensor spots"></svg>
+<section aria-live="polite"><p id="head"></p><p id="at" class="m"></p><ul id="rows"></ul></section></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="home-assistant.js"></script>
+<script>{
+const $=i=>document.getElementById(i), NS='http://www.w3.org/2000/svg';
+const ent=(name,state,domain,unit)=>({names:[name.toLowerCase()],domain,state,attr:unit?{unit_of_measurement:unit}:{}});
+const day=o=>{ const s={'Water heater leak':'off','Well tank leak':'off','Boiler leak':'off','Softener leak':'off','Washer leak':'off',t:'58',h:'51',m:'1240',g:'310',p:'0',b:'118',f:'96',w:'4',...o};
+  return [...['Water heater leak','Well tank leak','Boiler leak','Softener leak','Washer leak'].map(n=>ent(n,s[n],'binary_sensor')),ent('Basement temperature',s.t,'sensor','°F'),ent('Basement humidity',s.h,'sensor','%'),ent('Main panel power',s.m,'sensor','W'),ent('Generac panel power',s.g,'sensor','W'),ent('Well pump power',s.p,'sensor','W'),ent('Boiler power',s.b,'sensor','W'),ent('Refrigerator power',s.f,'sensor','W'),ent('Washer and dryer power',s.w,'sensor','W')]; };
+const CASES=[['Normal day',day()],['Water heater leaks',day({'Water heater leak':'on'})],['Cold night',day({t:'39',h:'38',m:'2100'})],['Sensor goes silent',day({'Well tank leak':'unavailable'})],['Clamp on backwards',day({f:'-96'})],['Public visitor',null],['Read my house','live']];
+const C={ok:'#7be0ab',warn:'#ffc35c',off:'#ffc35c',bad:'#ff5b4f',none:'#a9c4d6'};
+const el=(n,a,t)=>{ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); if(t!=null) e.textContent=t; return e; };
+let stop=null;
+function plan(rows){ const s=$('plan'); s.replaceChildren(el('path',{d:'M22.5 0H38V24.3H22.5',fill:'none',stroke:'#fff','stroke-width':.25}),el('text',{x:23,y:-.65},'Back yard'),el('text',{x:23,y:25.4},'Front, toward the road'));
+  for(const r of rows) if(r.u!=null){ if(r.level==='bad') s.append(el('circle',{cx:r.u,cy:r.v,r:1.7,fill:C.bad,opacity:.35}));
+    const left=r.id!=='lk-wash'; s.append(el('circle',{cx:r.u,cy:r.v,r:.6,fill:C[r.level],stroke:'#fff','stroke-width':.14}),el('text',{x:r.u+(left?-.95:.95),y:r.v+.28,'text-anchor':left?'end':'start'},r.label)); } }
+function show(head,lvl,at,rows,old){ $('head').textContent=head; $('head').className=lvl; $('at').textContent=at; plan(rows); $('rows').className=old?'old':'';
+  $('rows').replaceChildren(...rows.map(r=>{ const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b'); a.textContent=r.label; b.textContent=r.text; b.className=r.level; li.append(a,b); return li; })); }
+let last=null;
+function live(){ last=null; show('Asking Home Assistant…','none','',[]);
+  stop=RPHA.watch(x=>{ if(x.state==='data'){ last=x; show(x.head.text,x.head.level,'Live. Read at '+new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),x.rows); }
+    else if(x.state==='stale'&&last) show(last.head.text,'none',x.msg+' Showing the reading from '+new Date(last.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.',last.rows,true);
+    else show(x.state==='absent'?'No connector in this view':'No readings',x.state==='absent'?'none':'warn',x.msg||'Sign in to claude.ai as the owner to read the house.',[]); }); }
+function pick(i){ if(stop){ stop(); stop=null; } [...$('nav').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j)); const d=CASES[i][1];
+  if(d==='live') return live();
+  if(!d) return show('Nothing to see','none','A visitor with the public link has no access to your connector, so the site model leaves this card out.',[]);
+  const rows=RPHA.read(d), h=RPHA.headline(rows); show(h.text,h.level,'Sample readings',rows); }
+CASES.forEach(([n],i)=>{ const b=document.createElement('button'); b.type='button'; b.id='case-'+i; b.textContent=n; b.onclick=()=>pick(i); $('nav').append(b); });
+pick(0);
+}</script></body></html>

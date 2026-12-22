@@ -23,6 +23,8 @@ const ACCU_CUR = { location: { localizedName: 'Wilbraham', localTime: '11:40 PM'
 const ACCU_DAY = { dailyForecast: [{ date: new Date().toISOString(), day: { temperature: 27, phrase: 'Snow showers', precipValue: 60 }, night: { temperature: 12, phrase: 'Clearing and cold', precipValue: 10 } }] };
 const SHARED = { kind: 'rp-weather', v: 2, src: 'AccuWeather (shared live reading)', at: new Date(Date.now() - 20 * 60000).toISOString(), station: 'AccuWeather · Wilbraham', obs_time: '11:20 PM', temp_f: 21, weather: 'Cloudy', wind_mph: 6, wind_dir: 315, periods: [{ name: 'Tonight', label: 'Low', temp_f: 12, short: 'Clearing and cold', pop: 10 }], alerts: [] };
 
+const HA = require('./ha/live-context.json'); // Home Assistant's answer, sample values
+
 // Scenarios: name, viewport, hash, wait ms, stub options, check(page) returning an error string or null.
 const S = [
   { n: 'desktop-home', vp: [1280, 800], h: '', w: 9000 },
@@ -50,6 +52,15 @@ const S = [
   // Public viewer: no connector, no assets, only the shared reading. The card must show it.
   { n: 'weather-share-read', vp: [1280, 800], h: '', w: 9000, stub: { db: { 'wx/now': SHARED } },
     check: async p => { const t = await p.evaluate(() => { const e = document.getElementById('hos-wx'); return e && !e.hidden ? e.textContent : ''; }); return /21°/.test(t) && /shared reading/.test(t) ? null : 'shared reading not shown: ' + t.slice(0, 120); } },
+  // Home Assistant card: off means no connector call at all; on shows only the listed sensors.
+  { n: 'sensors-off', vp: [1280, 800], h: '', w: 9000, stub: { mcp: true, db: {}, write: true, ha: HA },
+    check: async p => { const r = await p.evaluate(() => ({ calls: window.__haCalls, shown: !document.getElementById('ha')?.hidden })); return !r.calls && !r.shown ? null : 'sensors ran while off: ' + JSON.stringify(r); } },
+  { n: 'sensors-on', vp: [1280, 800], h: '', w: 9000, stub: { mcp: true, db: { 'meta/ha': { on: true } }, write: true, ha: HA },
+    check: async p => { await p.evaluate(() => { RP.setTab('home'); setTimeout(() => document.getElementById('ha').scrollIntoView({ block: 'center' }), 500); }); await p.waitForTimeout(1500);
+      const r = await p.evaluate(() => ({ t: document.getElementById('ha')?.textContent || '', db: JSON.stringify(window.__stubDb) }));
+      return /Water at the water heater/.test(r.t) && !/door/i.test(r.t) && !/1,?240|Water detected/.test(r.db) ? null : 'sensor card wrong: ' + r.t.slice(0, 200); } },
+  { n: 'sensors-public', vp: [1280, 800], h: '', w: 9000, stub: { ha: HA },
+    check: async p => { const r = await p.evaluate(() => !!document.getElementById('ha') && !document.getElementById('ha').hidden); return r ? 'a public visitor sees the sensor card' : null; } },
   // Every flat map layer must resolve through t/index.json to upload storage.
   { n: 'file-check', vp: [1280, 800], h: '#file-check', w: 6000,
     check: async p => { const t = await p.evaluate(() => document.querySelector('#file-check b')?.textContent); return t === '15 of 15 map layers load' ? null : 'map files: ' + t; } },
@@ -92,7 +103,7 @@ function stubRuntime(o) {
     if (tool === 'widgets-current-claude') return { structuredContent: o.accu.cur };
     if (tool === 'widgets-daily-claude') return { structuredContent: o.accu.day };
     return { structuredContent: null };
-  } };
+  }, watchTool: (srv, tool, input, h) => { window.__haCalls = (window.__haCalls || 0) + 1; setTimeout(() => h({ type: 'data', result: { payload: o.ha } }), 20); return () => {}; } };
   const user = { id: async () => 'u-test', can: async () => !!o.write, profile: async () => ({ name: 'Test' }) };
   const N = { db: o.db ? db : null, mcp: o.mcp ? mcp : null, user: o.db ? user : null, assets: null, downloads: { save: async () => ({}) }, sample: null };
   window.claude = { use: name => new Promise(r => setTimeout(() => r(N[name] || null), 30)) };
@@ -113,6 +124,7 @@ function stubRuntime(o) {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(.*)$/, (r, q) => r.fulfill({ path: path.join(NM, 'three128', q.url().match(/three@0\.128\.0\/(.*)$/)[1].split('?')[0]), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/jspdf\/2\.5\.1\/jspdf\.umd\.min\.js/, r => r.fulfill({ path: path.join(NM, 'jspdf/dist/jspdf.umd.min.js'), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r => r.fulfill({ path: path.join(NM, 'three128/build/three.min.js'), contentType: 'text/javascript' }));
+    await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/js-yaml\/4\.1\.0\//, r => r.fulfill({ path: path.join(NM, 'js-yaml/dist/js-yaml.min.js'), contentType: 'text/javascript' }));
     const st = Object.assign({ accu: { cur: ACCU_CUR, day: ACCU_DAY } }, s.stub || {});
     await ctx.addInitScript(stubRuntime, st);
     const page = await ctx.newPage(); const errs = [];
