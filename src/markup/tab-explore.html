@@ -1,0 +1,100 @@
+    <section class="tabp" data-tab="explore">
+    <div class="sec">
+      <h2>Views</h2>
+      <div class="views" role="group" aria-label="Camera views">
+        <button id="v-site" aria-pressed="false">Site</button>
+        <button id="v-lot" aria-pressed="true">Lot</button>
+        <button id="v-house" aria-pressed="false">House</button>
+        <button id="v-street" aria-pressed="false">Street</button>
+        <button id="v-base" aria-pressed="false" aria-label="Basement" title="Basement">Bsmt</button>
+      </div>
+      <button class="walkbtn" id="v-walk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.2" r="1.9"/><path d="M9.5 21l2.2-6.2 2.6 2.4V21"/><path d="M11.7 14.8 12.6 8.6l-3.4 1.6-1.4 3.2"/><path d="M12.6 8.6l2 3.3 3 1.1"/></svg><span>Walk around<small>First person, true scale, at your height</small></span></button>
+    </div>
+    <div class="sec" id="floors-sec">
+      <h2>Floors</h2>
+      <div class="floors" role="group" aria-label="Show one floor">
+        <button data-fl="all" aria-pressed="true">Whole</button><button data-fl="2" aria-pressed="false">2nd</button><button data-fl="1" aria-pressed="false">1st</button><button data-fl="B" aria-pressed="false">Bsmt</button><button data-fl="split" aria-pressed="false" title="Pull the floors apart">Split</button>
+      </div>
+      <p class="small" id="floors-note">Roof off, one level at a time. Split pulls all levels apart.</p>
+    </div>
+    <div class="sec">
+      <h2>Show</h2>
+      <div class="presets" id="presets" role="group" aria-label="What to show">
+        <button data-p="clean" aria-pressed="false">Clean</button><button data-p="util" aria-pressed="false">Utilities</button><button data-p="plan" aria-pressed="false">Zoning</button><button data-p="survey" aria-pressed="false">Survey</button>
+      </div>
+      <p class="small" id="preset-note"></p>
+      <div class="svrow" id="svrow" role="group" aria-label="Saved views"></div>
+      <div class="svform" id="svform" hidden>
+        <input id="sv-name" type="text" maxlength="40" placeholder="Name this view" aria-label="View name" autocomplete="off">
+        <select id="sv-recs" aria-label="Home book spots in this view"><option value="None">No home book spots</option><option value="Shutoffs">Show shutoffs</option><option value="All placed">Show every placed spot</option></select>
+        <div class="btnrow"><button class="areabtn" id="sv-save">Save view</button><button class="areabtn" id="sv-cancel">Cancel</button></div>
+        <p class="small" id="sv-msg" aria-live="polite" style="padding:0"></p>
+      </div>
+    </div>
+    <details class="acc" data-acc="sun"><summary><h2>Sun &amp; shade</h2><span class="accv" id="accv-sun"></span></summary>
+    <div class="sec">
+      <label class="layer"><input type="checkbox" id="l-sun"><span class="n">Real sun position</span><span class="d">42.06° N</span></label>
+      <div class="seg" role="radiogroup" aria-label="Date">
+        <label><input type="radio" name="sday" value="3-20" id="sd-mar"><span>Mar 20</span></label>
+        <label><input type="radio" name="sday" value="6-21" id="sd-jun" checked><span>Jun 21</span></label>
+        <label><input type="radio" name="sday" value="9-22" id="sd-sep"><span>Sep 22</span></label>
+        <label><input type="radio" name="sday" value="12-21" id="sd-dec"><span>Dec 21</span></label>
+      </div>
+      <div class="range">
+        <label for="stime">Time <b id="stime-v">3:00 pm</b></label>
+        <input type="range" id="stime" min="300" max="1260" step="15" value="900">
+      </div>
+      <p class="small" id="sun-note">Turn on to cast shadows for a real date and time, trees included.</p>
+    </div>
+    </details>
+    <details class="acc" data-acc="measure"><summary><h2>Measure &amp; mark</h2><span class="accv" id="accv-measure"></span></summary>
+    <div class="sec">
+      <div class="tools">
+        <button class="tool" id="t-measure" aria-pressed="false">Measure distance</button>
+        <button class="tool ghost" id="t-clear" disabled>Clear</button>
+      </div>
+      <div class="tools"><button class="tool" id="t-pin" aria-pressed="false">Drop a pin</button><label class="layer pinsw"><input type="checkbox" id="l-pins" checked><span class="n">Show pins</span></label></div>
+      <ol class="mlist" id="mlist" aria-label="Measurements"></ol>
+      <label class="layer"><input type="checkbox" id="l-dims"><span class="n">Show sizes</span><span class="d">feet</span></label>
+      <dl class="sizes" id="sizes" hidden>
+        <dt>House</dt><dd>38' x 24' 4" · 924 / 791 sf</dd>
+        <dt>Screened porch</dt><dd>16' x 15' 4"</dd>
+        <dt>Rear deck</dt><dd>≈13' x 12'</dd>
+        <dt>Pool</dt><dd>≈27' round (29' over the ledge)</dd>
+        <dt>Pool deck</dt><dd>≈19' wide, 4' high</dd>
+        <dt>Shed</dt><dd>≈10' x 16' (≈160 sf)</dd>
+        <dt>Driveway</dt><dd>≈19' x 90' (≈1,700 sf)</dd>
+        <dt>Basement room</dt><dd>≈22' 8" x 22' 11" (≈520 sf)</dd>
+        <dt>New septic tank</dt><dd>10' 6" x 5' 8" · 1,500 gal</dd>
+        <dt>New leach field</dt><dd>9' x 33' · 297 sf</dd>
+        <dt>Lot</dt><dd>150' x 200' · 30,000 sf</dd>
+      </dl>
+      <p class="small">Sizes follow the layers below. Turn a layer off to hide its sizes too.</p>
+    </div>
+    </details>
+    <details class="acc" data-acc="terrain"><summary><h2>Terrain &amp; trees</h2><span class="accv" id="accv-terrain"></span></summary>
+    <div class="sec">
+      <label class="layer"><input type="checkbox" id="l-terr" checked><span class="sw" style="background:#a58f63"></span><span class="n">Real ground shape</span><span class="d">USGS 3DEP</span></label>
+      <div class="range">
+        <label for="terrx">Exaggerate height <b id="terrx-v">1×</b></label>
+        <input type="range" id="terrx" min="1" max="5" step="0.5" value="1">
+      </div>
+      <label class="layer"><input type="checkbox" id="l-trees"><span class="sw" style="background:#6e8b46"></span><span class="n">Trees</span><span class="d"><span id="trees-n">…</span> · LiDAR</span></label>
+      <label class="layer"><input type="checkbox" id="l-ftrees"><span class="sw" style="background:#a9b98a"></span><span class="n">Front-yard trees</span><span class="d">removed</span></label>
+      <label class="layer"><input type="checkbox" id="l-nbr" checked><span class="sw" style="background:#cfc9bf"></span><span class="n">Neighbors' houses</span><span class="d"><span id="nbr-n">…</span> · LiDAR</span></label>
+      <label class="layer"><input type="checkbox" id="l-cir"><span class="sw" style="background:#d2453a"></span><span class="n">Infrared photo</span><span class="d">evergreens show red</span></label>
+      <p class="small" id="terr-note" hidden></p>
+    </div>
+    </details>
+    <details class="acc" data-acc="paint"><summary><h2>Paint colors</h2><span class="accv" id="accv-paint"></span></summary>
+    <div class="sec">
+      <div class="pal" id="pal" role="group" aria-label="Paint palettes"></div>
+      <div class="prows" id="prows"></div>
+      <div class="tools"><button class="tool" id="paint-front">See the front</button><button class="tool ghost" id="paint-reset">Reset</button></div>
+      <p class="small">Tap a swatch to try your own color. Screen colors are close, not exact. The siding is white vinyl, so use a vinyl-safe paint and check your color is on its list. Paint test boards and look at them on the house before buying.</p>
+    </div>
+    </details>
+    
+    <p class="tip"></p>
+    </section>
+

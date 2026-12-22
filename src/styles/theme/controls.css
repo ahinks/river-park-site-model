@@ -1,0 +1,52 @@
+/* ==== 11/17/26 polish pass 2: simpler, calmer controls ==== */
+:root{--glass:rgb(251 252 251 / .93)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--glass:rgb(20 28 26 / .92)}}
+:root[data-theme="dark"]{--glass:rgb(20 28 26 / .92)}
+.head::before{display:none}
+.head h1{margin-top:8px}
+
+/* Home book: a quiet two-column directory instead of a wall of buttons */
+.hgrid{gap:0 14px;padding:2px 0}
+.hgrid button{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;font:500 14px var(--f-ui);gap:8px}
+.hgrid button::after{content:"";flex:none;width:6px;height:6px;border-right:1.5px solid var(--muted);border-top:1.5px solid var(--muted);transform:rotate(45deg);margin-left:auto;opacity:.6}
+.hgrid button:hover{background:none;color:var(--accent)}
+.hgrid button:hover::after{border-color:var(--accent);opacity:1}
+.hgrid b{margin-left:auto}
+.hgrid b+*{margin-left:0}
+
+/* Emergency card reads as the one urgent action */
+.areabtn.sos{display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 0;font:650 14px var(--f-ui);border-radius:var(--r-md)}
+.areabtn.sos::before{content:"!";display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bad-fg);color:var(--bad-bg);font:800 13px/1 var(--f-ui)}
+
+/* Plan sub-tools wrap as chips instead of a cramped 4+3 grid */
+.ptools{display:flex;flex-wrap:wrap;gap:4px;padding:0;background:none;border:0}
+.ptools button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.ptools button:hover{color:var(--fg);border-color:var(--muted)}
+.ptools button[aria-selected="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg);box-shadow:none}
+
+/* Row actions (Directions, Walk) become quiet text buttons */
+.relrow .dir,.todo-row .dir{border:0;background:none;color:var(--accent);padding:6px 4px;font:600 13px var(--f-ui)}
+.relrow .dir:hover,.todo-row .dir:hover{text-decoration:underline;text-underline-offset:3px}
+.relrow{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px}
+.relrow:hover{background:none;border-color:var(--line)}
+.relrow:hover .t>span:first-child,.relrow:hover .t{color:var(--fg)}
+.rel{gap:0}
+
+/* Garage options: tighter, quieter selection */
+.opt{border-radius:var(--r-md);background:var(--panel)}
+.opt:has(input:checked){background:var(--accent-soft)}
+
+@media (max-width:640px){
+  .ptools button{padding:9px 14px}
+  .hgrid button{padding:12px 2px}
+}
+
+/* 11/17/26 floor picker */
+.floors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;background:var(--chip);border:1px solid var(--line);border-radius:var(--r-md)}
+.floors button{background:transparent;border:0;border-radius:7px;color:var(--muted);font:600 13px var(--f-ui);padding:7px 0;cursor:pointer;min-width:0;transition:background .15s,color .15s}
+.floors button:hover{color:var(--fg)}
+.floors button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0 / .08),0 0 0 1px var(--line)}
+.floors button[data-fl="split"]{color:var(--accent)}
+.floors button[data-fl="split"][aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+@media (max-width:640px){ .floors button{padding:10px 0} }
+
