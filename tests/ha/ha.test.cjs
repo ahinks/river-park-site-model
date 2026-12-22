@@ -1,0 +1,20 @@
+// node --test tests/ha/ha.test.cjs   (needs js-yaml@4). live-context.json is made with Home Assistant's own YAML dumper and sample values.
+const test=require('node:test'), A=require('node:assert/strict'), yaml=require('js-yaml');
+const H=require('../../addons/ha-src.js'), fx=require('./live-context.json');
+const by=rows=>Object.fromEntries(rows.map(r=>[r.id,r]));
+const ent=(name,state,domain='binary_sensor',attr={})=>({names:[name.toLowerCase()],domain,state,attr});
+test('reads the real output shape',()=>{ const r=by(H.read(H.parse(fx,yaml)));
+  A.equal(r['lk-wh'].text,'Water detected'); A.equal(r['lk-boil'].text,'Dry'); A.equal(r['lk-well'].level,'off');
+  A.equal(r['lk-soft'].text,'Dry','alias list that wraps onto two lines'); A.equal(r.tmp.text,'54 °F'); A.equal(r.hum.level,'warn'); A.equal(r['pw-main'].text,'1,240 W'); A.equal(r['pw-sub'].level,'none'); });
+test('drops anything not on the list, such as a door',()=>A.ok(!JSON.stringify(H.read(H.parse(fx,yaml))).toLowerCase().includes('door')));
+test('a silent or odd sensor is never shown as dry',()=>{ for(const s of ['unavailable','unknown','','huh']) A.equal(by(H.read([ent('Boiler leak',s)]))['lk-boil'].level,'off'); });
+test('duplicate names are flagged, not guessed',()=>A.equal(by(H.read([ent('Boiler leak','off'),ent('Boiler leak','on')]))['lk-boil'].level,'off'));
+test('Celsius and kW convert, cold levels',()=>{ const r=by(H.read([ent('Basement temperature','4','sensor',{unit_of_measurement:'°C'}),ent('Main panel power','1.5','sensor',{unit_of_measurement:'kW'})]));
+  A.equal(r.tmp.text,'39 °F'); A.equal(r.tmp.level,'bad'); A.equal(r['pw-main'].text,'1,500 W'); });
+test('a leak outranks everything in the headline',()=>A.match(H.headline(H.read(H.parse(fx,yaml))).text,/^Water at the water heater/));
+test('unknown shapes raise bad_shape',()=>{ for(const p of [null,{error:'x'},{result:'hello'},'- a: [']) A.throws(()=>H.parse(p,yaml),{code:'bad_shape'}); });
+const run=(M,n=1)=>new Promise(ok=>{ const got=[]; H.watch(x=>{ got.push(x); if(got.length===n) ok(got); },{yaml,use:async()=>M}); });
+test('public visitor: nothing',async()=>A.deepEqual(await run(null),[{state:'absent'}]));
+test('lost access takes readings down, a timeout keeps them',async()=>{ const M={watchTool:(s,t,i,h)=>{ A.equal(s,'Home Assistant'); A.equal(t,'homeassistant__GetLiveContext');
+    setTimeout(()=>{ h({type:'data',result:{payload:fx,cache:{storedAt:5}}}); h({type:'error',error:{code:'server_unavailable'}}); h({type:'error',error:{code:'needs_reauth'}}); }); return ()=>{}; }};
+  const g=await run(M,3); A.equal(g[0].at,5); A.equal(g[1].state,'stale'); A.equal(g[2].state,'denied'); });
