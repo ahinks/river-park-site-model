@@ -1,0 +1,136 @@
+// Real 3D smoke test for the site model.
+// Serves ../artifact on localhost, runs it in headless Chromium with SwiftShader WebGL,
+// routes the three.js CDN files to npm copies, and stubs the claude.ai runtime (claude.use).
+// Each scenario opens a deep link, waits, screenshots to tests/out/, and fails on any page error.
+//
+//   node smoke.cjs                 run every scenario
+//   node smoke.cjs porch phone     run only scenarios whose name contains a word
+//   SHOTS=2 node smoke.cjs         screenshots at deviceScaleFactor 2
+//
+// Map tiles (a/, p2..p5, tp/) are not in the repo, so those 404s are expected and ignored. Flat map bundles
+// (t/<layer>/<key>.json, or the /_blob/ ids listed in artifact/t/index.json) answer with one blank tile.
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '../artifact');
+const NM = path.resolve(__dirname, 'node_modules');
+const OUT = path.resolve(__dirname, 'out');
+const TILE_IDS = JSON.parse(fs.readFileSync(path.join(ROOT, 't/index.json'), 'utf8')), BLOBS = new Set(Object.values(TILE_IDS));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+
+// A fake AccuWeather answer in the connector's shape, and a reading a household visit would have shared.
+const ACCU_CUR = { location: { localizedName: 'Wilbraham', localTime: '11:40 PM' }, currentConditions: { temperatureValue: 18, realFeelValue: 9, phrase: 'Light snow', extended: { wind: 'NW 12 mph', windValue: 12, gusts: '27 mph', humidityValue: 81, dewPoint: '14° F', visibility: '2 mi', pressure: '29.88 in' } }, alerts: [] };
+const ACCU_DAY = { dailyForecast: [{ date: new Date().toISOString(), day: { temperature: 27, phrase: 'Snow showers', precipValue: 60 }, night: { temperature: 12, phrase: 'Clearing and cold', precipValue: 10 } }] };
+const SHARED = { kind: 'rp-weather', v: 2, src: 'AccuWeather (shared live reading)', at: new Date(Date.now() - 20 * 60000).toISOString(), station: 'AccuWeather · Wilbraham', obs_time: '11:20 PM', temp_f: 21, weather: 'Cloudy', wind_mph: 6, wind_dir: 315, periods: [{ name: 'Tonight', label: 'Low', temp_f: 12, short: 'Clearing and cold', pop: 10 }], alerts: [] };
+
+// Scenarios: name, viewport, hash, wait ms, stub options, check(page) returning an error string or null.
+const S = [
+  { n: 'desktop-home', vp: [1280, 800], h: '', w: 9000 },
+  { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
+  { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },
+  { n: 'porch', vp: [1280, 800], h: '#porch', w: 9000 },
+  { n: 'story', vp: [1280, 800], h: '#story', w: 14000 },
+  { n: 'showcase', vp: [1280, 800], h: '#showcase', w: 14000 },
+  { n: 'photo', vp: [1280, 800], h: '#photo', w: 10000 },
+  { n: 'then-now', vp: [1280, 800], h: '#then-now', w: 12000 },
+  { n: 'hold-the-house', vp: [1280, 800], h: '#hold-the-house', w: 12000 },
+  { n: 'weather-snow', vp: [1280, 800], h: '#weather-snow', w: 10000 },
+  // House report: opens from #report, renders the views, builds a PDF from the household's records.
+  { n: 'report', vp: [1280, 800], h: '#report', w: 6000, stub: { db: { 'systems/boiler': { name: 'Boiler', category: 'Heating', make: 'Weil-McLain', model: 'CGa', installed: '2009-10-01' }, 'maint/b1': { task: 'Boiler service', every: 12, last: '2026-10-02' }, 'projects/p1': { title: 'Septic system replacement', date: '2026-11-12', cost: 28500, capital: true, who: 'Contractor' }, 'docs/d1': { title: 'Title 5 certificate', kind: 'Septic', date: '2026-11-20' } }, write: true },
+    check: async p => { if (!(await p.$('#rpr'))) return 'house report did not open';
+      await p.click('#rpr-go'); // CI runners render SwiftShader frames slowly: three views can take over a minute there
+      await p.waitForFunction(() => window.__rprLast, null, { timeout: 180000 }).catch(() => {});
+      const r = await p.evaluate(async () => { const b = window.__rprLast; if (!b) return null; const t = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < t.length; i++) s += String.fromCharCode(t[i]); return { size: b.size, head: s.slice(0, 5), pages: (s.match(/\/Type \/Page[^s]/g) || []).length, b64: btoa(s) }; });
+      if (!r) return 'no PDF was built: ' + await p.evaluate(() => (document.getElementById('rpr-m') || {}).textContent);
+      fs.writeFileSync(path.join(OUT, 'house-report.pdf'), Buffer.from(r.b64, 'base64'));
+      return r.head === '%PDF-' && r.pages >= 3 && r.size > 60000 ? null : `bad PDF: ${r.head} ${r.pages} pages ${r.size} bytes`; } },
+  // Household visit with AccuWeather: the reading must be shared to db doc wx/now.
+  { n: 'weather-share-write', vp: [1280, 800], h: '', w: 9000, stub: { mcp: true, db: {}, write: true },
+    check: async p => { const d = await p.evaluate(() => window.__stubDb['wx/now']); return d && d.temp_f === 18 && /shared/.test(d.src) ? null : 'wx/now not written: ' + JSON.stringify(d); } },
+  // Public viewer: no connector, no assets, only the shared reading. The card must show it.
+  { n: 'weather-share-read', vp: [1280, 800], h: '', w: 9000, stub: { db: { 'wx/now': SHARED } },
+    check: async p => { const t = await p.evaluate(() => { const e = document.getElementById('hos-wx'); return e && !e.hidden ? e.textContent : ''; }); return /21°/.test(t) && /shared reading/.test(t) ? null : 'shared reading not shown: ' + t.slice(0, 120); } },
+  // Every flat map layer must resolve through t/index.json to upload storage.
+  { n: 'file-check', vp: [1280, 800], h: '#file-check', w: 6000,
+    check: async p => { const t = await p.evaluate(() => document.querySelector('#file-check b')?.textContent); return t === '15 of 15 map layers load' ? null : 'map files: ' + t; } },
+];
+
+function serve() {
+  return new Promise(res => {
+    const srv = http.createServer((q, r) => {
+      const u = decodeURIComponent(q.url.split('?')[0]);
+      if (BLOBS.has(u.replace('/_blob/', '')) || (/^\/t\/\w+\/\w+\.json$/.test(u))) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"10/300/375":""}'); }
+      const f = path.join(ROOT, u === '/' ? 'index.html' : u);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+      r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+      fs.createReadStream(f).pipe(r);
+    }).listen(0, '127.0.0.1', () => res(srv));
+  });
+}
+
+// Runs in the page before any script: a minimal claude.use() runtime.
+function stubRuntime(o) {
+  const mem = window.__stubDb = Object.assign({}, o.db || {});
+  const subs = {};
+  const snap = k => ({ exists: k in mem, data: () => mem[k], id: k.split('/').pop() });
+  const doc = k => ({
+    get: async () => snap(k),
+    set: async v => { if (!o.write) throw { code: 'forbidden' }; mem[k] = JSON.parse(JSON.stringify(v)); (subs[k] || []).forEach(f => f(snap(k))); },
+    update: async v => { if (!o.write) throw { code: 'forbidden' }; mem[k] = Object.assign({}, mem[k], v); },
+    delete: async () => { if (!o.write) throw { code: 'forbidden' }; delete mem[k]; },
+    onSnapshot: (f) => { (subs[k] = subs[k] || []).push(f); setTimeout(() => f(snap(k)), 0); return () => {}; },
+  });
+  const coll = c => {
+    const q = { where: () => q, orderBy: () => q, limit: () => q,
+      get: async () => { const docs = Object.keys(mem).filter(k => k.startsWith(c + '/') && k.split('/').length === c.split('/').length + 1).map(snap); return { docs, empty: !docs.length, forEach: f => docs.forEach(f), size: docs.length }; },
+      onSnapshot: f => { setTimeout(async () => f(await q.get()), 0); return () => {}; },
+      doc: id => doc(c + '/' + id), add: async v => doc(c + '/' + Math.random().toString(36).slice(2)).set(v) };
+    return q;
+  };
+  const db = { doc, collection: coll };
+  const mcp = { callTool: async (srv, tool) => {
+    if (tool === 'widgets-current-claude') return { structuredContent: o.accu.cur };
+    if (tool === 'widgets-daily-claude') return { structuredContent: o.accu.day };
+    return { structuredContent: null };
+  } };
+  const user = { id: async () => 'u-test', can: async () => !!o.write, profile: async () => ({ name: 'Test' }) };
+  const N = { db: o.db ? db : null, mcp: o.mcp ? mcp : null, user: o.db ? user : null, assets: null, downloads: { save: async () => ({}) }, sample: null };
+  window.claude = { use: name => new Promise(r => setTimeout(() => r(N[name] || null), 30)) };
+}
+
+(async () => {
+  const want = process.argv.slice(2);
+  const run = S.filter(s => !want.length || want.some(w => s.n.includes(w)));
+  fs.mkdirSync(OUT, { recursive: true });
+  const srv = await serve(); const base = `http://127.0.0.1:${srv.address().port}/`;
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  let failed = 0; const t0 = Date.now();
+  for (const s of run) {
+    const ctx = await browser.newContext({ viewport: { width: s.vp[0], height: s.vp[1] }, deviceScaleFactor: +(process.env.SHOTS || 1), isMobile: !!s.mobile, hasTouch: !!s.mobile });
+    // Playwright tries the newest route first, so the catch-all abort goes in first.
+    await ctx.route(/^https:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\/(.*)$/, (r, q) => r.fulfill({ path: path.join(NM, 'three', q.url().match(/three@0\.170\.0\/(.*)$/)[1].split('?')[0]), contentType: 'text/javascript' }));
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(.*)$/, (r, q) => r.fulfill({ path: path.join(NM, 'three128', q.url().match(/three@0\.128\.0\/(.*)$/)[1].split('?')[0]), contentType: 'text/javascript' }));
+    await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/jspdf\/2\.5\.1\/jspdf\.umd\.min\.js/, r => r.fulfill({ path: path.join(NM, 'jspdf/dist/jspdf.umd.min.js'), contentType: 'text/javascript' }));
+    await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r => r.fulfill({ path: path.join(NM, 'three128/build/three.min.js'), contentType: 'text/javascript' }));
+    const st = Object.assign({ accu: { cur: ACCU_CUR, day: ACCU_DAY } }, s.stub || {});
+    await ctx.addInitScript(stubRuntime, st);
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', e => errs.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_|fonts\.g/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
+    const ts = Date.now();
+    await page.goto(base + 'index.html' + s.h, { waitUntil: 'load', timeout: 60000 }).catch(e => errs.push('goto: ' + e.message));
+    const ready = await page.waitForFunction(() => window.RP && !document.getElementById('rp-load'), null, { timeout: 45000 }).then(() => Date.now() - ts).catch(() => null);
+    if (ready == null) errs.push('never became ready (loader still up after 45 s)');
+    await page.waitForTimeout(s.w);
+    if (s.check && !errs.length) { const r = await s.check(page).catch(e => 'check threw: ' + e.message); if (r) errs.push('check: ' + r); }
+    await page.screenshot({ path: path.join(OUT, s.n + '.png') }).catch(() => {});
+    const ok = !errs.length; if (!ok) failed++;
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${s.n.padEnd(22)} ready ${ready == null ? '—' : (ready / 1000).toFixed(1) + ' s'}`);
+    errs.slice(0, 6).forEach(e => console.log('      ' + e));
+    await ctx.close();
+  }
+  await browser.close(); srv.close();
+  console.log(`\n${run.length - failed}/${run.length} passed in ${((Date.now() - t0) / 1000).toFixed(0)} s. Screenshots: tests/out/`);
+  process.exit(failed ? 1 : 0);
+})();

@@ -1,0 +1,37 @@
+    <section class="tabp" data-tab="layers" hidden>
+      <div class="sec"><h2>Town map under the 3D view</h2><div class="t3grid" id="t3-bg" role="group" aria-label="Town map"></div><label class="layer"><input type="checkbox" id="t3-pins" checked><span class="sw" style="background:var(--c-hist)"></span><span class="n">Places pins</span><span class="d">show when zoomed out</span></label><label class="layer"><input type="checkbox" id="t3-flood"><span class="sw" style="background:#00c8e6"></span><span class="n">Flood zones</span><span class="d">FEMA 2013</span></label><button class="areabtn" id="t3-fly">Zoom out to the whole town ( G )</button><p id="t3-cred"></p></div>
+
+    <div class="sec">
+      <h2>House</h2>
+      <label class="layer"><input type="checkbox" id="l-roof" checked><span class="sw" style="background:#6b635b"></span><span class="n">Gambrel roof &amp; chimney</span><span class="d">from photos</span></label>
+      <label class="layer"><input type="checkbox" id="l-f2" checked><span class="sw" style="background:#e7ebee"></span><span class="n">2nd floor</span><span class="d">791 sf</span></label>
+      <label class="layer"><input type="checkbox" id="l-base"><span class="sw" style="background:#5d6372"></span><span class="n">Basement</span><span class="d">photos + video</span></label>
+      <label class="layer"><input type="checkbox" id="l-f1" checked><span class="sw" style="background:#eef0ed"></span><span class="n">1st floor + porch</span><span class="d">924 sf</span></label>
+      <label class="layer"><input type="checkbox" id="l-recs"><span class="sw" style="background:#d7262b"></span><span class="n">Home book spots</span><span class="d">shutoffs, systems</span></label>
+      <div class="range">
+        <label for="explode">Separate floors <b id="explode-v">0 ft</b></label>
+        <input type="range" id="explode" min="0" max="30" step="1" value="0">
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Site</h2>
+      <label class="layer"><input type="checkbox" id="l-sat" checked><span class="sw" style="background:#55603f"></span><span class="n">Aerial photo</span><span class="d" id="sat-yr">spring 2025</span></label><div class="views yrs" id="gyears" role="group" aria-label="Ground photo year"><button data-y="1952" aria-pressed="false">1952</button><button data-y="1990s" aria-pressed="false">1990s</button><button data-y="2001" aria-pressed="false">2001</button><button data-y="2025" aria-pressed="true">2025</button></div>
+      <label class="layer"><input type="checkbox" id="l-lines" checked><span class="sw" style="background:#f2c400"></span><span class="n">Parcel lines</span></label>
+      <label class="layer"><input type="checkbox" id="l-labels" checked><span class="sw" style="background:#ffffff"></span><span class="n">Lot numbers</span></label>
+      <label class="layer"><input type="checkbox" id="l-plat"><span class="sw" style="background:#f5d33a"></span><span class="n">Assessor plat</span></label>
+      <div class="range">
+        <label for="platop">Plat opacity <b id="platop-v">60%</b></label>
+        <input type="range" id="platop" min="10" max="100" step="5" value="60">
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Yard</h2>
+      <label class="layer"><input type="checkbox" id="l-yard" checked><span class="sw" style="background:#4aa3c8"></span><span class="n">Pool, decks &amp; shed</span><span class="d">7 aerials</span></label>
+      <label class="layer"><input type="checkbox" id="l-well" checked><span class="sw" style="background:#2d6fb8"></span><span class="n">Well &amp; setback rings</span><span class="d">plan</span></label>
+      <label class="layer"><input type="checkbox" id="l-drive" checked><span class="sw" style="background:#3c3f42"></span><span class="n">Driveway</span><span class="d">aerial</span></label>
+      <label class="layer"><input type="checkbox" id="l-septic" checked><span class="sw" style="background:#e08a2e"></span><span class="n">Septic (new design)</span><span class="d">plan 8/22/26</span></label>
+    </div>
+    
+      <div class="sec"><h2>Terrain &amp; trees</h2><div id="lay-terr"></div></div>
+      <div class="sec"><h2>Land &amp; water</h2><div id="lay-land"></div></div>
+    </section>

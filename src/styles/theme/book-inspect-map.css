@@ -1,0 +1,52 @@
+/* property file, home book, area map */
+.area header{padding:14px 18px;border-bottom:1px solid var(--line)}
+.area header h2{font-family:var(--f-disp);font-stretch:115%;font-weight:750;font-size:19px;letter-spacing:-.01em}
+.area header .x,.insp .x{border-radius:var(--r-sm);background:transparent;border:1px solid var(--line)}
+.area header .x:hover,.insp .x:hover{background:var(--chip)}
+.tabs{padding:8px 18px 0;gap:2px}
+.tabs button{font:600 14px var(--f-ui);padding:7px 12px 10px;border-bottom-width:2px}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.pbody{padding:20px 22px 28px}
+.pbody section{gap:16px}
+.pbody p{line-height:1.6}
+.kv{gap:8px 18px}
+.kv dt{font-size:13px}
+.tbl th{font:600 10.5px var(--f-num);letter-spacing:.1em}
+.tbl tr:hover td{background:var(--chip)}
+.tl .dt{color:var(--accent);font-weight:500}
+.rec-form input,.rec-form select,.rec-form textarea,.svform input,.svform select,.gsize input,.gsize select,.selrow select,.wk-sel select{background:var(--panel);border-radius:var(--r-sm);border-color:var(--line)}
+.rec-form input:focus,.rec-form select:focus,.rec-form textarea:focus,.svform input:focus{border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
+.rec-links a,.insp .ilinks a{text-decoration-color:var(--accent-line)}
+
+/* inspect card */
+.insp header{padding:14px 14px 12px 16px}
+.insp .kick{font:600 10.5px var(--f-num);letter-spacing:.12em;color:var(--accent)}
+.insp h3{font-family:var(--f-disp);font-stretch:112%;font-weight:750;font-size:21px;letter-spacing:-.01em}
+.insp .ib{padding:12px 16px 16px;gap:14px}
+.insp .facts{gap:7px 14px}
+.insp .facts dd{color:var(--fg)}
+
+/* map chrome */
+.compass,.mapctl{border-radius:14px}
+.compass{border-radius:50%}
+.mapctl button+button{border-color:var(--line)}
+.popen{border-radius:var(--r-md);font:700 14px var(--f-ui)}
+.hint{border-radius:999px;padding:6px 12px;font-size:12.5px}
+.modebar{background:var(--accent);color:var(--accent-ink);font-family:var(--f-ui)}
+.m-home{fill:var(--accent);stroke:var(--panel)}
+.wk-joy.run{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 40%,transparent),0 6px 20px rgb(0 0 0 / .25)}
+.schart .bv{fill:var(--accent)}
+
+@media (max-width:900px){ .area{left:max(16px,env(safe-area-inset-left,0px))} }
+@media (max-width:640px){
+  .panel{width:auto;border-radius:20px 20px 0 0;border-width:1px 0 0 0}
+  .head{padding:2px 16px 4px;border-bottom:0}
+  .head::before{display:none}
+  .head h1{font-size:19px;margin-top:6px}
+  .tabbar{border-top:1px solid var(--line);border-bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabbar button[aria-selected="true"]::before{display:none}
+  .area{border-radius:var(--r-lg)}
+  .insp{width:auto}
+}
+@media (prefers-reduced-motion:reduce){ .walkbtn,.tabbar button,.views button,.presets button{transition:none} }
+

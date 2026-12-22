@@ -1,0 +1,25 @@
+<div id="rp-load" role="status" aria-live="polite" aria-label="Loading the 3D model"><style>
+#rp-load{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 40%,#1d2b35 0%,#0e171e 70%);color:#e9eef2;font:14px var(--f-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);transition:opacity .6s ease,visibility .6s;contain:strict}
+#rp-load.out{opacity:0;visibility:hidden;pointer-events:none}
+#rp-load .w{display:grid;justify-items:center;gap:18px;text-align:center}
+#rp-load svg{width:128px;height:128px;overflow:visible}
+#rp-load .tr{stroke:rgba(233,238,242,.12)}#rp-load .ar{stroke:#f2c400;transition:stroke-dashoffset .35s ease}
+#rp-load .tk{stroke:rgba(233,238,242,.35)}
+#rp-load .pc{font:600 22px var(--f-num,ui-monospace,Menlo,monospace);fill:#e9eef2;letter-spacing:.02em}
+#rp-load h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.01em}
+#rp-load .co{font:12px var(--f-num,ui-monospace,Menlo,monospace);color:#9fb0bd;letter-spacing:.04em}
+#rp-load .st{font-size:12px;color:#9fb0bd;min-height:1.3em}
+@media (prefers-reduced-motion:no-preference){#rp-load .sp{transform-origin:64px 64px;animation:rpl 2.4s linear infinite}@keyframes rpl{to{transform:rotate(360deg)}}}
+</style><div class="w">
+<svg viewBox="0 0 128 128" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round">
+<circle class="tr" cx="64" cy="64" r="54"/>
+<g class="sp"><path class="tk" stroke-width="1.2" d="M64 2v6M64 120v6M2 64h6M120 64h6"/></g>
+<circle class="ar" cx="64" cy="64" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3" transform="rotate(-90 64 64)"/>
+<text class="pc" x="64" y="72" text-anchor="middle">0%</text></svg>
+<h1>28 River Park Drive</h1><div class="co">42.0554° N &nbsp; 72.4524° W &nbsp; Hampden, MA</div><div class="st">Loading the site model</div></div>
+<script>(function(){var L=document.getElementById('rp-load'),A=L.querySelector('.ar'),T=L.querySelector('.pc'),S=L.querySelector('.st'),v=0,stop=false;
+function set(p,msg){p=Math.max(v,Math.min(100,p));v=p;A.style.strokeDashoffset=String(339.3*(1-p/100));T.textContent=Math.round(p)+'%';if(msg)S.textContent=msg;}
+window.__rpLoad={set:set,done:function(){if(stop)return;stop=true;set(100,'Ready');setTimeout(function(){L.classList.add('out');setTimeout(function(){L.remove();},700);},250);}};
+var est=0;(function tick(){if(stop)return;var n=0;try{n=performance.getEntriesByType('resource').length;}catch(e){}
+est=Math.min(92,8+n*1.1);var msg=window.RP?(window.RP.NEXT?'Building the scene':'Building the scene'):n>20?'Loading map tiles and terrain':'Loading the engine';set(est,msg);setTimeout(tick,200);})();
+setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>

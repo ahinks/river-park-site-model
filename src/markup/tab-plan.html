@@ -1,0 +1,247 @@
+    <section class="tabp" data-tab="plan" hidden>
+    <div class="ptools" id="ptools" role="tablist" aria-label="Planning tools"><button role="tab" data-pt="garage" aria-selected="true">Garage</button><button role="tab" data-pt="solar" aria-selected="false">Solar</button><button role="tab" data-pt="garden" aria-selected="false">Garden</button><button role="tab" data-pt="maps" aria-selected="false">Land</button><button role="tab" data-pt="trees" aria-selected="false">Trees</button><button role="tab" data-pt="buried" aria-selected="false">Buried</button><button role="tab" data-pt="network" aria-selected="false">Network</button></div>
+    <div class="sec" data-ptp="garage">
+      <h2>Garage planner</h2>
+      <div class="opts" role="radiogroup" aria-label="Garage starting point">
+        <label class="opt"><input type="radio" name="gar" id="g-B" value="B" checked>
+          <span class="ot"><b><i class="dot" style="background:#e8a33d"></i>B · Attached 2-car</b></span>
+          <span class="od">24' x 24' on the porch end, doors facing the street.</span></label>
+        <label class="opt"><input type="radio" name="gar" id="g-A" value="A">
+          <span class="ot"><b><i class="dot" style="background:#4f9be8"></i>A · Detached 1-car</b></span>
+          <span class="od">14' x 24' beside the porch, set off the house.</span></label>
+        <label class="opt"><input type="radio" name="gar" id="g-C" value="C">
+          <span class="ot"><b><i class="dot" style="background:#c464d8"></i>C · Detached 2-car, back</b></span>
+          <span class="od">24' x 24' behind the porch, with a spur off the driveway.</span></label>
+        <label class="opt"><input type="radio" name="gar" id="g-D" value="D">
+          <span class="ot"><b><i class="dot" style="background:#3fb59a"></i>D · Attached 3-car, side entry</b></span>
+          <span class="od">24' x 34' on the porch end, three doors facing south. A street-facing 3-car would run about 6' into the side setback.</span></label>
+        <label class="opt"><input type="radio" name="gar" id="g-none" value="none">
+          <span class="ot"><b>None</b></span></label>
+      </div>
+      <p class="gdesc" id="g-desc"></p>
+      <div class="verdict none" id="verdict" aria-live="polite"><b>No garage</b><span>Pick a starting point above.</span></div>
+      <ul class="checks" id="checks"></ul>
+      <h2 style="margin-top:8px">Size &amp; shape</h2>
+      <p class="small">Drag the garage in the view to move it. It snaps to 1 ft.</p>
+      <div class="gsize" id="gsize">
+        <label for="g-w">Width ft<input type="number" id="g-w" min="10" max="40" step="1" value="24"></label>
+        <label for="g-d">Depth ft<input type="number" id="g-d" min="10" max="40" step="1" value="24"></label>
+        <button class="tool" id="g-rot" title="Turn the garage 90 degrees">Rotate 90°</button>
+      </div>
+      <div class="gsize" id="gsize2">
+        <label class="layer"><input type="checkbox" id="g-two"><span class="n">2 stories</span></label>
+        <label for="g-pitch">Roof pitch<select id="g-pitch"><option value="6">6/12</option><option value="8">8/12</option><option value="9">9/12</option><option value="10">10/12</option></select></label>
+        <label for="g-ridge">Ridge<select id="g-ridge"><option value="ew">East-west</option><option value="ns">North-south</option></select></label>
+      </div>
+      <div class="gsize" id="gsize3">
+        <label class="layer"><input type="checkbox" id="g-adu"><span class="n">In-law apartment upstairs</span></label>
+        <label for="g-adubr">Apartment<select id="g-adubr"><option value="0">Studio</option><option value="1">1 bedroom</option><option value="2">2 bedrooms</option></select></label>
+        <label for="g-housebr">House bedrooms<select id="g-housebr"><option value="3">3 (now)</option><option value="2">2</option></select></label>
+      </div>
+      <details class="more"><summary>Rules these checks use</summary>
+      <ul class="rules">
+        <li>Garages follow the house setbacks for the district (Table 7.2). Sheds under 170 sf and 12' tall only need 5' side and rear (§7.3).</li>
+        <li>Detached accessory buildings combined: at most half the house's ground floor, 924 / 2 = 462 sf, or a Planning Board special permit (§6.11). The shed counts about 160 sf (10' x 16', measured on the 2021 to 2025 aerials).</li>
+        <li>An attached garage counts as part of the house, so that cap doesn't apply.</li>
+        <li>Building coverage at most 25% of the lot (Table 7.2): house, porch, shed and garage.</li>
+        <li>Title 5 (310 CMR 15.211): leach field at least 20' from a foundation (10' for a slab), septic tank at least 10'.</li>
+        <li>Work in the possible 100' wetland buffer needs a Conservation Commission filing.</li>
+        <li>Garage stalls: up to bedrooms + 1 (§6.11). Height limit 35' (§7.1).</li>
+        <li>In-law apartment: the 2024 state ADU law allows one by right, up to 900 sf or half the house's floor area (taken here as 1,715 sf), with its own entrance. Title 5 caps a lot with its own well at 440 gpd per 40,000 sf, 330 gpd here, and counts 110 gpd per bedroom, a studio as one. Adding a bedroom counts as new construction.</li>
+      </ul></details>
+    </div>
+    <div class="sec" data-ptp="garage">
+      <h2>Zoning</h2>
+      <div class="seg" role="radiogroup" aria-label="Zoning district">
+        <label><input type="radio" name="dist" id="d-r4" value="R-4" checked><span>R-4</span></label>
+        <label><input type="radio" name="dist" id="d-r6" value="R-6"><span>R-6</span></label>
+      </div>
+      <p class="small" id="dist-note">Front 60' · side 35' · rear 40' (Table 7.2). The assessor lists R-4.</p>
+      <label class="layer"><input type="checkbox" id="l-env" checked><span class="sw" style="background:#7ad151"></span><span class="n">Buildable area</span></label>
+    </div>
+    <div class="sec" id="solar-sec" data-ptp="solar">
+      <h2>Solar planner</h2>
+      <div class="seg" role="radiogroup" aria-label="Array size">
+        <label><input type="radio" name="sn" value="3" checked><span>3 panels</span></label>
+        <label><input type="radio" name="sn" value="6"><span>6 panels</span></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Where the panels go">
+        <label><input type="radio" name="sm" value="ground" checked><span>Ground</span></label>
+        <label><input type="radio" name="sm" value="garage"><span>Garage roof</span></label>
+        <label><input type="radio" name="sm" value="house"><span>House roof</span></label>
+      </div>
+      <div class="verdict none" id="s-verdict" aria-live="polite"><b>Solar</b><span>Loading…</span></div>
+      <label class="selrow" for="s-panel">Panel<select id="s-panel"><option value="std">Standard mono, ~430 W</option><option value="bif">Bifacial, ~440 W</option><option value="prem">Premium, ~445 W</option></select></label>
+      <p class="small" id="s-pnote"></p>
+      <div class="range" id="s-tiltrow"><label for="s-tilt">Tilt <b id="s-tilt-v">40°</b></label><input type="range" id="s-tilt" min="15" max="50" step="1" value="40"></div>
+      <label class="layer" id="s-smallrow"><input type="checkbox" id="s-small"><span class="n">Allow 5' small-structure setback</span><span class="d">confirm</span></label>
+      <div class="tools"><button class="tool" id="s-best">Find the best spot</button><button class="tool" id="s-far">Farthest good spot</button></div>
+      <label class="selrow" for="s-farmin">Far spot keeps<select id="s-farmin"><option value="0.9">90% of the best output</option><option value="0.8">80% of the best output</option><option value="0.7">70% of the best output</option></select></label>
+      <div id="s-chart"></div>
+      <ul class="checks" id="s-checks"></ul>
+      <div id="s-compare"></div>
+      <details class="more"><summary>How the numbers are worked out</summary><ul class="rules">
+        <li>Sun position every 15 minutes on a typical day of each month at 42.06° N.</li>
+        <li>Sunlight: approximate monthly averages for the Springfield and Hartford area, split into direct and diffuse light (Erbs; Collares-Pereira and Rabl), then tilted onto the panels with the Hay-Davies sky model.</li>
+        <li>Shade: rays traced toward the sun from 5 points on every panel against the house, porch, chimney, sheds, pool deck and garage, then on through the trees, neighbors' houses and ground from USGS LiDAR (flown spring 2015). Sky light is cut by what blocks each part of the sky above the panel.</li>
+        <li>Trees let some light through. Assumed: bare deciduous crowns pass about half the light through a typical 30 ft crown, in leaf (May to October) about 15%, evergreens about 10%. Trees are taller now than in 2015, and trees within about 300 ft that are gone in the 2025 photos were taken out.</li>
+        <li>Not yet checked against NREL PVWatts. Its server couldn't be reached when this was built, so treat totals as within about 10%.</li>
+        <li>Output: panel watts x sunlight x 0.80 for wiring, inverter, heat, dirt and snow (PVWatts-style losses), 2% less on a roof for heat. Bifacial adds about 5% on a ground mount, 9% in snow months.</li>
+        <li>The best spot is searched on a 4 ft grid. Among spots within 1.5% of the top output, the one closest to the house wins (shortest trench). "Farthest good spot" instead takes the spot farthest from the house that still makes at least 90% (or the share you pick) of the top output.</li>
+        <li>Ground-mount checks are planning assumptions: house setbacks, 3' from structures, 10' from the septic system, well and pool, off the driveway, out of the wetland buffer. Confirm with the Building Commissioner.</li>
+      </ul></details>
+    </div>
+    <div class="sec" id="garden-sec" data-ptp="garden">
+      <h2>Vegetable garden</h2>
+            <label class="selrow" for="g-size">Garden<select id="g-size"><option value="s">2 beds, 4' x 8'</option><option value="m">4 beds, 4' x 8'</option><option value="l">6 beds, 4' x 8'</option></select></label>
+      <label class="layer"><input type="checkbox" id="g-heat"><span class="n">Sun map, May to September</span><span class="d">trees + buildings</span></label>
+      <div class="glegend" id="g-legend" hidden><div class="gl-bar"></div><div class="gl-lab"><span>0</span><span>4</span><span>6</span><span>8</span><span>10+ h</span></div><p class="small gl-note">Hours of direct sun a day, May to September, with leaves on.</p></div>
+      <div class="tools"><button class="tool" id="g-best">Find the best spot</button></div>
+      <p class="small">Drag the beds in the view to move them.</p>
+      <div class="verdict none" id="g-verdict" aria-live="polite"><b>Garden</b><span>Loading…</span></div>
+      <ul class="checks" id="g-checks"></ul>
+      <details class="more"><summary>How the spot is picked</summary><ul class="rules">
+        <li>Sun is traced every 15 minutes from May through September on a typical day of each month, against the house, garage, sheds, the LiDAR trees (with leaves on) and the ground.</li>
+        <li>Vegetables want 8 or more hours of direct sun; greens and herbs get by on 6.</li>
+        <li>Beds stay 10 ft from the septic tank, D-box and leach field (no food crops over a leach field), 50 ft from the well so compost and fertilizer stay away from it, out of the wetland buffer, off the driveway, 3 ft from buildings and 5 ft from the pool. These are planning assumptions.</li>
+        <li>Among spots within about 20 minutes of the sunniest, the one closest to the house wins, for a shorter hose and walk.</li>
+      </ul></details>
+      <h2 style="margin-top:8px">Soil &amp; growing</h2>
+      <dl class="rec soil">
+        <dt>Soil</dt><dd>Hinckley loamy sand (NRCS)</dd>
+        <dt>Below</dt><dd>Sand and gravel, glacial outwash</dd>
+        <dt>Drainage</dt><dd>Excessive, dries out fast</dd>
+        <dt>Holds water</dt><dd>Low</dd>
+        <dt>pH unlimed</dt><dd>About 4.5 to 6.5, acidic</dd>
+        <dt>Nutrients</dt><dd>Low, wash through quickly</dd>
+        <dt>Zone</dt><dd>6b (2023 USDA, confirm)</dd>
+        <dt>Frost</dt><dd>Last about Apr 29, first about Oct 10</dd>
+      </dl>
+      <details class="more" open><summary>What that means for growing</summary><ul class="rules">
+        <li><b>Water:</b> about 1 in a week, more in July. Sand drains in hours, so a drip line or soaker hose on a timer beats hand watering. Mulch 2 to 3 in of straw or shredded leaves.</li>
+        <li><b>Compost:</b> work in 2 to 3 in every year. Organic matter is what holds water and nutrients in sand.</li>
+        <li><b>Soil test before lime:</b> UMass Soil and Plant Nutrient Testing Lab in Amherst. Most vegetables want pH 6.2 to 6.8. Blueberries want 4.5 to 5.5, which this soil may already be, so never lime their spot.</li>
+        <li><b>Feed little and often:</b> split fertilizer into 2 or 3 small doses. One big dose washes past the roots.</li>
+        <li><b>Keep beds low:</b> 6 to 10 in. Tall raised beds dry out even faster on sand.</li>
+        <li><b>Early start, late frost:</b> sandy soil warms early, so peas, spinach and radishes can go in early April. The lot sits low near the river where cold air settles, so hold tomatoes and peppers until about May 20.</li>
+      </ul></details>
+      <details class="more"><summary>What grows well here</summary><ul class="rules">
+        <li><b>Thrives:</b> carrots, potatoes, garlic, onions, beets, parsnips, asparagus, melons and winter squash (sand warms fast), plus thyme, oregano and rosemary in summer.</li>
+        <li><b>Blueberries:</b> the best match for this soil. If a test says the pH is too high, use elemental sulfur in fall; it works over months, while vinegar washes out in days. Plant two varieties for pollination and mulch with pine bark.</li>
+        <li><b>Strawberries:</b> like sandy, slightly acidic soil (pH 5.5 to 6.5). Drip water them and renew the bed every 3 to 4 years.</li>
+        <li><b>Raspberries:</b> the drainage suits them; they need steady water while fruiting.</li>
+        <li><b>Lavender and sage:</b> ideal, they hate wet roots. Lavender likes it sweeter, so mix a handful of lime into its planting hole.</li>
+        <li><b>Needs help:</b> lettuce and spinach in summer heat, celery, cauliflower, cucumbers. Mint wants more water than sand holds and it spreads, so grow it in a sunken pot.</li>
+      </ul></details>
+      <details class="more"><summary>Planting calendar</summary>
+        <table class="scmp gcal"><tbody>
+          <tr><td>Mar</td><td>Start onions, leeks and peppers indoors.</td></tr>
+          <tr><td>Apr</td><td>Early: peas, spinach, radishes, lettuce, onion sets outside; start tomatoes and basil indoors. Late: potatoes, carrots, beets.</td></tr>
+          <tr><td>May</td><td>Broccoli and cabbage transplants early. After about May 20: tomatoes, peppers, squash, cucumbers, beans, basil.</td></tr>
+          <tr><td>Jun</td><td>Second sowing of beans and carrots. Mulch, and turn the drip timer on.</td></tr>
+          <tr><td>Jul</td><td>Sow fall carrots, beets and kale. Renew strawberry beds after harvest. Water the most this month.</td></tr>
+          <tr><td>Aug</td><td>Sow lettuce, spinach and radishes for fall. Order garlic.</td></tr>
+          <tr><td>Sep</td><td>Soil test. Lime or sulfur if the test says so. Winter rye or oats on empty beds.</td></tr>
+          <tr><td>Oct</td><td>Plant garlic mid-October to early November. Spread compost.</td></tr>
+        </tbody></table>
+      </details>
+    </div>
+    <div class="sec" data-ptp="maps">
+      <h2>Public data</h2>
+      <label class="layer"><input type="checkbox" id="l-cont" checked><span class="sw" style="background:#f3e3a1"></span><span class="n">Ground contours, 1 ft</span><span class="d">USGS LiDAR</span></label>
+      <label class="layer"><input type="checkbox" id="l-wet" checked><span class="sw" style="background:#3b8fd1"></span><span class="n">Wetland &amp; 100' buffer</span><span class="d">MassDEP</span></label>
+      <label class="layer"><input type="checkbox" id="l-river"><span class="sw" style="background:#29b6d8"></span><span class="n">Stream &amp; 200' riverfront</span><span class="d">MassDEP</span></label>
+      <label class="layer"><input type="checkbox" id="l-roofp"><span class="sw" style="background:#ff5fa2"></span><span class="n">Roof outlines, 2011 aerial</span><span class="d">MassGIS</span></label>
+      <p class="small">Mapped from aerial photos, not field surveys. The stream is about 300' from the lot, so no riverfront area reaches it.</p>
+    </div>
+    <div class="note" data-ptp="maps">
+      <p>Lot lines match the MassGIS parcel map (Hampden assessor, Map 11 Parcel 59). The house matches the MassGIS roof outline traced from 2011 aerial photos to within about 2 ft. Floor plans come from the listing, and the septic system from the 8/22/26 design plan.</p>
+      <p>Ground contours come from USGS 3DEP 1 m LiDAR, sampled every 56 ft, so they show the overall slope only. Wetlands and the stream come from MassDEP photo-interpreted maps. Soil data is from NRCS SSURGO.</p>
+      <p>Zoning comes from the Hampden Zoning Bylaw. The real wetland edge is set by a field delineation for the Conservation Commission. Placement is within a few feet. This is not a survey.</p>
+    </div>
+
+    <div class="sec" id="trisk-sec" data-ptp="trees" hidden>
+      <h2>Tree fall reach</h2>
+      <label class="layer"><input type="checkbox" id="l-trisk"><span class="sw" style="background:#e5484d"></span><span class="n">Show on the model</span><span class="d">while open</span></label>
+      <label class="selrow" for="tr-grow">Growth since 2015<select id="tr-grow"><option value="0">None, 2015 heights</option><option value="5">Add 5 ft</option><option value="10">Add 10 ft</option></select></label>
+      <div class="verdict none" id="tr-verdict" aria-live="polite"><b>Trees</b><span>Loading the LiDAR trees…</span></div>
+      <ul class="checks" id="tr-checks"></ul>
+      <h2 style="margin-top:8px">Trees that can reach something</h2>
+      <div class="rel" id="tr-list"></div>
+      <p class="small">Red: can reach a building. Orange: can reach the yard. Yellow: within 1.5 times its height of the house. Tap a row or a tree for details.</p>
+      <details class="more"><summary>How reach is worked out</summary><ul class="rules">
+        <li>Every tree in the 2015 USGS LiDAR flight within about half a mile, minus the ones gone in the 2025 photos (and the front-yard trees while they're switched off in Terrain &amp; trees).</li>
+        <li>A tree can only hit what's closer than its height, measured from the trunk to the nearest edge of the house, porch, rear deck, pool and deck, shed, driveway and a planned garage.</li>
+        <li>Arborists often look out to about 1.5 times the height for a falling tree's target zone, so trees that close to the house are flagged too.</li>
+        <li>Trees keep growing. The growth setting adds height to every tree; mature trees here often add a few inches to a foot a year. This is an assumption, not a measurement.</li>
+        <li>Height isn't risk. A healthy, well-rooted tree in reach can be fine and a short dead one can't hurt the house. Have an ISA Certified Arborist look at the red ones, especially any with dead limbs, cracks, fungus at the base or a lean toward the house.</li>
+      </ul></details>
+    </div>
+    <div class="sec" id="bur-sec" data-ptp="buried" hidden>
+      <h2>Buried lines <span class="small" id="bu-n" style="padding:0;text-transform:none;letter-spacing:0"></span></h2>
+      <label class="layer"><input type="checkbox" id="l-buried"><span class="sw" style="background:#1f78d1"></span><span class="n">Show on the model</span><span class="d">APWA colors</span></label>
+      <div class="bleg" id="bu-legend"></div>
+      <p class="small">Dashed lines are guesses. Trace a line once Dig Safe marks it or you see it.</p>
+      <div class="tools"><button class="tool" id="bu-trace">Trace a line</button><button class="tool" id="bu-check">Check a spot</button></div>
+      <div class="verdict none" id="bu-spot" hidden></div>
+      <h2 style="margin-top:8px">On the map</h2>
+      <div class="rel" id="bu-list"></div>
+      <h2 style="margin-top:8px">Still to find</h2>
+      <div class="rel" id="bu-todo"></div>
+      <details class="more"><summary>Before you dig: Dig Safe</summary><ul class="rules">
+        <li>Call 811 or (888) 344-7233, or file online, at least 72 business hours before digging. Weekends and holidays don't count. The ticket is good for 30 days.</li>
+        <li>Outline the dig area in white paint or stakes first, even on your own land.</li>
+        <li>Utilities mark only the lines they own. Your well line, septic pipes, pool or shed power, the softener dry well and anything else past the meter are yours to find.</li>
+        <li>Marks are counted as accurate within 18 inches. Dig by hand near them.</li>
+        <li>Penalties for hitting a gas line can reach $200,000; other lines $1,000 to $10,000.</li>
+        <li>Colors (APWA): red electric, yellow gas, orange communications, blue water, green sewer and drain, purple irrigation, white proposed digging, pink survey.</li>
+        <li>Source: <a href="https://www.mass.gov/guides/about-dig-safe" target="_blank" rel="noopener">Mass.gov, About Dig Safe</a>.</li>
+      </ul></details>
+    </div>
+    <div class="sec" id="net-sec" data-ptp="network" hidden>
+      <h2>Network &amp; smart home</h2>
+      <label class="layer"><input type="checkbox" id="l-net"><span class="sw" style="background:#8b5cf6"></span><span class="n">Show gear on the model</span><span class="d">x-ray, while open</span></label>
+      <button class="areabtn" id="nt-plan">Show the rack &amp; Ethernet plan</button>
+      <p class="small" style="padding:0">Blue lines are Ethernet runs from the rack. Orange is the internet line from the modem. 2nd floor runs go up the wall between the stairs and the living room.</p>
+      <div class="verdict none" id="nt-verdict" aria-live="polite"><b>Network</b><span>Loading…</span></div>
+      <button class="areabtn" id="nt-seedbtn" hidden>Save the suggested layout so you can edit it</button>
+      <h2 style="margin-top:8px">Wi-Fi estimate</h2>
+      <div class="seg" role="radiogroup" aria-label="Wi-Fi map floor">
+        <label><input type="radio" name="wfl" value="off"><span>Off</span></label>
+        <label><input type="radio" name="wfl" value="B"><span>Bsmt</span></label>
+        <label><input type="radio" name="wfl" value="1"><span>1st</span></label>
+        <label><input type="radio" name="wfl" value="2"><span>2nd</span></label>
+        <label><input type="radio" name="wfl" value="yard"><span>Yard</span></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Wi-Fi band">
+        <label><input type="radio" name="wband" value="2.4"><span>2.4 GHz</span></label>
+        <label><input type="radio" name="wband" value="5"><span>5 GHz</span></label>
+        <label><input type="radio" name="wband" value="6"><span>6 GHz</span></label>
+      </div>
+      <div class="glegend" id="wf-legend" hidden><div class="wf-bar"></div><div class="gl-lab"><span>−85</span><span>−75</span><span>−67</span><span>−60 dBm</span></div></div>
+      <ul class="checks" id="wf-checks"></ul>
+      <h2 style="margin-top:8px">Cameras</h2>
+      <label class="layer"><input type="checkbox" id="nt-fov" checked><span class="n">Show what each camera sees</span></label>
+      <ul class="checks" id="nt-cams"></ul>
+      <h2 style="margin-top:8px">Cable runs</h2>
+      <div id="nt-cable"></div>
+      <h2 style="margin-top:8px">Sensors</h2>
+      <ul class="checks" id="nt-hub"></ul>
+      <h2 style="margin-top:8px">Gear</h2>
+      <div class="tools"><button class="tool" id="nt-add">Add a device</button><button class="tool" data-bt="net">Open the list</button></div>
+      <div class="rel" id="nt-list"></div>
+      <h2 style="margin-top:8px">Home Assistant</h2>
+      <p class="hatext">Floor plans drawn from this model, a dashboard with every device placed on them, a floors and areas checklist, and a device list. Re-download after you move gear.</p>
+      <button class="areabtn" id="ha-kit">Download the Home Assistant kit (.zip)</button>
+      <p class="small" id="ha-msg" aria-live="polite"></p>
+      <details class="more"><summary>How the estimates work</summary><ul class="rules">
+        <li>Wi-Fi: free-space loss from each access point with a path-loss exponent of 2.4, plus about 3 to 5 dB per interior wall, 7 to 12 dB per exterior wall, 10 to 16 dB per floor and 18 to 30 dB through the foundation (2.4, 5 and 6 GHz). Walls come from the listing floor plans. Access points are taken at 20 to 23 dBm. It's a rough guide for picking spots; check with a phone survey app once they're up.</li>
+        <li>Phones transmit weaker than access points, so aim for −67 dBm or better where people work and call. Foil-faced insulation, mirrors and appliances can cost more than this assumes.</li>
+        <li>Cameras: each view is cut off by the house, porch, chimney, shed and a planned garage. Range is the distance you'd still make out a person, not the farthest it records.</li>
+        <li>Cable: rough path along the joists from the rack, up or down to the device, plus 10% and a 10 ft service loop. Ethernet tops out at 328 ft (100 m) per run. PoE budget adds 25% headroom; Wi-Fi 7 access points can need PoE+ or more.</li>
+        <li>Sensors: Zigbee and Thread battery sensors usually reach about 30 to 50 ft through a floor or two. Plug-in smart plugs act as repeaters.</li>
+        <li>Internet: check what's offered at the address on the <a href="https://broadbandmap.fcc.gov" target="_blank" rel="noopener">FCC broadband map</a>. Where the line enters the house sets the rack spot.</li>
+      </ul></details>
+    </div>
+    </section>
+

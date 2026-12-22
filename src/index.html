@@ -1,0 +1,153 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+//@include boot/engine-switch.js
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>28 River Park Site Model</title>
+<meta name="claude:search" content="An interactive 3D model of a house and its lot built from aerial photos and LiDAR, with historic maps, a first-person walk mode, planning tools and a shared home book. You fly around the yard, check what fits where, find buried lines and well caps with tape measurements, track repairs pinned on the model, and export a PDF house report. It looks like a map app with a side panel of tools.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Instrument+Sans:wdth,wght@75..100,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include styles/base.css*/
+/*@include styles/home-dashboard.css*/
+/*@include styles/watch-energy-build.css*/
+/*@include styles/shell.css*/
+/*@include styles/navigation.css*/
+/*@include styles/plan-land-tools.css*/
+/*@include styles/walk.css*/
+/*@include styles/paint.css*/
+/*@include styles/book-map.css*/
+</style>
+<style>
+/*@include styles/theme/tokens.css*/
+/*@include styles/theme/panels.css*/
+/*@include styles/theme/book-inspect-map.css*/
+/*@include styles/theme/controls.css*/
+/*@include styles/theme/phone-header-keys.css*/
+</style>
+</head><body>
+<!--@include markup/loader.html-->
+<div id="stage" aria-label="3D model of 28 River Park Drive and surrounding parcels"></div>
+
+<aside class="panel" id="panel" data-sheet="half">
+  <div class="sheetc" id="sheetc">
+  <div class="handle" id="grab" aria-hidden="true"><i></i></div>
+  <div class="head" id="phead">
+    <div>
+      <span class="tag">Lot 4 · Parcel 59</span>
+      <h1>28 River Park Drive</h1>
+      <div class="sub">Hampden, MA</div>
+    </div>
+    <button class="collapse" id="collapse" aria-label="Collapse panel" aria-expanded="true">&#8211;</button>
+    <button class="pmin-btn" id="pmin" aria-label="Hide panel" title="Hide panel ( \ )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  </div>
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search house, yard, book, places" autocomplete="off" enterkeyhint="search" aria-label="Search the model, home book and nearby places">
+    <button class="qx" id="q-x" aria-label="Clear search" hidden>&times;</button>
+  </div>
+  <div class="body" id="pbody">
+    <div class="results" id="results" hidden></div>
+
+<!--@include markup/tab-explore.html-->
+<!--@include markup/tab-plan.html-->
+<!--@include markup/tab-home.html-->
+<!--@include markup/tab-layers.html-->
+<!--@include markup/tab-places.html-->
+  </div>
+  </div>
+  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button role="tab" data-tab="explore" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span>Explore</span></button><button role="tab" data-tab="layers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><span>Layers</span></button><button role="tab" data-tab="around" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Places</span></button><button role="tab" data-tab="plan" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20V4h4v12h12v4Z"/><path d="M8 8h2M8 12h2M12 16v2M16 16v2"/></svg><span>Plan</span></button><button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Home</span><b class="tb-n" id="tb-maint" hidden></b></button></nav>
+</aside>
+
+<button class="compass" id="compass" aria-label="Turn north up" title="North up"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g id="needle"><path d="M0 -15 L5 2 L0 -1 L-5 2Z" fill="#d23b2a"/><path d="M0 15 L5 2 L0 -1 L-5 2Z" fill="currentColor" opacity=".35"/><text class="nt" x="0" y="-5" text-anchor="middle" dy="-11">N</text></g></svg></button>
+<div class="hint" id="hint">Drag to move &middot; right-drag or <kbd>Shift</kbd>-drag to tilt and turn &middot; scroll zooms where you point &middot; double-click to fly in &middot; click anything for details &middot; <kbd>/</kbd> search &middot; <kbd>1</kbd>&ndash;<kbd>5</kbd> sections &middot; <kbd>F</kbd> floors &middot; <kbd>?</kbd> keys</div>
+<button class="popen" id="popen" aria-label="Show panel" title="Show panel ( \ )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>28 River Park</span></button>
+<div class="mapctl" id="mapctl" role="group" aria-label="Map controls">
+  <button id="mc-in" aria-label="Zoom in" title="Zoom in ( + )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="mc-out" aria-label="Zoom out" title="Zoom out ( − )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <button id="mc-tilt" aria-label="Switch between tilted 3D and flat 2D" title="2D or 3D ( T )"><b>2D</b></button><button id="mc-town" aria-label="Zoom out to the whole town" title="Whole town ( G )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5Z"/></svg></button><button id="mc-home" aria-label="Reset view" title="Reset view ( 0 )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button>
+</div>
+<section class="insp" id="insp" hidden aria-label="Details"></section>
+<section class="area pfile" id="pfile" hidden aria-label="Property file">
+  <header><h2>28 River Park Drive · property file</h2><span class="sp"></span><button class="x" id="close-file" aria-label="Close property file">×</button></header>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="deal">Deal &amp; dates</button>
+    <button role="tab" aria-selected="false" data-t="prop">Property</button>
+    <button role="tab" aria-selected="false" data-t="env">Land &amp; water</button>
+    <button role="tab" aria-selected="false" data-t="hist">History</button>
+    <button role="tab" aria-selected="false" data-t="plans">Plans</button>
+    <button role="tab" aria-selected="false" data-t="fish">Fishing</button>
+    <button role="tab" aria-selected="false" data-t="todo">To do</button>
+    <button role="tab" aria-selected="false" data-t="src">Sources</button>
+  </div>
+  <div class="pbody">
+
+<!--@include markup/property-file/plans.html-->
+<!--@include markup/property-file/deal.html-->
+<!--@include markup/property-file/property.html-->
+<!--@include markup/property-file/land-water.html-->
+<!--@include markup/property-file/history.html-->
+<!--@include markup/property-file/fishing.html-->
+<!--@include markup/property-file/todo.html-->
+<!--@include markup/property-file/sources.html-->
+  </div>
+</section>
+<section class="area pfile" id="hbook" hidden aria-label="Home book">
+  <header><h2>Home book</h2><span class="sp"></span><span class="bk-who" id="bk-who"></span><button class="x" id="close-book" aria-label="Close home book">×</button></header>
+  <div class="tabs" role="tablist" id="bk-tabs"></div>
+  <div class="pbody" id="bk-body"></div>
+</section>
+<section class="area" id="area" hidden aria-label="Area map">
+  <header><h2>Around home</h2><span class="sp"></span>
+    <button id="z-near" aria-pressed="true">1 mile</button><button id="z-mid" aria-pressed="false">3 miles</button><button id="z-all" aria-pressed="false">8 miles</button>
+    <label class="bmpick">Background <select id="bm-sel" aria-label="Background map"></select></label><label class="bmpick">Compare <select id="bm-cmp" aria-label="Compare with another map (swipe)"></select></label><label class="bmpick bmfl"><input type="checkbox" id="bm-fl"> Flood zones</label><label class="bmop" id="bm-opw" hidden><span class="sr">Background strength</span><input type="range" id="bm-op" min="20" max="100" step="5" value="100" aria-label="Background strength"></label><button class="x" id="close-area" aria-label="Close map">×</button></header>
+  <div class="mapwrap"><svg id="nmap" role="img" aria-label="Map of roads, streams, parks, historic sites and fishing spots around 28 River Park Drive"></svg>
+    <div class="legend"><span><i style="background:var(--road-hi)"></i>Hampden roads (MassDOT)</span><span><i style="background:var(--water-hi)"></i>Scantic River &amp; streams</span><span><i style="background:var(--cons)"></i>Town conservation land</span>
+      <span><i class="dot" style="background:var(--c-hist)"></i>History</span><span><i class="dot" style="background:var(--c-park)"></i>Parks &amp; trails</span><span><i class="dot" style="background:var(--c-town)"></i>Town</span><span><i class="dot" style="background:var(--accent)"></i>Fishing</span><span id="bm-tl" hidden><i style="background:none;border-top:2px dashed var(--fg);height:0"></i>Hampden town line (approx.)</span><span><i style="background:none;border-top:3px dotted #7a4a1c;height:0"></i>Proposed railroad, 1870 map (never built)</span></div><div class="bmflleg" id="bm-flleg" hidden><b>FEMA flood map (2013)</b><span><i style="background:#00e6ff"></i>1% a year (100-year)</span><span><i style="background:repeating-linear-gradient(45deg,#ff7f7f 0 3px,#00e6ff 3px 6px)"></i>Floodway</span><span><i style="background:#ff8000"></i>0.2% a year (500-year)</span></div><div class="bmswipe" id="bm-swipe" hidden><span class="l"></span><button class="h" type="button" aria-label="Drag to compare the two maps"></button><span class="r"></span></div><div class="bmcred" id="bm-cred" hidden></div><div class="bmload" id="bm-load" hidden>Loading map…</div></div>
+  <div class="spots"><div class="cats" id="cats" role="group" aria-label="Show on the map"></div><div id="spots" style="display:flex;flex-direction:column;gap:8px"></div></div>
+</section>
+<div class="placebar" id="placebar" hidden role="status"><span id="pb-text"></span><span class="pb-len" id="pb-len"></span><button id="pb-undo">Undo</button><button id="pb-done" class="go">Finish</button><button id="pb-x">Cancel</button></div>
+<div class="modebar" id="modebar" hidden>Pick two points on the ground · Esc to stop</div>
+<div class="wk-bar" id="wk-bar" hidden role="toolbar" aria-label="Walk controls">
+  <button class="wk-x" id="wk-exit" title="Back to the model (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Exit</span></button>
+  <div class="wk-where"><b id="wk-level" aria-live="polite">Outside</b><small id="wk-sub"></small></div>
+  <div class="wk-st" role="group" aria-label="Stairs"><button id="wk-up" title="Upstairs (Page Up)" aria-label="Go upstairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="wk-down" title="Downstairs (Page Down)" aria-label="Go downstairs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <label class="wk-sel"><span class="vh">Go to a spot</span><select id="wk-goto"></select></label>
+  <label class="wk-sel"><span>Height</span><select id="wk-h" aria-label="Your height"></select></label>
+</div>
+<div class="wk-hint" id="wk-hint" hidden></div>
+<div class="wk-joy" id="wk-joy" hidden aria-hidden="true"><i></i><b id="wk-joy-t">Push past the ring to run</b></div>
+<div class="wk-fade" id="wk-fade" aria-hidden="true"></div>
+<div class="wk-tip" id="wk-tip" hidden aria-hidden="true"></div>
+
+<div class="glerr" id="gl-err" hidden role="alert"><span id="gl-err-t"></span><button type="button" id="gl-err-r">Reload</button><button type="button" id="gl-err-x" aria-label="Dismiss">&times;</button></div>
+<script>
+//@include boot/design-sync.js
+</script>
+<script>
+//@include boot/error-banner.js
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script type="text/rp-main">
+//@include main/main.js
+</script>
+
+
+<script type="text/rp-main">
+//@include main/floor-picker.js
+</script>
+<script type="text/rp-main">
+//@include main/keyboard.js
+</script>
+<!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
+<link rel="stylesheet" href="x/x.css?b=0">
+<script>if(!window.__NEXT) RPRUN();</script>
+<script src="x/all.js?b=a5b1cab7e8"></script>
+</body></html>
+
+</body></html>
