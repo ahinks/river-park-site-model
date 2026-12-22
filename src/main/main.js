@@ -13,6 +13,7 @@
 //@include scene/sizes.js
 //@include house/basement.js
 //@include ui/controls.js
+//@include maps/tile-bundles.js
 //@include maps/area-map.js
 //@include book/property-file.js
 //@include book/home-book.js

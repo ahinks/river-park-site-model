@@ -37,3 +37,4 @@
 //@include hold.js
 //@include scan-links.js
 //@include report.js
+//@include file-check.js

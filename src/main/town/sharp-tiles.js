@@ -10,9 +10,7 @@ function w2ll(X,Z){ // inverse via two Newton steps on the near-linear map
     const a=(x1-x0)/1e-4, b=(x2-x0)/1e-4, c=(z1-z0)/1e-4, d=(z2-z0)/1e-4, det=a*d-b*c, dx=X-x0, dz=Z-z0; lat+=(d*dx-b*dz)/det; lon+=(-c*dx+a*dz)/det; } return [lat,lon]; }
 const t2ll=(x,y,z)=>{ const n=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI, x/n*360-180]; };
 const ll2t=(lat,lon,z)=>{ const n=2**z; return [(lon+180)/360*n,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n]; };
-const BUN=new Map();
-function bundle(k,key){ const L=T3D.tl[k], id=k+'/'+key; if(!L||!L.bundles.includes(key)) return Promise.resolve(null);
-  if(!BUN.has(id)) BUN.set(id,fetch('t/'+id+'.json').then(r=>r.ok?r.json():null).catch(()=>null)); return BUN.get(id); }
+const bundle=(k,key)=>{ const L=T3D.tl[k]; return L&&L.bundles.includes(key)?tileBundle(k+'/'+key):Promise.resolve(null); };
 async function tileImg(k,z,x,y){ const b=await bundle(k,z<=13?'b':(x>>(z-13))+'_'+(y>>(z-13))), v=b&&b[z+'/'+x+'/'+y]; if(!v) return null;
   try{ return await createImageBitmap(await (await fetch('data:image/webp;base64,'+v)).blob()); }catch(_){ return null; } }
 const DS=3600;

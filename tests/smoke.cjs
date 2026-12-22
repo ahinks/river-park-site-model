@@ -7,13 +7,15 @@
 //   node smoke.cjs porch phone     run only scenarios whose name contains a word
 //   SHOTS=2 node smoke.cjs         screenshots at deviceScaleFactor 2
 //
-// Map tiles (t/, a/, p2..p5, tp/) are not in the repo, so those 404s are expected and ignored.
+// Map tiles (a/, p2..p5, tp/) are not in the repo, so those 404s are expected and ignored. Flat map bundles
+// (t/<layer>/<key>.json, or the /_blob/ ids listed in artifact/t/index.json) answer with one blank tile.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '../artifact');
 const NM = path.resolve(__dirname, 'node_modules');
 const OUT = path.resolve(__dirname, 'out');
+const TILE_IDS = JSON.parse(fs.readFileSync(path.join(ROOT, 't/index.json'), 'utf8')), BLOBS = new Set(Object.values(TILE_IDS));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 // A fake AccuWeather answer in the connector's shape, and a reading a household visit would have shared.
@@ -48,12 +50,16 @@ const S = [
   // Public viewer: no connector, no assets, only the shared reading. The card must show it.
   { n: 'weather-share-read', vp: [1280, 800], h: '', w: 9000, stub: { db: { 'wx/now': SHARED } },
     check: async p => { const t = await p.evaluate(() => { const e = document.getElementById('hos-wx'); return e && !e.hidden ? e.textContent : ''; }); return /21°/.test(t) && /shared reading/.test(t) ? null : 'shared reading not shown: ' + t.slice(0, 120); } },
+  // Every flat map layer must resolve through t/index.json to upload storage.
+  { n: 'file-check', vp: [1280, 800], h: '#file-check', w: 6000,
+    check: async p => { const t = await p.evaluate(() => document.querySelector('#file-check b')?.textContent); return t === '15 of 15 map layers load' ? null : 'map files: ' + t; } },
 ];
 
 function serve() {
   return new Promise(res => {
     const srv = http.createServer((q, r) => {
       const u = decodeURIComponent(q.url.split('?')[0]);
+      if (BLOBS.has(u.replace('/_blob/', '')) || (/^\/t\/\w+\/\w+\.json$/.test(u))) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"10/300/375":""}'); }
       const f = path.join(ROOT, u === '/' ? 'index.html' : u);
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
       r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });

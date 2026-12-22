@@ -33,8 +33,9 @@ const out = {
   'x/all.js': assemble(join(SRC, 'addons/all.js')),
   'x/x.css': assemble(join(SRC, 'styles/addons.css')),
   'n/boot.js': assemble(join(SRC, 'engine/boot.js')),
+  't/index.json': assemble(join(SRC, 'data/tile-index.json')),
 };
-out['index.html'] = assemble(join(SRC, 'index.html')).replace(/((?:x|n)\/[\w-]+\.(?:js|css))\?b=\w+/g, (_, f) => {
+out['index.html'] = assemble(join(SRC, 'index.html')).replace(/([\w-]+\/[\w-]+\.(?:js|css|json))\?b=\w+/g, (_, f) => {
   if (!out[f]) throw new Error(`index.html stamps ${f}, which the build does not make`);
   return `${f}?b=${createHash('sha256').update(out[f]).digest('hex').slice(0, 10)}`;
 });

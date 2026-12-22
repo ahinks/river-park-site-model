@@ -1,4 +1,4 @@
-// ======================= live weather: AccuWeather live via the viewer's connector; fallback NWS readings a scheduled task uploads as assets =======================
+// ======================= live weather: AccuWeather via the viewer's connector; everyone else gets the last reading the household shared =======================
 const LIVE={on:LS.get('rp-live','1')==='1',d:null,cloud:0,fog:false,precip:null,t:0};
 function wxKind(w){ w=String(w||'').toLowerCase(); let cloud=0;
   if(/overcast/.test(w)) cloud=1; else if(/mostly cloudy|cloudy|considerable/.test(w)) cloud=0.8; else if(/partly|few clouds|scattered/.test(w)) cloud=0.4; else if(/fair|clear|sunny/.test(w)) cloud=0;
@@ -9,9 +9,7 @@ function liveApply(){ const d=LIVE.on&&LIVE.d&&(Date.now()-Date.parse(LIVE.d.at)
   LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); if(typeof watchRender==='function') watchRender(); }
 const WX_OFF=false; // 12/5/26 paused at Alex's request; 12/15/26 back on (Hinksy asked for a live weather sky)
 const wxNewer=j=>j&&j.kind==='rp-weather'&&Date.parse(j.at)>0&&(!LIVE.d||Date.parse(j.at)>Date.parse(LIVE.d.at));
-async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; } let A=null; try{ A=await claude.use('assets'); }catch(e){}
-  if(A){ try{ const {assets}=await A.list(); const J=assets.filter(a=>a.contentType==='application/json').sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
-    for(const a of J){ try{ const j=await (await fetch(a.url,{cache:'no-store'})).json(); if(j&&j.kind==='rp-weather'){ if(wxNewer(j)) LIVE.d=j; break; } }catch(e){} } }catch(e){} }
+async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; }
   await wxShared(); liveApply(); wxAccu(); }
 // Shared reading: the last live AccuWeather pull by a household member, kept in db doc wx/now (readable by anyone signed in).
 const WXS={db:null,tried:false,sub:false,last:0};

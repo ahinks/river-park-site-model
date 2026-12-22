@@ -87,8 +87,7 @@
   const gCmpW=mkG(gB,true), gCmp=document.createElementNS(NS,'g'); gCmpW.appendChild(gCmp);
   const swc=document.createElementNS(NS,'clipPath'); swc.id='bm-swc'; const swr=document.createElementNS(NS,'rect'); swc.appendChild(swr); svg.insertBefore(swc,svg.firstChild); gCmp.setAttribute('clip-path','url(#bm-swc)');
   const gFld=mkG(gCmpW,true); gFld.setAttribute('opacity',0.5);
-  const bundles=new Map();   // "layer/key" -> Promise<{tiles}|null>
-  function bundle(L,key){ const id=L.k+'/'+key; if(!bundles.has(id)){ bundles.set(id, L.bundles.includes(key)?fetch('t/'+id+'.json').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null)); } return bundles.get(id); }
+  const bundle=(L,key)=>L.bundles.includes(key)?tileBundle(L.k+'/'+key):Promise.resolve(null);
   async function tileData(L,z,x,y){ for(;z>=L.minz;z--){ const key=z<=13?'b':(x>>(z-13))+'_'+(y>>(z-13)), b=await bundle(L,key), v=b&&b[z+'/'+x+'/'+y]; if(v) return {z,x,y,v}; x>>=1; y>>=1; } return null; }
   function tileEl(t){ const [x0,y0]=t2s(t.x,t.y,t.z), [x1,y1]=t2s(t.x+1,t.y,t.z), [x2,y2]=t2s(t.x,t.y+1,t.z);
     const im=document.createElementNS(NS,'image'); im.setAttribute('width',256); im.setAttribute('height',256); im.setAttribute('preserveAspectRatio','none');

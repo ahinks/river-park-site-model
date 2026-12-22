@@ -2777,6 +2777,19 @@ function go(name,instant){
 ['site','lot','house','street','base'].forEach(n=>$('v-'+n).addEventListener('click',()=>go(n)));
 controls.addEventListener('start',()=>{ anim=null; document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed','false')); });
 
+// ---------- FLAT MAP TILE BUNDLES, shared by the flat map and the sharp tiles under the 3D view ----------
+// A bundle is one JSON file of map tiles, "layer/key" -> {"z/x/y": base64 webp}. The bundles sit in this artifact's
+// upload storage (its own 1 GB allowance) instead of among its served files (capped at 512 files and 256 MiB).
+// t/index.json gives the upload id of each one; tools/tile-index.py writes it.
+let tileIndex=null;
+const tileBundles=new Map();   // "layer/key" -> Promise<tiles|null>
+const tileIds=()=>tileIndex||(tileIndex=fetch('t/index.json?b=6d5915ca62').then(r=>{ if(!r.ok) throw new Error('t/index.json '+r.status); return r.json(); }));
+function tileBundle(id){
+  if(!tileBundles.has(id)) tileBundles.set(id,tileIds().then(ix=>fetch(ix[id]?'/_blob/'+ix[id]:'t/'+id+'.json')).then(r=>{ if(!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .catch(e=>{ console.warn('map tiles',id,e); return null; }));
+  return tileBundles.get(id); }
+window.RPTiles={ids:tileIds,bundle:tileBundle};
+
 // ---------- AREA MAP (2D, state-plane metres centred on the house) ----------
 (function(){
   const svg=document.getElementById('nmap'), NS='http://www.w3.org/2000/svg', MI=1609.344;
@@ -2866,8 +2879,7 @@ controls.addEventListener('start',()=>{ anim=null; document.querySelectorAll('.v
   const gCmpW=mkG(gB,true), gCmp=document.createElementNS(NS,'g'); gCmpW.appendChild(gCmp);
   const swc=document.createElementNS(NS,'clipPath'); swc.id='bm-swc'; const swr=document.createElementNS(NS,'rect'); swc.appendChild(swr); svg.insertBefore(swc,svg.firstChild); gCmp.setAttribute('clip-path','url(#bm-swc)');
   const gFld=mkG(gCmpW,true); gFld.setAttribute('opacity',0.5);
-  const bundles=new Map();   // "layer/key" -> Promise<{tiles}|null>
-  function bundle(L,key){ const id=L.k+'/'+key; if(!bundles.has(id)){ bundles.set(id, L.bundles.includes(key)?fetch('t/'+id+'.json').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null)); } return bundles.get(id); }
+  const bundle=(L,key)=>L.bundles.includes(key)?tileBundle(L.k+'/'+key):Promise.resolve(null);
   async function tileData(L,z,x,y){ for(;z>=L.minz;z--){ const key=z<=13?'b':(x>>(z-13))+'_'+(y>>(z-13)), b=await bundle(L,key), v=b&&b[z+'/'+x+'/'+y]; if(v) return {z,x,y,v}; x>>=1; y>>=1; } return null; }
   function tileEl(t){ const [x0,y0]=t2s(t.x,t.y,t.z), [x1,y1]=t2s(t.x+1,t.y,t.z), [x2,y2]=t2s(t.x,t.y+1,t.z);
     const im=document.createElementNS(NS,'image'); im.setAttribute('width',256); im.setAttribute('height',256); im.setAttribute('preserveAspectRatio','none');
@@ -5769,9 +5781,7 @@ function w2ll(X,Z){ // inverse via two Newton steps on the near-linear map
     const a=(x1-x0)/1e-4, b=(x2-x0)/1e-4, c=(z1-z0)/1e-4, d=(z2-z0)/1e-4, det=a*d-b*c, dx=X-x0, dz=Z-z0; lat+=(d*dx-b*dz)/det; lon+=(-c*dx+a*dz)/det; } return [lat,lon]; }
 const t2ll=(x,y,z)=>{ const n=2**z; return [Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI, x/n*360-180]; };
 const ll2t=(lat,lon,z)=>{ const n=2**z; return [(lon+180)/360*n,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n]; };
-const BUN=new Map();
-function bundle(k,key){ const L=T3D.tl[k], id=k+'/'+key; if(!L||!L.bundles.includes(key)) return Promise.resolve(null);
-  if(!BUN.has(id)) BUN.set(id,fetch('t/'+id+'.json').then(r=>r.ok?r.json():null).catch(()=>null)); return BUN.get(id); }
+const bundle=(k,key)=>{ const L=T3D.tl[k]; return L&&L.bundles.includes(key)?tileBundle(k+'/'+key):Promise.resolve(null); };
 async function tileImg(k,z,x,y){ const b=await bundle(k,z<=13?'b':(x>>(z-13))+'_'+(y>>(z-13))), v=b&&b[z+'/'+x+'/'+y]; if(!v) return null;
   try{ return await createImageBitmap(await (await fetch('data:image/webp;base64,'+v)).blob()); }catch(_){ return null; } }
 const DS=3600;
@@ -6045,7 +6055,7 @@ function audioTick(d){ if(!AU.on||!AU.ctx) return; const t=controls.target, dh=M
 function setAudio(on){ AU.on=on; LS.set('rp-snd',on?'1':'0'); if(on){ audioStart(); clearTimeout(AU.tm); AU.chirp&&AU.chirp(); } else if(AU.ctx){ AU.ctx.suspend(); clearTimeout(AU.tm); } if($('ds-snd')) $('ds-snd').checked=on; }
 document.addEventListener('visibilitychange',()=>{ if(AU.ctx){ if(document.hidden) AU.ctx.suspend(); else if(AU.on) AU.ctx.resume(); } });
 
-// ======================= live weather: AccuWeather live via the viewer's connector; fallback NWS readings a scheduled task uploads as assets =======================
+// ======================= live weather: AccuWeather via the viewer's connector; everyone else gets the last reading the household shared =======================
 const LIVE={on:LS.get('rp-live','1')==='1',d:null,cloud:0,fog:false,precip:null,t:0};
 function wxKind(w){ w=String(w||'').toLowerCase(); let cloud=0;
   if(/overcast/.test(w)) cloud=1; else if(/mostly cloudy|cloudy|considerable/.test(w)) cloud=0.8; else if(/partly|few clouds|scattered/.test(w)) cloud=0.4; else if(/fair|clear|sunny/.test(w)) cloud=0;
@@ -6056,9 +6066,7 @@ function liveApply(){ const d=LIVE.on&&LIVE.d&&(Date.now()-Date.parse(LIVE.d.at)
   LIVE.cloud=k.cloud; LIVE.fog=k.fog; LIVE.precip=k.precip; LIVE.heavy=k.heavy; LIVE.storm=k.storm; LIVE.cur=d; skyEl=-99; skyUpdate(); requestRender(); wxRender(); if(typeof watchRender==='function') watchRender(); }
 const WX_OFF=false; // 12/5/26 paused at Alex's request; 12/15/26 back on (Hinksy asked for a live weather sky)
 const wxNewer=j=>j&&j.kind==='rp-weather'&&Date.parse(j.at)>0&&(!LIVE.d||Date.parse(j.at)>Date.parse(LIVE.d.at));
-async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; } let A=null; try{ A=await claude.use('assets'); }catch(e){}
-  if(A){ try{ const {assets}=await A.list(); const J=assets.filter(a=>a.contentType==='application/json').sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,4);
-    for(const a of J){ try{ const j=await (await fetch(a.url,{cache:'no-store'})).json(); if(j&&j.kind==='rp-weather'){ if(wxNewer(j)) LIVE.d=j; break; } }catch(e){} } }catch(e){} }
+async function wxLoad(){ if(WX_OFF){ LIVE.d=null; liveApply(); return; }
   await wxShared(); liveApply(); wxAccu(); }
 // Shared reading: the last live AccuWeather pull by a household member, kept in db doc wx/now (readable by anyone signed in).
 const WXS={db:null,tried:false,sub:false,last:0};
@@ -6624,7 +6632,7 @@ function deepLink(n){ n=n||0; const h=decodeURIComponent((location.hash||'').sli
   const pv=k=>{ const b=document.querySelector(`#pro-views [data-pv="${k}"]`); if(b){ b.click(); return true; } return false; };
   const later=()=>{ if(n<10) setTimeout(()=>deepLink(n+1),1000); return true; };
   const F={story:()=>window.RPLandStory?(window.RPLandStory.open(0),1):0,showcase:()=>window.RPShowcase?(window.RPShowcase.start(),1):0,photo:()=>window.RPPhoto?(window.RPPhoto.on(),1):0,
-    emergency:()=>(BOOK.open('sos'),1),sos:()=>(BOOK.open('sos'),1),'home-book':()=>(BOOK.open(),1),'then-now':()=>window.RPThenNow?(window.RPThenNow.open(),1):0,report:()=>window.RPReport?(window.RPReport.open(),1):0,'house-report':()=>window.RPReport?(window.RPReport.open(),1):0,'front-yard':()=>pv('front'),'back-yard':()=>pv('back'),'septic-view':()=>pv('septic'),'well-view':()=>pv('well'),panel:()=>pv('panel'),
+    emergency:()=>(BOOK.open('sos'),1),sos:()=>(BOOK.open('sos'),1),'home-book':()=>(BOOK.open(),1),'then-now':()=>window.RPThenNow?(window.RPThenNow.open(),1):0,report:()=>window.RPReport?(window.RPReport.open(),1):0,'file-check':()=>window.RPFileCheck?(window.RPFileCheck(),1):0,'house-report':()=>window.RPReport?(window.RPReport.open(),1):0,'front-yard':()=>pv('front'),'back-yard':()=>pv('back'),'septic-view':()=>pv('septic'),'well-view':()=>pv('well'),panel:()=>pv('panel'),
     explore:()=>(setTab('explore'),1),layers:()=>(setTab('layers'),1),places:()=>(setTab('around'),1),plan:()=>(setTab('plan'),1),home:()=>(setTab('home'),1),walk:()=>(typeof walkEnter==='function'&&walkEnter(),1)};
   const wm=h.match(/^weather-(clear|cloudy|rain|snow|fog|storm|live)$/); if(wm){ const K={clear:'clear',cloudy:'overcast',rain:'rain',snow:'light snow',fog:'fog',storm:'thunderstorm',live:''}; if(window.RPWeather) window.RPWeather.preview(K[wm[1]]); else later(); return; }
   if(F[h]){ let ok=0; try{ ok=F[h](); }catch(e){ console.warn('deep link',h,e); } if(!ok) later(); return; }
@@ -6711,9 +6719,9 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 })();
 </script>
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
-<link rel="stylesheet" href="x/x.css">
+<link rel="stylesheet" href="x/x.css?b=7fa9d8c16e">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=a5b1cab7e8"></script>
+<script src="x/all.js?b=ac6a9b3cd8"></script>
 </body></html>
 
 </body></html>

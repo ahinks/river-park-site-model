@@ -3,9 +3,9 @@ name: 3D smoke test
 # and fails on any script error. Screenshots are kept as a build artifact for 14 days.
 on:
   push:
-    paths: ['artifact/**', 'tests/**', '.github/workflows/smoke.yml']
+    paths: ['src/**', 'build.mjs', 'artifact/**', 'tests/**', '.github/workflows/smoke.yml']
   pull_request:
-    paths: ['artifact/**', 'tests/**', '.github/workflows/smoke.yml']
+    paths: ['src/**', 'build.mjs', 'artifact/**', 'tests/**', '.github/workflows/smoke.yml']
   workflow_dispatch:
 jobs:
   smoke:
@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tests/package-lock.json
+      - run: node build.mjs --check
+        working-directory: .
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
