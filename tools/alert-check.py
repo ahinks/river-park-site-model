@@ -44,11 +44,14 @@ if accu and os.path.exists(accu):
             lines.append(f"{dd.get('dayOfWeek','')} {dd.get('displayDate','')} night: low {int(lo)}°F")
             keys.append(f"freeze:{dd.get('date','')[:10]}")
             break
+    # Full alert objects come from the government alert call and from the
+    # daily response's top level "alerts". The per day "alerts" arrays hold
+    # only id strings that point back to those, so they are not read here.
     alerts = []
     if gov and os.path.exists(gov):
         alerts += json.load(open(gov)).get("alerts") or []
+    alerts += json.load(open(accu)).get("alerts") or []
     for dd in days[:2]:
-        alerts += dd.get("alerts") or []
         for part in ("day", "night"):
             p = dd.get(part) or {}
             ex = p.get("extended") or {}
@@ -65,15 +68,17 @@ if accu and os.path.exists(accu):
                 keys.append(f"snow:{dd.get('date','')[:10]}:{part}")
     seen = set()
     for a in alerts:
-        name = a.get("description") or a.get("name") or a.get("title") \
-            or a.get("category") or "" if isinstance(a, dict) else str(a)
+        if not isinstance(a, dict):
+            continue
+        name = a.get("alertName") or a.get("name") or a.get("category") or ""
         if isinstance(name, dict):
             name = name.get("localized") or name.get("english") or ""
-        if name and name not in seen:
-            seen.add(name)
-            storm = True
-            lines.append(f"Alert: {name}")
-            keys.append(f"gov:{name}")
+        if not name or a.get("isActive") is False or name in seen:
+            continue
+        seen.add(name)
+        storm = True
+        lines.append(f"Alert: {name}")
+        keys.append(f"gov:{name}")
 else:
     source = "National Weather Service point forecast"
     raw = subprocess.run(["curl", "-s", "-m", "30", "-A", "site-model-weather", URL],
