@@ -17,6 +17,8 @@
 //@include ground.js
 //@include night.js
 //@include finish.js
+//@include interior.js
+//@include yard-finish.js
 //@include xray.js
 //@include fade.js
 //@include peel.js

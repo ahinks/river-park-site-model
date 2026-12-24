@@ -137,7 +137,7 @@ chim.add(box(38.05,40.1,10.6,14.1,8,24.2,brickMat));
 // 2nd floor (back wall flush with the 1st-floor back wall: full rear shed dormer)
 const f2 = new THREE.Group(); local.add(f2); f2.position.y=9;
 const H2=HS.fp2;
-f2.add(extrudePoly(H2.footprint,[],-1,1,slabMat,edgeMat));
+f2.add(extrudePoly(H2.footprint,[[[20.45,12.1],[23.42,12.1],[23.42,20.05],[20.45,20.05]]],-1,1,slabMat,edgeMat));   // the hole is the stairwell
 f2.add(planPlane(H2,0.03));
 H2.walls.forEach(p=>f2.add(extrudePoly(p.outer,p.holes,0,8,M2.wall,M2.edge)));
 openings(H2,f2,M2,2.6,37.95,21.22,{front:false,ends:true});

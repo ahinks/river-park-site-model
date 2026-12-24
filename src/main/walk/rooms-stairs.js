@@ -15,7 +15,7 @@ const STAIRS=[{lv:'1',r:[17.6,23.4,18.2,20.6],d:[0,-1],to:'2'},{lv:'1',r:[20.6,2
 const ARRIVE={'2':[21.9,10.0,-1,0,'2'],'1':[19.5,21.5,0,1,'1'],B:[19.0,21.2,-0.5,-1,'B'],'1b':[21.9,10.4,0,-1,'1']};
 const SPOTS=[['Outside',[['front','Front yard',18.9,54,0,-1,'out'],['street','Driveway at the street',-23.5,80,0,-1,'out'],['drive','Driveway by the porch',-26,5,1,0,'out'],
     ['yard','Back yard',20,-46,0,1,'out'],['deck','Back deck',4.5,-8,0,-1,'out'],['pooldeck','Pool deck',50,-12.5,0,-1,'out'],['shed','By the shed',38.8,-60,0,-1,'out']]],
-  ['1st floor',[['entry','Front entry',19.5,21.6,0,-1,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
+  ['1st floor',[['entry','Front entry',23.0,22.9,-0.8,-0.45,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
   ['2nd floor',[['hall2','Upstairs hall',21.9,10.0,-1,0,'2'],['primary','Primary bedroom',31.6,18.4,0,-1,'2'],['bedback','Back bedroom',16,6,-1,0,'2'],['bedfront','Front bedroom',14,16.3,-1,0,'2']]],
   ['Basement',[['family','Family room',20,19.5,-0.5,-1,'B'],['utility','Utility room',27,13,1,0,'B']]]];
 const SPOT={}; SPOTS.forEach(([g,l])=>l.forEach(s=>SPOT[s[0]]=s));

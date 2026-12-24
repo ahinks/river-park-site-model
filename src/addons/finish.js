@@ -34,7 +34,7 @@ let n=0; const wait=setInterval(()=>{ if(lawn()||++n>120) clearInterval(wait); }
 RPX.onFrame(()=>{ if(RP.tNear) uLawnOn.value=RP.tNear.material.map===RP.texNear?1:0; });
 
 // ---------- 2. driveway ----------
-if(RP.driveMat){ RP.driveMat.opacity=1;
+if(RP.driveMat){ RP.driveMat.opacity=1; RP.driveMat.color.set(0x5b5b5c);   // worn asphalt, not fresh black
   chain(RP.driveMat,sh=>{ Object.assign(sh.uniforms,{uDrN:NIGHT,uDrS:SNOW});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDP; uniform float uDrN,uDrS;\n'+NOISE)
@@ -57,7 +57,7 @@ const GL=`
   vec2 room=floor(vec2(vGL.x/9.0,vGL.z/12.2)+0.5); float lit=0.45+0.75*fH(room+floor(vGP.y/9.0)*3.0);
   float g=clamp(uGNight/0.6,0.0,1.0); g*=g;
   vec3 inside=vec3(0.018,0.024,0.030)*(1.0-g)+vec3(1.0,0.56,0.23)*lit*g*(0.85+0.25*fN(vec2((vGP.x+vGP.z)*1.3,vGP.y*0.9)));
-  float a=gl_FragColor.a; gl_FragColor.rgb=mix(mix(inside,refl,F*(1.0-0.75*g)),mix(gl_FragColor.rgb,refl,F),step(a,0.5)*(1.0-g)); }`;
+  float a=gl_FragColor.a; gl_FragColor.rgb=mix(mix(inside,refl,F*(1.0-0.75*g)),mix(gl_FragColor.rgb,refl,F),step(a,0.5)); }`;
 if(SKY&&RP.glassMats) RP.glassMats.forEach((m,i)=>chain(m,sh=>{ Object.assign(sh.uniforms,{uGHor:SKY.uHor,uGZen:SKY.uZen,uGGnd:SKY.uGnd,uGGlow:SKY.uGlow,uGSun:SKY.uSun,uGVis:SKY.uSunVis,uGNight:NIGHT,uGInv:uLInv});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP,vGN,vGL; uniform mat4 uGInv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(transformed,1.0)).xyz; vGN=mat3(modelMatrix)*normal; vGL=(uGInv*vec4(vGP,1.0)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGP,vGN,vGL; uniform vec3 uGHor,uGZen,uGGnd,uGGlow,uGSun; uniform float uGVis,uGNight;\n'+NOISE)

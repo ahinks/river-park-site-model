@@ -10,6 +10,7 @@ const THREE=RP.THREE, LS=RPX.LS, $=id=>document.getElementById(id), T3=window.__
 let on=LS.get('rp-tech','1')==='1';
 // ---- outlines
 const edgeMat=new THREE.LineBasicMaterial({color:0x0d1317,transparent:true,opacity:0.42});
+window.__techEdge=edgeMat;   // x/interior.js hides the outlines while you walk
 const edges=[]; let built=false;
 // one merged line set per level (a handful of draw calls instead of hundreds); pieces that hide on their own (the chimney
 // stack, anything outside the footprint) keep their own outline so it hides with them
@@ -39,7 +40,8 @@ const st=document.createElement('style'); st.textContent=`
 #tech-hud.off{opacity:0}
 #tech-hud span{white-space:nowrap} #tech-hud [data-k="hdg"],#tech-hud [data-k="tilt"],#tech-hud [data-k="alt"]{opacity:.72}
 #tech-hud .sc{display:flex;align-items:center;gap:6px} #tech-hud .sc i{display:block;height:5px;border:1px solid currentColor;border-top:0}
-@media (max-width:700px){ #tech-hud{display:none} }`;
+@media (max-width:700px){ #tech-hud{display:none} }
+body.walking #tech-hud{display:none}`;
 document.head.appendChild(st);
 const K={}; hud.querySelectorAll('[data-k]').forEach(e=>K[e.dataset.k]=e); const bar=hud.querySelector('.sc i');
 const nice=f=>{ const p=10**Math.floor(Math.log10(f)), n=f/p; return (n>=5?5:n>=2?2:1)*p; };

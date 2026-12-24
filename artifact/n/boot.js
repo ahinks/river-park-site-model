@@ -86,7 +86,7 @@ function enhance(THREE){
     // labels, glass, overlays and cut-away walls must not cast AO
     if(typeof ao.overrideVisibility==='function'){ const ov=ao.overrideVisibility.bind(ao);
       ao.overrideVisibility=function(){ ov(); S.traverse(o=>{ const m=o.material; if(!m||!o.visible) return; const mm=Array.isArray(m)?m[0]:m;
-        if(o.isSprite||mm.userData.clip||o.userData.noAO||mm.isShadowMaterial){ o.visible=false; return; }
+        if(o.isSprite||(mm.userData.clip&&!RP.WALKING)||o.userData.noAO||mm.isShadowMaterial){ o.visible=false; return; }
         // the AO pass needs normals; unlit ground meshes (photo terrain, town) were built without them
         const g=o.geometry, P=g&&g.attributes&&g.attributes.position; if(o.isMesh&&P&&(!g.attributes.normal||g.userData.nxPV!==P.version)){ g.computeVertexNormals(); g.userData.nxPV=P.version; } }); }; }
     comp.addPass(rp); comp.addPass(ao);

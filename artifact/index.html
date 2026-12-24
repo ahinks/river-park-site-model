@@ -8,7 +8,7 @@
 (function(){ var h=location.hash, v=null; try{ v=localStorage.getItem('rp-engine'); }catch(e){}
   window.__NEXT=/^#next-engine/.test(h)||(!/^#current-engine/.test(h)&&v!=='classic');   // 12/9/26 new engine is the default
   window.RPRUN=function(){ if(window.__ran) return; window.__ran=true; document.querySelectorAll('script[type="text/rp-main"]').forEach(function(o){ var s=document.createElement('script'); s.text=o.textContent; o.after(s); }); };
-  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=2ca62ef18b'; document.head.appendChild(m); }
+  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=0e6b3451e8'; document.head.appendChild(m); }
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1060,7 +1060,7 @@ body.pmin .hint{max-width:calc(100vw - 210px)}
 .start>summary{padding-top:0}
 .st-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:4px}
 .st-t{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}
-.st-t i{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-md);background:var(--chip) url(d/start.webp) calc((var(--i) - 1) * 20%) 100% / 600% auto no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);transition:filter .2s}
+.st-t i{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-md);background:var(--chip) url(d/start.webp?b=2) calc((var(--i) - 1) * 20%) 100% / 600% auto no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);transition:filter .2s}
 .st-then i{position:relative;overflow:hidden}
 .st-then i::before{content:"";position:absolute;inset:0;background:url(p3/near_1952.jpg) 50% 50% / 277% auto no-repeat;clip-path:inset(0 50% 0 0)}
 .st-then i::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:#fff}
@@ -2210,7 +2210,7 @@ chim.add(box(38.05,40.1,10.6,14.1,8,24.2,brickMat));
 // 2nd floor (back wall flush with the 1st-floor back wall: full rear shed dormer)
 const f2 = new THREE.Group(); local.add(f2); f2.position.y=9;
 const H2=HS.fp2;
-f2.add(extrudePoly(H2.footprint,[],-1,1,slabMat,edgeMat));
+f2.add(extrudePoly(H2.footprint,[[[20.45,12.1],[23.42,12.1],[23.42,20.05],[20.45,20.05]]],-1,1,slabMat,edgeMat));   // the hole is the stairwell
 f2.add(planPlane(H2,0.03));
 H2.walls.forEach(p=>f2.add(extrudePoly(p.outer,p.holes,0,8,M2.wall,M2.edge)));
 openings(H2,f2,M2,2.6,37.95,21.22,{front:false,ends:true});
@@ -3721,8 +3721,7 @@ function setPresetView(p){ const P=PRESETS[p]; if(!P) return; preset=p; const wa
   Object.entries(want).forEach(([id,v])=>{ const el=$(id); if(el&&el.checked!==!!v){ el.checked=!!v; el.dispatchEvent(new Event('change')); } });
   if(explode){ const x=$('explode'); x.value=0; x.dispatchEvent(new Event('input')); }
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
-  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate();
-  try{ localStorage.setItem('rp-preset',p); }catch(e){} requestRender(); }
+  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate(); requestRender(); }
 $('presets').addEventListener('click',e=>{ const b=e.target.closest('button[data-p]'); if(b) setPresetView(b.dataset.p); });
 panel.addEventListener('change',e=>{ const t=e.target; if(e.isTrusted&&t.type==='checkbox'&&/^l-/.test(t.id)&&t.id!=='l-sun'&&t.id!=='l-pins'){ preset='custom';
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')); $('preset-note').textContent='Custom mix. Tap a preset to reset.'; INSPECT.revalidate(); } });
@@ -3755,19 +3754,24 @@ new MutationObserver(accStatus).observe($('mlist'),{childList:true});
 
 // ---- tabs ----
 let curTab='explore';
+// The Plan tab brings its own map layers. Remember what was on, and put it back when you leave, unless you picked a different map meanwhile.
+let planBack=null;
+const layState=()=>Object.keys(BASE).filter(id=>$(id)).map(id=>[id,$(id).checked]);
+function planLeave(){ const b=planBack; planBack=null; if(!b||preset!=='plan') return;
+  setPresetView(PRESETS[b.preset]?b.preset:'clean'); b.lay.forEach(([id,v])=>{ const el=$(id); if(el.checked!==v){ el.checked=v; el.dispatchEvent(new Event('change')); } }); }
 function setTab(t,tool){
   if(tool) setPlanTool(tool);
+  if(curTab==='plan'&&t!=='plan') planLeave();
   curTab=t; tabbar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   document.querySelectorAll('.tabp').forEach(s=>s.hidden=s.dataset.tab!==t);
   clearSearch(); $('hbook').hidden=true; $('pfile').hidden=true;
   if(t==='around'){ renderNear(); } else $('area').hidden=true;
   if(t==='home') renderHome();
-  if(t==='plan'&&(preset==='clean'||preset==='util')) setPresetView('plan');
+  if(t==='plan'&&(preset==='clean'||preset==='util')){ planBack={preset,lay:layState()}; setPresetView('plan'); }
   if(t==='plan'&&camera.position.distanceTo(controls.target)<160) go('lot');
   if(PHONE.matches) hide();
   syncGarageVis(); $('pbody').scrollTop=0;
   if(PHONE.matches&&sheet==='peek'&&t!=='around') setSheet('half');
-  try{ localStorage.setItem('rp-tab1',t); }catch(e){}
 }
 tabbar.addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(!b) return;
   if(PHONE.matches&&b.dataset.tab===curTab&&curTab!=='around'&&!document.body.classList.contains('ovl')){ setSheet(sheet==='peek'?'half':'peek'); return; }
@@ -3937,8 +3941,8 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const
   else if(e.key==='\\'&&!PHONE.matches){ e.preventDefault(); setPanelMin(!document.body.classList.contains('pmin')); } });
 
 const P1={
-  init(){ let p='clean'; try{ p=localStorage.getItem('rp-preset')||'clean'; }catch(e){} if(!PRESETS[p]) p='clean'; setPresetView(p);
-    let t='explore'; try{ t=localStorage.getItem('rp-tab1')||'explore'; }catch(e){} if(t==='around'||!['explore','plan','home'].includes(t)) t='explore'; setTab(t);
+  // every visit starts the same way: Explore with Start here on top, and a clean map
+  init(){ setPresetView('clean'); setTab('explore');
     const tip=document.querySelector('.tip'); if(tip) tip.textContent=PHONE.matches?'Tap anything for details. One finger moves, two fingers zoom, turn and tilt.':'Click anything in the model for details. Press / to search.';
     setPlanTool(planTool); gDesc(); accStatus();
     setSheet(PHONE.matches?'half':sheet); viewOff={...viewOffT}; applyViewOffset(); },
@@ -4990,7 +4994,7 @@ function wSolid(m){ if(!m||Array.isArray(m)||m===doorMat||m===poolWater) return 
   if(m===screenMat||m===glassSolid||m===M2.glassS) return true;
   return m.visible!==false&&m.depthWrite!==false&&!m.isShadowMaterial&&!m.isMeshDepthMaterial; }
 function walkCollect(){ scene.updateMatrixWorld(true); const out=[];
-  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
+  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||o.userData.noWalk||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
     if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); out.push({o,b:new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)}); }));
   WK.cands=out; WK.candT=performance.now(); walkTerrainDepth(true); }
 function live(o){ if(!o.visible) return false; let x=o; while(x.parent){ x=x.parent; if(!x.visible) return false; } return x===scene; }
@@ -5058,7 +5062,7 @@ const STAIRS=[{lv:'1',r:[17.6,23.4,18.2,20.6],d:[0,-1],to:'2'},{lv:'1',r:[20.6,2
 const ARRIVE={'2':[21.9,10.0,-1,0,'2'],'1':[19.5,21.5,0,1,'1'],B:[19.0,21.2,-0.5,-1,'B'],'1b':[21.9,10.4,0,-1,'1']};
 const SPOTS=[['Outside',[['front','Front yard',18.9,54,0,-1,'out'],['street','Driveway at the street',-23.5,80,0,-1,'out'],['drive','Driveway by the porch',-26,5,1,0,'out'],
     ['yard','Back yard',20,-46,0,1,'out'],['deck','Back deck',4.5,-8,0,-1,'out'],['pooldeck','Pool deck',50,-12.5,0,-1,'out'],['shed','By the shed',38.8,-60,0,-1,'out']]],
-  ['1st floor',[['entry','Front entry',19.5,21.6,0,-1,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
+  ['1st floor',[['entry','Front entry',23.0,22.9,-0.8,-0.45,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
   ['2nd floor',[['hall2','Upstairs hall',21.9,10.0,-1,0,'2'],['primary','Primary bedroom',31.6,18.4,0,-1,'2'],['bedback','Back bedroom',16,6,-1,0,'2'],['bedfront','Front bedroom',14,16.3,-1,0,'2']]],
   ['Basement',[['family','Family room',20,19.5,-0.5,-1,'B'],['utility','Utility room',27,13,1,0,'B']]]];
 const SPOT={}; SPOTS.forEach(([g,l])=>l.forEach(s=>SPOT[s[0]]=s));
@@ -6745,7 +6749,7 @@ window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.m
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
   sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
-  glassMats:[glassSolid,M2.glassS],driveMat:drive.children[0].material,onSeam,go,
+  glassMats:[glassSolid,M2.glassS],driveMat:drive.children[0].material,onSeam,go,interior:{wallMat1,wallMat2,wall2:M2.wall,edges:[edgeMat,M2.edge]},
   WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
   get iDec(){ return iDec; }, get iEv(){ return iEv; }, get iTrunk(){ return iTrunk; }, get TREES(){ return TREES; }, get decIdx(){ return decIdx; }, get evIdx(){ return evIdx; }};
@@ -6820,9 +6824,9 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 })();
 </script>
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
-<link rel="stylesheet" href="x/x.css?b=7fa9d8c16e">
+<link rel="stylesheet" href="x/x.css?b=d65c279064">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=e1838e4a65"></script>
+<script src="x/all.js?b=c0a052ae7c"></script>
 </body></html>
 
 </body></html>

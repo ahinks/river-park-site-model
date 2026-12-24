@@ -3,7 +3,7 @@ function wSolid(m){ if(!m||Array.isArray(m)||m===doorMat||m===poolWater) return 
   if(m===screenMat||m===glassSolid||m===M2.glassS) return true;
   return m.visible!==false&&m.depthWrite!==false&&!m.isShadowMaterial&&!m.isMeshDepthMaterial; }
 function walkCollect(){ scene.updateMatrixWorld(true); const out=[];
-  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
+  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||o.userData.noWalk||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
     if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); out.push({o,b:new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)}); }));
   WK.cands=out; WK.candT=performance.now(); walkTerrainDepth(true); }
 function live(o){ if(!o.visible) return false; let x=o; while(x.parent){ x=x.parent; if(!x.visible) return false; } return x===scene; }

@@ -42,6 +42,20 @@ const S = [
       const st = () => JSON.stringify([$('stime').value, $('stime').step, $('l-sun').checked, $('l-lines').checked, window.__gridU.uGrid.value]), a = st();
       q('film').click(); await w(600); RPShowcase.seek(41000); await w(4000); if (st() === a) return 'film did not move the clock'; RPShowcase.stop(); await w(300);
       return st() === a ? null : 'film left settings changed: ' + a + ' to ' + st(); }) },
+  // The Plan tab puts the map back when you leave, and the drawers hold the expert tools.
+  { n: 'plan-restore', vp: [1280, 800], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), tab = t => document.querySelector(`#tabbar [data-tab="${t}"]`).click(), $ = i => document.getElementById(i);
+      const st = () => ['l-env', 'l-wet', 'l-septic', 'l-well', 'l-labels', 'l-lines', 'l-roof'].map(i => +$(i).checked).join(''), a = st();
+      tab('plan'); await w(300); if (st() === a) return 'Plan did not bring its layers'; tab('explore'); await w(300);
+      if (st() !== a) return 'Plan left layers on: ' + a + ' to ' + st();
+      return $('more-tools') && $('more-tools').querySelector('#presets') && $('more-layers') ? null : 'More drawers are missing'; }) },
+  // Rooms: finished floors in place of the plan drawing, and the stairs and doorways still carry you.
+  { n: 'rooms', vp: [1000, 640], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); if (!window.RPInterior) return 'no interior';
+      if ([RP.f1, RP.f2].some(f => f.children.some(o => o.visible && o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map))) return 'floor plan drawing still showing';
+      const lab = () => document.getElementById('wk-bar').innerText; RP.walkEnter('kitchen'); await w(900); if (!/Kitchen/.test(lab())) return 'not in the kitchen: ' + lab();
+      RP.stairBtn(1); await w(900); if (!/2nd floor/.test(lab())) return 'did not go up: ' + lab(); RP.stairBtn(-1); await w(900); RP.stairBtn(-1); await w(900); if (!/Basement/.test(lab())) return 'did not go down: ' + lab();
+      RP.walkExit(true); return null; }) },
   { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
   { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },
   { n: 'porch', vp: [1280, 800], h: '#porch', w: 9000 },

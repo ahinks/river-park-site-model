@@ -21,9 +21,9 @@ const TILES=[
   {k:'then',t:'Then and now',run:()=>window.RPThenNow&&window.RPThenNow.open(),leave:1},
   {k:'story',t:'Land story',run:()=>window.RPLandStory&&window.RPLandStory.open(0),leave:1}];
 const ex=document.querySelector('section.tabp[data-tab="explore"]');
-if(ex&&!$('start')){ const d=document.createElement('details'); d.className='acc start'; d.id='start'; d.open=LS.get('rp-start','1')==='1';
+if(ex&&!$('start')){ const d=document.createElement('details'); d.className='acc start'; d.id='start'; d.open=true;
   d.innerHTML='<summary><h2>Start here</h2></summary><div class="st-g">'+TILES.map((t,i)=>`<button type="button" class="st-t st-${t.k}" data-k="${t.k}"${t.is?' aria-pressed="false"':''}><i style="--i:${i}"></i><span><b>${t.t}</b>${t.s?`<small>${t.s}</small>`:''}</span></button>`).join('')+'</div>';
-  ex.prepend(d); d.addEventListener('toggle',()=>LS.set('rp-start',d.open?'1':'0'));
+  ex.prepend(d);
   const sync=()=>TILES.forEach(t=>{ if(t.is){ const b=d.querySelector(`[data-k="${t.k}"]`), v=String(!!t.is()); if(b.getAttribute('aria-pressed')!==v) b.setAttribute('aria-pressed',v); } });
   d.addEventListener('click',e=>{ const b=e.target.closest('.st-t'); if(!b) return; const t=TILES.find(x=>x.k===b.dataset.k); if(phone()&&window.__setSheet) window.__setSheet('peek');
     try{ t.run(t.is?!t.is():true); }catch(err){ console.warn('start',err); } setTimeout(sync,60); });
@@ -31,6 +31,20 @@ if(ex&&!$('start')){ const d=document.createElement('details'); d.className='acc
 
 // ---- AR files: out of the main view row, into their own section
 const ar=$('pro-ar'); if(ar&&ex&&!$('ar-acc')){ const a=document.createElement('details'); a.className='acc'; a.id='ar-acc'; a.innerHTML='<summary><h2>Take it outside in AR</h2></summary><div class="sec"></div>'; a.lastChild.appendChild(ar); ex.appendChild(a); }
+
+// ---- expert tools: one closed drawer at the end of Explore and Layers, instead of a long list of sections
+function drawer(tab,id,title,keep){ const s=document.querySelector(`section.tabp[data-tab="${tab}"]`); if(!s) return; let d=$(id);
+  if(!d){ d=document.createElement('details'); d.className='acc moretools'; d.id=id; d.innerHTML=`<summary><h2>${title}</h2></summary><div class="mt-b"></div>`; }
+  const b=d.lastElementChild; [...s.children].forEach(c=>{ if(c!==d&&c.matches('.sec,details.acc')&&!keep(c)) b.appendChild(c); });
+  if(b.children.length&&!d.parentNode){ const tip=s.querySelector(':scope>.tip'); tip?tip.before(d):s.appendChild(d); } }
+const drawers=()=>{ drawer('explore','more-tools','More tools',c=>c.id==='start'||c.id==='floors-sec'||!!c.querySelector('.views'));
+  let k=0; drawer('layers','more-layers','More layers',c=>c.matches('.sec')&&k++<3); };
+drawers(); [2500,7000].forEach(t=>setTimeout(drawers,t));   // some add-ons add their sections late
+
+// ---- places: the closest ones, then the rest on request
+const near=$('near'); if(near){ const N=8, b=document.createElement('button'); b.type='button'; b.className='areabtn near-all'; near.after(b);
+  const say=()=>{ const all=near.classList.contains('all'); b.hidden=near.children.length<=N; b.textContent=all?'Show the closest 8':`Show all ${near.children.length} places`; };
+  b.addEventListener('click',()=>{ near.classList.toggle('all'); say(); }); new MutationObserver(say).observe(near,{childList:true}); say(); }
 
 // ---- who is looking: only someone who can write the records is household
 const own=(async()=>{ try{ const u=await claude.use('user'); return !!u&&(await u.can('data.write'))===true; }catch(e){ return false; } })();
