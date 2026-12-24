@@ -1269,7 +1269,8 @@ RP.requestRender();
 ;(function(){
 /* 12/24/26 Inside the house: finished, empty rooms ready for furniture.
    From Hinksy: wood floors in every room; tile in the kitchen that runs through the hall into the bathroom and up to the basement
-   door, stopping at the dining and living rooms; a small tile patch inside the front door, as wide as the staircase.
+   door, stopping at the dining and living rooms; a small tile patch inside the front door, as wide as the staircase;
+   polished marble look vinyl in the upstairs bathroom.
    From the listing floor plan: kitchen layout, bathroom fixtures, stairs, doors and closets, at their drawn spots and sizes.
    Estimates: every color, the kitchen cabinet style, door and trim widths, the fireplace face.
    To furnish a room, add boxes to F1 or F2 below with put(). Coordinates are house feet: u north, v toward the road, y up. */
@@ -1281,13 +1282,13 @@ const THREE=RP.THREE, X=window.__T3, NIGHT=X&&X.U?X.U.night:{value:0}, {wallMat1
 const uFill={value:new THREE.Color()}, DAY=new THREE.Color(0.40,0.395,0.38), LAMP=new THREE.Color(0.80,0.62,0.42); let lastN=-1;
 RPX.onFrame(()=>{ const k=Math.min(1,NIGHT.value/0.6); if(Math.abs(k-lastN)<0.01) return; lastN=k; uFill.value.copy(DAY).lerp(LAMP,k); });
 uFill.value.copy(DAY);
-function patch(m,tag,frag){ const prev=m.onBeforeCompile, pk=m.customProgramCacheKey;
+function patch(m,tag,frag,shine=''){ const prev=m.onBeforeCompile, pk=m.customProgramCacheKey;
   m.onBeforeCompile=(sh,r)=>{ if(prev&&prev!==THREE.Material.prototype.onBeforeCompile) prev.call(m,sh,r); Object.assign(sh.uniforms,{uFill,uInv1,uInv2});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vIW,vIN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvIW=(modelMatrix*vec4(transformed,1.0)).xyz; vIN=mat3(modelMatrix)*normal;');
     let f=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vIW,vIN; uniform vec3 uFill; uniform mat4 uInv1,uInv2;');
     if(frag) f=f.replace('#include <color_fragment>','#include <color_fragment>\n'+frag);
     const add='outgoingLight+=diffuseColor.rgb*uFill;\n', end=/#include <opaque_fragment>|gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \);/;
-    sh.fragmentShader=f.replace(end,s=>add+s); };
+    sh.fragmentShader=f.replace(end,s=>add+shine+s); };
   const own=pk&&pk!==THREE.Material.prototype.customProgramCacheKey?pk.bind(m):null;
   m.customProgramCacheKey=()=>(own?own():'')+'|in'+tag; m.needsUpdate=true; return m; }
 const uInv1={value:new THREE.Matrix4()}, uInv2={value:new THREE.Matrix4()};
@@ -1320,10 +1321,25 @@ const tileTex=canvasTex(1024,4,(g,S)=>{ const n=4, h=S/n; g.fillStyle='#a49c8e';
 const brickTex=canvasTex(512,2.667,(g,S)=>{ g.fillStyle='#a79c8f'; g.fillRect(0,0,S,S); const rows=12, h=S/rows, w=S/4;
   for(let r=0;r<rows;r++) for(let i=-1;i<4;i++){ const a=[rnd(),rnd()], x=i*w+(r%2)*w/2, d=ox=>{ g.fillStyle=`hsl(${11+a[0]*7} ${24+a[1]*9}% ${38+a[0]*10}%)`; g.fillRect(x+ox+2.5,r*h+2.5,w-5,h-5); }; if(i===-1&&!(r%2)) continue; if(i===-1) continue; d(0); if(x+w>S) d(-S); } });
 const boardTex=canvasTex(512,2,(g,S)=>{ for(let i=0;i<4;i++){ const l=55+rnd()*4; g.fillStyle=`hsl(200 5% ${l}%)`; g.fillRect(0,i*S/4,S,S/4); g.fillStyle='rgb(30 34 36 / .7)'; g.fillRect(0,i*S/4,S,4); } });
+// sheet vinyl printed as white marble, 8 ft to a side so the bathroom never shows a repeat
+const marbleTex=canvasTex(1024,8,(g,S)=>{ g.fillStyle='#eeedea'; g.fillRect(0,0,S,S);
+  for(let k=0;k<70;k++){ const x=rnd()*S, y=rnd()*S, r=50+rnd()*150, q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,`hsl(${210+rnd()*20} 5% ${rnd()<0.5?80:97}% / .28)`); q.addColorStop(1,'transparent'); g.fillStyle=q; g.fillRect(x-r,y-r,r*2,r*2); }
+  // a vein wanders, thins out and sometimes forks; a wide faint pass under a thin dark one gives it depth
+  const vein=(x,y,dir,len,w,a)=>{ let d=dir; for(let i=0;i<len;i++){ d+=(rnd()-0.5)*0.75+(dir-d)*0.14; const st=7+rnd()*9, nx=x+Math.cos(d)*st, ny=y+Math.sin(d)*st, f=1-i/len*0.75;
+      [[9,0.07],[3.6,0.16],[1,0.6]].forEach(([m,o])=>{ g.strokeStyle=`rgb(98 102 110 / ${o*a*f})`; g.lineWidth=w*m*f*(0.7+rnd()*0.6); g.beginPath(); g.moveTo(x,y); g.lineTo(nx,ny); g.stroke(); });
+      x=nx; y=ny; if(w>0.9&&rnd()<0.07) vein(x,y,d+(rnd()<0.5?-1:1)*(0.45+rnd()*0.5),len*0.4,w*0.55,a*0.8); } };
+  g.lineCap='round'; for(let k=0;k<9;k++) vein(-60+rnd()*S*0.9,-40+k*S/8+rnd()*50,0.75+(rnd()-0.5)*0.35,95,1.1+rnd()*1.1,0.75); for(let k=0;k<22;k++) vein(rnd()*S,rnd()*S,0.75+(rnd()-0.5)*1.5,28,0.6,0.5); });
 
 // ---------- materials ----------
 const std=(tag,o)=>patch(new THREE.MeshLambertMaterial(o),tag);
-const M={wood:std('wd',{map:woodTex}),tile:std('tl',{map:tileTex}),brick:std('bk',{map:brickTex}),board:std('bd',{map:boardTex}),ceil:std('p',{color:0xf6f3ec}),
+// the polish: follow the reflected sight line to the bathroom's back wall and show its window there, pale walls everywhere else
+const POLISH=`{ vec3 q=(uInv2*vec4(vIW,1.0)).xyz, e=normalize((uInv2*vec4(vIW-cameraPosition,0.0)).xyz); vec3 rr=vec3(e.x,abs(e.y),e.z);
+  float t=(0.45-q.z)/min(rr.z,-0.001); vec2 w=q.xy+rr.xy*t; float b=0.05+t*0.02;
+  float win=step(rr.z,-0.001)*smoothstep(24.28-b,24.28+b,w.x)*smoothstep(26.83+b,26.83-b,w.x)*smoothstep(2.6-b,2.6+b,w.y)*smoothstep(6.8+b,6.8-b,w.y)*(1.0-0.5*smoothstep(0.1+b,0.1,abs(w.y-4.7)));
+  float day=smoothstep(0.16,0.0,uFill.r-uFill.b), fr=0.17+0.6*pow(1.0-clamp(-e.y,0.0,1.0),4.0);
+  outgoingLight=mix(outgoingLight,mix(uFill*1.5,mix(vec3(0.02,0.025,0.04),vec3(0.95,1.0,1.06),day),win),fr); }
+`;
+const M={marble:patch(new THREE.MeshLambertMaterial({map:marbleTex}),'mb','',POLISH),wood:std('wd',{map:woodTex}),tile:std('tl',{map:tileTex}),brick:std('bk',{map:brickTex}),board:std('bd',{map:boardTex}),ceil:std('p',{color:0xf6f3ec}),
   white:std('p',{color:0xf7f6f1}),cab:std('p',{color:0xefece4}),toe:std('p',{color:0x3b3a37}),top:std('p',{color:0x6f6c67}),steel:std('p',{color:0xb9bdc0}),black:std('p',{color:0x1e2022}),
   knob:std('p',{color:0x8d8a84}),stone:std('p',{color:0x8c8b86}),por:std('p',{color:0xfcfcfa}),glass:new THREE.MeshLambertMaterial({color:0xcfe3ea,transparent:true,opacity:0.22,depthWrite:false})};
 
@@ -1432,6 +1448,7 @@ function toilet(F,u0,u1,v0,v1,back){ const m=(v0+v1)/2, n=back>0; F.put(M.por,n?
 
 // ---------- 2nd floor ----------
 [[0.2,2.4,2.9,21.1],[2.4,20.45,0.2,21.1],[23.42,35.6,0.2,21.1],[35.6,37.8,2.9,21.1],[20.45,23.42,0.2,12.1]].forEach(r=>F2.flat(M.wood,...r,Y));
+F2.flat(M.marble,23.85,27.8,0.2,8.3,YT); F2.put(M.steel,27.74,27.86,0.72,3.02,0.03,0.075,true);   // bathroom, with a metal strip where it meets the wood
 [[0.2,2.6,2.9,21.1],[2.6,35.4,0.2,21.1],[35.4,37.8,2.9,21.1]].forEach(r=>F2.flat(M.ceil,...r,7.3,true));
 doorway(F2,wall2,M.white,'u',15.0,17.662,8.201,8.525,'open');
 doorway(F2,wall2,M.white,'u',14.784,17.41,11.763,12.05,'open');
