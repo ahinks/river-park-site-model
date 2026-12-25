@@ -1406,9 +1406,9 @@ windows(F1,RP.HS.fp1,M.white,3,38.04,24.34);
   p(M.top,3.95,7.9,B,D+0.04,Yc,Yc+0.13); p(M.top,10.1,E,B,D+0.04,Yc,Yc+0.13); p(M.top,7.9,10.1,B,0.75,Yc,Yc+0.13); p(M.top,7.9,10.1,2.15,D+0.04,Yc,Yc+0.13);
   p(M.top,13.5,E,D+0.04,2.96,Yc,Yc+0.13); p(M.top,13.5,E,5.52,8.66,Yc,Yc+0.13);
   p(M.top,3.95,7.35,B,B+0.06,Yc+0.13,Yc+0.45); p(M.top,11,E,B,B+0.06,Yc+0.13,Yc+0.45); p(M.top,E-0.06,E,B,8.6,Yc+0.13,Yc+0.45);
-  // two bowl sink under the window
-  [[7.95,8.95],[9.05,10.05]].forEach(([a,b])=>{ p(M.steel,a,b,0.75,2.15,Yc-0.55,Yc-0.5); p(M.steel,a,a+0.04,0.75,2.15,Yc-0.5,Yc+0.12); p(M.steel,b-0.04,b,0.75,2.15,Yc-0.5,Yc+0.12); p(M.steel,a,b,0.75,0.79,Yc-0.5,Yc+0.12); p(M.steel,a,b,2.11,2.15,Yc-0.5,Yc+0.12); });
-  p(M.steel,8.95,9.05,0.75,2.15,Yc-0.1,Yc+0.12); p(M.steel,8.96,9.04,0.56,0.64,Yc+0.13,Yc+1.0); p(M.steel,8.96,9.04,0.56,1.25,Yc+0.95,Yc+1.02);
+  // two bowl sink under the window, white enamel (Kohler Lakefield)
+  [[7.95,8.95],[9.05,10.05]].forEach(([a,b])=>{ p(M.por,a,b,0.75,2.15,Yc-0.55,Yc-0.5); p(M.por,a,a+0.04,0.75,2.15,Yc-0.5,Yc+0.12); p(M.por,b-0.04,b,0.75,2.15,Yc-0.5,Yc+0.12); p(M.por,a,b,0.75,0.79,Yc-0.5,Yc+0.12); p(M.por,a,b,2.11,2.15,Yc-0.5,Yc+0.12); });
+  p(M.por,8.95,9.05,0.75,2.15,Yc-0.1,Yc+0.12); p(M.steel,8.96,9.04,0.56,0.64,Yc+0.13,Yc+1.0); p(M.steel,8.96,9.04,0.56,1.25,Yc+0.95,Yc+1.02);
   // doors and drawers: a raised frame per door
   const front=(ax,a,b,c,y0,y1,s)=>{ const q=(m,x0,x1,o0,o1,yy0,yy1)=>{ const z0=c+s*o0, z1=c+s*o1; ax==='u'?p(m,x0,x1,Math.min(z0,z1),Math.max(z0,z1),yy0,yy1,true):p(m,Math.min(z0,z1),Math.max(z0,z1),x0,x1,yy0,yy1,true); };
     const g=0.03, f=0.2; q(M.cab,a+g,b-g,0,0.05,y0,y1); if(y1-y0>0.9){ q(M.white,a+g,a+f,0.05,0.085,y0,y1); q(M.white,b-f,b-g,0.05,0.085,y0,y1); q(M.white,a+f,b-f,0.05,0.085,y1-0.18,y1); q(M.white,a+f,b-f,0.05,0.085,y0,y0+0.18); q(M.knob,b-0.15,b-0.09,0.085,0.15,y1>4?y0+0.15:y1-0.6,y1>4?y0+0.6:y1-0.15); }
@@ -1419,13 +1419,17 @@ windows(F1,RP.HS.fp1,M.white,3,38.04,24.34);
   const up=(u0,u1,v0,v1,y0)=>p(M.cab,u0,u1,v0,v1,y0,7.1); up(3.98,6.95,B,1.5,4.5); up(11.35,E,B,1.5,4.5); up(14.58,E,1.5,2.96,4.5); up(14.58,E,2.96,5.52,5.9); up(14.58,E,5.52,8.6,4.5); up(0.62,3.95,B,1.5,6.1);
   const ups=(ax,a,b,c,s,y0)=>{ const n=Math.max(1,Math.round((b-a)/1.45)); for(let i=0;i<n;i++) front(ax,a+(b-a)*i/n,a+(b-a)*(i+1)/n,c,y0+0.04,7.06,s); };
   ups('u',3.98,6.95,1.5,1,4.5); ups('u',11.35,14.5,1.5,1,4.5); ups('v',5.55,8.58,14.58,-1,4.5); ups('v',2.98,5.5,14.58,-1,5.9); ups('u',0.62,3.95,1.5,1,6.1);
-  // fridge, dishwasher, gas range and hood (in the inspection report; finishes are a guess)
+  // fridge, dishwasher and gas range (in the inspection report; finishes are a guess)
   p(M.steel,0.66,3.9,0.6,2.95,0.1,5.75); p(M.black,0.7,3.86,2.95,2.99,0.1,0.2,true); p(M.steel,0.68,3.88,2.98,3.12,0.25,3.95); p(M.steel,0.68,3.88,2.98,3.12,4.0,5.72); p(M.knob,3.55,3.65,3.12,3.24,1.9,3.7,true); p(M.knob,3.55,3.65,3.12,3.24,4.2,5.3,true);
   p(M.steel,5.22,7.17,0.6,2.45,0.3,2.86); p(M.black,5.22,7.17,2.45,2.47,2.5,2.84,true); p(M.knob,5.45,6.95,2.45,2.57,2.34,2.42,true); p(M.toe,5.22,7.17,0.6,2.2,0.05,0.3);
   p(M.steel,13.45,E,2.99,5.49,0.1,3.0); p(M.black,13.55,E-0.1,3.05,5.43,3.0,3.04); p(M.black,13.42,13.45,3.3,5.18,1.0,2.1,true); p(M.knob,13.32,13.42,3.2,5.28,2.3,2.38,true); p(M.steel,E-0.2,E,2.99,5.49,3.0,3.6);
   [[14.05,3.65],[14.05,4.83],[14.95,3.65],[14.95,4.83]].forEach(([u,v])=>{ p(M.black,u-0.34,u+0.34,v-0.03,v+0.03,3.04,3.11); p(M.black,u-0.03,u+0.03,v-0.34,v+0.34,3.04,3.11); });
   [3.35,3.8,4.24,4.68,5.13].forEach(v=>p(M.black,13.36,13.45,v-0.07,v+0.07,2.62,2.76,true));
-  p(M.steel,13.95,E,2.99,5.49,5.45,5.88); }
+  // over the range microwave (Frigidaire Gallery, replaced the hood 12/25/26): 30 x 16 1/2 x 15 in., door hinged left, keypad right; finish is a guess
+  { const f=E-1.25, y0=4.5, y1=5.88; p(M.steel,f,E,2.99,5.49,y0,y1); p(M.steel,f-0.06,f,3.0,4.86,y0+0.03,y1-0.13,true); p(M.black,f-0.075,f-0.06,3.14,4.6,y0+0.15,y1-0.25,true);
+    p(M.black,f-0.06,f,4.88,5.48,y0+0.03,y1-0.13,true); p(M.knob,f-0.2,f-0.14,4.68,4.76,y0+0.14,y1-0.24,true); [y0+0.18,y1-0.34].forEach(y=>p(M.knob,f-0.15,f-0.06,4.69,4.75,y,y+0.06,true));
+    p(M.steel,f-0.066,f-0.06,4.98,5.38,y1-0.36,y1-0.24,true); for(let i=0;i<4;i++) for(let j=0;j<3;j++) p(M.knob,f-0.066,f-0.06,5.0+j*0.13,5.09+j*0.13,y0+0.16+i*0.17,y0+0.25+i*0.17,true);
+    for(let i=0;i<3;i++) p(M.black,f-0.01,f,3.1,5.38,y1-0.1+i*0.03,y1-0.085+i*0.03,true); } }
 // bathroom fixtures from the plan
 function toilet(F,u0,u1,v0,v1,back){ const m=(v0+v1)/2, n=back>0; F.put(M.por,n?u1-0.65:u0,n?u1:u0+0.65,v0,v1,1.25,2.45); F.put(M.por,n?u0+0.55:u0+0.6,n?u1-0.6:u1-0.55,m-0.4,m+0.4,0.05,1.2); F.put(M.por,n?u0:u0+0.6,n?u1-0.6:u1,m-0.62,m+0.62,1.15,1.38); }
 { const p=F1.put; [[15.9,16.15,0.5,5.42],[18.2,18.45,0.5,5.42],[16.15,18.2,0.5,0.8],[16.15,18.2,5.1,5.42]].forEach(r=>p(M.por,...r,0.05,1.65)); p(M.por,16.15,18.2,0.8,5.1,0.05,0.45);
