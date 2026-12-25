@@ -51,6 +51,10 @@ function box(u0,u1,v0,v1,y0,y1,mat){
   const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0));
   const m=new THREE.Mesh(g,mat); m.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2); m.castShadow=!mat.transparent; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth; return m;
 }
+// many small boxes [u0,u1,v0,v1,y0,y1] as one mesh: railings, trim, steps
+function boxes(list,mat){ const p=[], n=[]; list.forEach(([u0,u1,v0,v1,y0,y1])=>{ const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0)).toNonIndexed(), P=g.attributes.position, N=g.attributes.normal;
+    for(let i=0;i<P.count;i++){ p.push(P.getX(i)+(u0+u1)/2,P.getY(i)+(y0+y1)/2,P.getZ(i)+(v0+v1)/2); n.push(N.getX(i),N.getY(i),N.getZ(i)); } g.dispose(); });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; return m; }
 // profile in (v,y), extruded along u from u0 to u1
 function prism(pts,u0,u1,mat){
   const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));
@@ -132,7 +136,18 @@ f1.add(box(pu0,pu1,pv1-0.4,pv1,0,2.4,trimMat));
 // exterior chimney on the fireplace bump, north gable end
 const chim = new THREE.Group(); f1.add(chim);
 chim.add(box(38.05,40.6,10.0,14.7,0,8,brickMat));
-chim.add(box(38.05,40.1,10.6,14.1,8,24.2,brickMat));
+chim.add(box(38.04,39.96,9.56,15.06,7.97,8.1,roofMat));   // shingled cap on the fireplace bump, which was open at the top
+chim.add(box(38.05,40.1,10.6,14.1,8,22.9,brickMat));
+// from the inspection photo: two weathered courses stepping out at the top, then a cracked cement crown
+chim.add(box(37.95,40.2,10.5,14.2,22.9,23.35,brickOldMat)); chim.add(box(37.99,40.16,10.54,14.16,23.35,23.8,brickOldMat)); chim.add(box(38.05,40.1,10.6,14.1,23.8,24.15,crownMat));
+// front stoop (rough concrete) and the front door's casing, shutters and knob: street and inspection photos; stoop size by eye
+f1.add(boxes([[16.2,21.5,24.36,28.0,-1.3,-0.22],[16.7,21.0,28.0,29.0,-1.3,-0.65]],stepMat));
+f1.add(boxes([[16.95,17.4,24.3,24.5,-0.05,7.1],[20.3,20.75,24.3,24.5,-0.05,7.1],[16.95,20.75,24.3,24.5,6.8,7.15]],trimMat)); f1.add(boxes([[15.55,16.8,24.36,24.54,0,6.9],[20.9,22.15,24.36,24.54,0,6.9]],shutterMat));
+f1.add(boxes([17.75,18.95].flatMap(u=>[[0.5,2.4],[2.9,4.9],[5.3,6.1]].map(([a,b])=>[u,u+0.95,24.1,24.24,a,b])),doorMat));
+// porch, road side: the street photo shows siding at the far end and a white door with a barred lower half on two concrete steps
+{ const z=pv1, d0=-13.7, d1=-11.0; f1.add(box(pu0-0.02,d0-0.2,z-0.1,z+0.06,0,8,wallMat1));
+  f1.add(boxes([[d0-0.2,d0,z,z+0.12,0,7.0],[d1,d1+0.2,z,z+0.12,0,7.0],[d0-0.2,d1+0.2,z,z+0.12,6.8,7.1],[d0,d0+0.35,z-0.02,z+0.08,0.05,6.8],[d1-0.35,d1,z-0.02,z+0.08,0.05,6.8],[d0,d1,z-0.02,z+0.08,0.05,0.7],[d0,d1,z-0.02,z+0.08,3.0,3.35],[d0,d1,z-0.02,z+0.08,6.4,6.8],...[0.75,1.2,1.65].map(x=>[d0+x,d0+x+0.12,z-0.01,z+0.07,0.7,3.0]),[d0,d1,z-0.01,z+0.07,1.75,1.87]],trimMat));
+  f1.add(box(d0+0.3,d1-0.3,z+0.005,z+0.02,0.6,6.5,glassSolid)); f1.add(boxes([[d0-0.7,d1+0.7,z+0.05,z+2.2,-1.3,-0.25],[d0-0.7,d1+0.7,z+2.2,z+3.2,-1.3,-0.65]],stepMat)); }
 
 // 2nd floor (back wall flush with the 1st-floor back wall: full rear shed dormer)
 const f2 = new THREE.Group(); local.add(f2); f2.position.y=9;
@@ -159,6 +174,9 @@ const roof = new THREE.Group(); local.add(roof);
   // the strip in front of the 2nd floor walls (v 21.2 to the eave) still needs the full-height infill under the lower slope
   const gFront=[[21.05,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[21.05,16.47]];
   roof.add(prism(gFront,-0.1,0.4,wallMat1)); roof.add(prism(gFront,37.64,38.14,wallMat1));
+  // and the strip behind them, under the back slope at the two end notches: it was open, so the bedrooms showed through from the yard
+  const gBack=[[0,8],[3.1,8],[3.1,16.4],[G.bB,G.bY-0.3],[0,yAt(0)-0.3]];
+  roof.add(prism(gBack,-0.1,0.4,wallMat1)); roof.add(prism(gBack,37.64,38.14,wallMat1));
   // gable-end windows sit on the 2nd floor walls; dormer pieces:
   const cheek=[[0,yAt(0)],[0,dormerY(0)],[G.rV,G.rY-0.1],[G.bB,G.bY]];
   roof.add(prism(cheek,G.DU0,G.DU0+0.4,wallMat2)); roof.add(prism(cheek,G.DU1-0.4,G.DU1,wallMat2));

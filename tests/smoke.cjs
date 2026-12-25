@@ -53,8 +53,11 @@ const S = [
   { n: 'rooms', vp: [1000, 640], h: '#explore', w: 3000,
     check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); if (!window.RPInterior) return 'no interior';
       if ([RP.f1, RP.f2].some(f => f.children.some(o => o.visible && o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map))) return 'floor plan drawing still showing';
-      const lab = () => document.getElementById('wk-bar').innerText; RP.walkEnter('kitchen'); await w(900); if (!/Kitchen/.test(lab())) return 'not in the kitchen: ' + lab();
-      RP.stairBtn(1); await w(900); if (!/2nd floor/.test(lab())) return 'did not go up: ' + lab(); RP.stairBtn(-1); await w(900); RP.stairBtn(-1); await w(900); if (!/Basement/.test(lab())) return 'did not go down: ' + lab();
+      const lab = () => document.getElementById('wk-bar').innerText;
+      // software rendering can take a second a frame here, so wait for the label rather than for a fixed time
+      const see = async re => { for (let i = 0; i < 60; i++) { if (re.test(lab())) return true; await w(250); } return false; };
+      RP.walkEnter('kitchen'); if (!await see(/Kitchen/)) return 'not in the kitchen: ' + lab();
+      RP.stairBtn(1); if (!await see(/2nd floor/)) return 'did not go up: ' + lab(); RP.stairBtn(-1); if (!await see(/1st floor/)) return 'did not come back down: ' + lab(); RP.stairBtn(-1); if (!await see(/Basement/)) return 'did not go down: ' + lab();
       RP.walkExit(true); return null; }) },
   { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
   { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },

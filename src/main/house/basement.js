@@ -2,9 +2,9 @@
 const base=new THREE.Group(); local.add(base); base.visible=false;
 const BF=-8, BC=-0.95;                                   // basement floor and underside of the 1st-floor framing
 const concMat=new THREE.MeshLambertMaterial({color:0xa9a59c,side:THREE.DoubleSide});
-const carpetMat=new THREE.MeshLambertMaterial({color:0x5d6372});
-const slabMatB=new THREE.MeshLambertMaterial({color:0x8f8b83});
-const finMat=new THREE.MeshLambertMaterial({color:0xe7e1e6});
+const carpetMat=new THREE.MeshLambertMaterial({color:0x4b4947});
+const slabMatB=new THREE.MeshLambertMaterial({color:0xa8a298});
+const finMat=new THREE.MeshLambertMaterial({color:0xe6e1df});
 const oakMat=new THREE.MeshLambertMaterial({color:0xb27a35});
 const whiteApp=new THREE.MeshLambertMaterial({color:0xf3f3ef});
 const blueMat=new THREE.MeshLambertMaterial({color:0x1f8fb4});
@@ -27,13 +27,11 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   base.add(box(14.85,16.6,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall west of the door (thermostat)
   base.add(box(19.4,20.35,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall east of the door, meets the stair
   base.add(box(16.6,19.4,DW,DW+0.35,BF+6.8,BC-0.6,finMat));    // over the door
-  base.add(box(16.6,19.4,DW+0.1,DW+0.25,BF,BF+6.7,new THREE.MeshLambertMaterial({color:0xdfe6e2,transparent:true,opacity:0.55})));   // bifold, half open
   base.add(box(23.4,23.75,DW,V-W,BF,BC-0.6,finMat));           // stair's east wall (handrail side); bare studs face the utility side
   // stair down from the kitchen hall, landing near the front wall
   const n=12, v0=12.3, run=0.85, rise=(0-BF)/n;
   for(let i=0;i<n;i++){ const y=0-(i+1)*rise; base.add(box(20.35,23.4,v0+i*run,v0+(i+1)*run,y-0.12,y+0.05,darkMat));
     if(y>BF+0.3&&v0+i*run>=DW+0.35) base.add(box(20.35,20.5,v0+i*run,v0+(i+1)*run,BF,Math.min(y-0.12,BC-0.6),finMat)); }   // sawtooth skirt on the family side
-  base.add(ribbon([[23.2,v0],[23.2,v0+n*run]],0.15,BF+3.2,0x6b4a2a,1));
   // lally columns on the centre beam: white in the family room, gray steel on the utility side
   const steelM=new THREE.MeshLambertMaterial({color:0x8d9399});
   [[9.6,DW+0.2,whiteApp],[20.9,11.8,steelM],[30.5,12.2,steelM]].forEach(([u,v,m])=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,BC-BF,12),m); c.position.set(u,(BF+BC)/2,v); base.add(c); });
@@ -54,7 +52,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   // mechanicals along the east wall, then the front-east corner
   const cyl=(u,v,r,h,m)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),m); c.position.set(u,BF+h/2,v); base.add(c); };
   cyl(35.9,9.6,1.0,4.6,whiteApp);                                                                   // water heater
-  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,blueMat));                                             // boiler
+  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,new THREE.MeshLambertMaterial({color:0x5d6c7a})));                                             // boiler
   base.add(ribbon([[35.5,12.7],[37.3,12.7]],0.5,BF+5.2,0x8a8f94,1));                                // flue to the chimney
   const grayM=new THREE.MeshLambertMaterial({color:0x7c8288});
   base.add(box(U-W-0.25,U-W,15.4,17.0,BF+3.3,BF+5.4,new THREE.MeshLambertMaterial({color:0xd9dbd6})));   // Generac transfer switch
@@ -78,7 +76,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
       base.add(box(u0+0.15,u1-0.15,3.5,3.55,BF+0.05,BF+0.3,new THREE.MeshLambertMaterial({color:0xd8d8d2}))); // kick plate
     });
     vc(17.0,0.6,0.2,BF+2.0,BF+2.3,chrome);                                                            // dryer vent collar
-    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x1a7c9c}))); // boiler jacket panel
+    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x4e5c69}))); // boiler jacket panel
     disc(34.08,BF+2.6,11.9,0.22,0.1,whiteApp,'u'); disc(34.02,BF+2.6,11.9,0.16,0.04,smoke,'u');        // pressure / temp gauge
     base.add(box(34.1,34.16,13.0,13.6,BF+1.4,BF+1.8,darkMat));                                       // burner sight panel
     vc(35.0,11.55,0.12,BF+3.4,BC-0.25,cu); vc(35.9,13.85,0.12,BF+3.4,BC-0.25,cu);                    // supply and return

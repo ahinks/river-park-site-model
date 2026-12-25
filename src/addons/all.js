@@ -18,6 +18,7 @@
 //@include night.js
 //@include finish.js
 //@include interior.js
+//@include basement-finish.js
 //@include yard-finish.js
 //@include xray.js
 //@include fade.js

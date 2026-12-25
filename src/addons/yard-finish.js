@@ -39,7 +39,7 @@ const spots=[[1.6,2.0],[4.4,1.6],[7.4,1.75],[10.4,1.6],[13.6,1.9],[24.4,1.9],[27
 const shrubMat=new THREE.MeshLambertMaterial({color:0x4c6a35,vertexColors:true}), shrubs=new THREE.InstancedMesh(shrubGeo(),shrubMat,spots.length);
 shrubs.castShadow=shrubs.receiveShadow=true; shrubs.raycast=()=>{}; shrubs.frustumCulled=false; site.add(shrubs);
 // a mulch bed under them, following the ground
-const bedMat=new THREE.MeshLambertMaterial({color:0x4a3a2c});
+const bedMat=new THREE.MeshLambertMaterial({color:0x6b3426});   // red brown bark mulch
 [[0.2,15.4],[22.4,37.9]].forEach(([u0,u1])=>{ const N=24, pos=[], idx=[]; for(let i=0;i<=N;i++){ const u=u0+(u1-u0)*i/N, w=2.9+0.35*Math.sin(u*1.3)+0.2*Math.sin(u*3.1); [24.3,24.3+w*Math.min(1,Math.min(i,N-i)*0.5+0.35)].forEach(v=>{ const p=L.localToWorld(new THREE.Vector3(u,0,v)); pos.push(p.x,RP.TH(p.x,p.z)+0.12,p.z); }); }
   for(let i=0;i<N;i++){ const a=i*2; idx.push(a,a+1,a+2,a+2,a+1,a+3); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const N3=g.attributes.normal; for(let i=0;i<N3.count;i++) if(N3.getY(i)<0) N3.setXYZ(i,-N3.getX(i),-N3.getY(i),-N3.getZ(i));
   const o=new THREE.Mesh(g,bedMat); bedMat.side=THREE.DoubleSide; o.receiveShadow=true; o.raycast=()=>{}; site.add(o); });
@@ -74,6 +74,8 @@ function lotTrees(){ if(!RP.iDec||!RP.TREES.length) return; bare.concat(crowns).
 RPX.onFrame(()=>{ if(RP.P2.ver!==ver&&RP.iDec){ ver=RP.P2.ver; place(); setTimeout(()=>{ lotTrees(); RP.requestRender(); },400); }
   const eras=RP.tNear&&RP.tNear.material.map!==RP.texNear, v=!RP.treeGrp.visible&&!eras, lf=v&&leafy(); bare.forEach(o=>{ o.visible=v; }); crowns.forEach(o=>{ o.visible=lf; });
   barkMat.color.set(0x81766a).multiplyScalar(1-0.6*NIGHT.value); });
+// ---------- 4. the pool cover: on from October to April, or whenever fall or winter is picked, off for summer ----------
+let cov=null; RPX.onFrame(()=>{ const r=document.querySelector('input[name="ds-season"]:checked'), s=r?r.value:'', m=new Date().getMonth(), on=s==='summer'?false:s==='fall'||s==='winter'?true:m>8||m<4; if(on===cov) return; cov=on; RP.poolCover.visible=on; window.__shadowDirty&&window.__shadowDirty(); RP.requestRender(); });
 window.__shadowDirty&&window.__shadowDirty(); RP.requestRender();
 });
 

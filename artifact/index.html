@@ -8,7 +8,7 @@
 (function(){ var h=location.hash, v=null; try{ v=localStorage.getItem('rp-engine'); }catch(e){}
   window.__NEXT=/^#next-engine/.test(h)||(!/^#current-engine/.test(h)&&v!=='classic');   // 12/9/26 new engine is the default
   window.RPRUN=function(){ if(window.__ran) return; window.__ran=true; document.querySelectorAll('script[type="text/rp-main"]').forEach(function(o){ var s=document.createElement('script'); s.text=o.textContent; o.after(s); }); };
-  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=0e6b3451e8'; document.head.appendChild(m); }
+  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=54e24e2328'; document.head.appendChild(m); }
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2065,7 +2065,8 @@ const trimMat  = new THREE.MeshLambertMaterial({color:0xfbfaf6});
 const glassMat = new THREE.MeshLambertMaterial({color:0x8fb8cf, transparent:true, opacity:0.45, depthWrite:false});
 const screenMat= new THREE.MeshLambertMaterial({color:0x2c3330, transparent:true, opacity:0.28, depthWrite:false, side:THREE.DoubleSide});
 const roofMat  = new THREE.MeshLambertMaterial({color:0x6b635b});
-const brickMat = new THREE.MeshLambertMaterial({color:0x8e4b3a});
+const brickMat = new THREE.MeshLambertMaterial({color:0xffffff})   /* colored brick by brick in addons/materials.js */;
+const brickOldMat=new THREE.MeshLambertMaterial({color:0x6b5a50}), crownMat=new THREE.MeshLambertMaterial({color:0x6f6b63}), stepMat=new THREE.MeshLambertMaterial({color:0x9a958a});
 const slabMat  = new THREE.MeshLambertMaterial({color:0xcfccc4});
 const shutterMat=new THREE.MeshLambertMaterial({color:0x6e2c36});
 const doorMat  = new THREE.MeshLambertMaterial({color:0x4a2128});
@@ -2124,6 +2125,10 @@ function box(u0,u1,v0,v1,y0,y1,mat){
   const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0));
   const m=new THREE.Mesh(g,mat); m.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2); m.castShadow=!mat.transparent; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth; return m;
 }
+// many small boxes [u0,u1,v0,v1,y0,y1] as one mesh: railings, trim, steps
+function boxes(list,mat){ const p=[], n=[]; list.forEach(([u0,u1,v0,v1,y0,y1])=>{ const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0)).toNonIndexed(), P=g.attributes.position, N=g.attributes.normal;
+    for(let i=0;i<P.count;i++){ p.push(P.getX(i)+(u0+u1)/2,P.getY(i)+(y0+y1)/2,P.getZ(i)+(v0+v1)/2); n.push(N.getX(i),N.getY(i),N.getZ(i)); } g.dispose(); });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; return m; }
 // profile in (v,y), extruded along u from u0 to u1
 function prism(pts,u0,u1,mat){
   const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));
@@ -2205,7 +2210,18 @@ f1.add(box(pu0,pu1,pv1-0.4,pv1,0,2.4,trimMat));
 // exterior chimney on the fireplace bump, north gable end
 const chim = new THREE.Group(); f1.add(chim);
 chim.add(box(38.05,40.6,10.0,14.7,0,8,brickMat));
-chim.add(box(38.05,40.1,10.6,14.1,8,24.2,brickMat));
+chim.add(box(38.04,39.96,9.56,15.06,7.97,8.1,roofMat));   // shingled cap on the fireplace bump, which was open at the top
+chim.add(box(38.05,40.1,10.6,14.1,8,22.9,brickMat));
+// from the inspection photo: two weathered courses stepping out at the top, then a cracked cement crown
+chim.add(box(37.95,40.2,10.5,14.2,22.9,23.35,brickOldMat)); chim.add(box(37.99,40.16,10.54,14.16,23.35,23.8,brickOldMat)); chim.add(box(38.05,40.1,10.6,14.1,23.8,24.15,crownMat));
+// front stoop (rough concrete) and the front door's casing, shutters and knob: street and inspection photos; stoop size by eye
+f1.add(boxes([[16.2,21.5,24.36,28.0,-1.3,-0.22],[16.7,21.0,28.0,29.0,-1.3,-0.65]],stepMat));
+f1.add(boxes([[16.95,17.4,24.3,24.5,-0.05,7.1],[20.3,20.75,24.3,24.5,-0.05,7.1],[16.95,20.75,24.3,24.5,6.8,7.15]],trimMat)); f1.add(boxes([[15.55,16.8,24.36,24.54,0,6.9],[20.9,22.15,24.36,24.54,0,6.9]],shutterMat));
+f1.add(boxes([17.75,18.95].flatMap(u=>[[0.5,2.4],[2.9,4.9],[5.3,6.1]].map(([a,b])=>[u,u+0.95,24.1,24.24,a,b])),doorMat));
+// porch, road side: the street photo shows siding at the far end and a white door with a barred lower half on two concrete steps
+{ const z=pv1, d0=-13.7, d1=-11.0; f1.add(box(pu0-0.02,d0-0.2,z-0.1,z+0.06,0,8,wallMat1));
+  f1.add(boxes([[d0-0.2,d0,z,z+0.12,0,7.0],[d1,d1+0.2,z,z+0.12,0,7.0],[d0-0.2,d1+0.2,z,z+0.12,6.8,7.1],[d0,d0+0.35,z-0.02,z+0.08,0.05,6.8],[d1-0.35,d1,z-0.02,z+0.08,0.05,6.8],[d0,d1,z-0.02,z+0.08,0.05,0.7],[d0,d1,z-0.02,z+0.08,3.0,3.35],[d0,d1,z-0.02,z+0.08,6.4,6.8],...[0.75,1.2,1.65].map(x=>[d0+x,d0+x+0.12,z-0.01,z+0.07,0.7,3.0]),[d0,d1,z-0.01,z+0.07,1.75,1.87]],trimMat));
+  f1.add(box(d0+0.3,d1-0.3,z+0.005,z+0.02,0.6,6.5,glassSolid)); f1.add(boxes([[d0-0.7,d1+0.7,z+0.05,z+2.2,-1.3,-0.25],[d0-0.7,d1+0.7,z+2.2,z+3.2,-1.3,-0.65]],stepMat)); }
 
 // 2nd floor (back wall flush with the 1st-floor back wall: full rear shed dormer)
 const f2 = new THREE.Group(); local.add(f2); f2.position.y=9;
@@ -2232,6 +2248,9 @@ const roof = new THREE.Group(); local.add(roof);
   // the strip in front of the 2nd floor walls (v 21.2 to the eave) still needs the full-height infill under the lower slope
   const gFront=[[21.05,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[21.05,16.47]];
   roof.add(prism(gFront,-0.1,0.4,wallMat1)); roof.add(prism(gFront,37.64,38.14,wallMat1));
+  // and the strip behind them, under the back slope at the two end notches: it was open, so the bedrooms showed through from the yard
+  const gBack=[[0,8],[3.1,8],[3.1,16.4],[G.bB,G.bY-0.3],[0,yAt(0)-0.3]];
+  roof.add(prism(gBack,-0.1,0.4,wallMat1)); roof.add(prism(gBack,37.64,38.14,wallMat1));
   // gable-end windows sit on the 2nd floor walls; dormer pieces:
   const cheek=[[0,yAt(0)],[0,dormerY(0)],[G.rV,G.rY-0.1],[G.bB,G.bY]];
   roof.add(prism(cheek,G.DU0,G.DU0+0.4,wallMat2)); roof.add(prism(cheek,G.DU1-0.4,G.DU1,wallMat2));
@@ -2279,10 +2298,13 @@ const PAINT_MATS={side:[sideMat,sideMatC],trim:[trimMat,M2.trim],shutter:[shutte
 const Z = DATA.zoning;
 const GY=-1; // ground level in the house frame (house sits on a 1 ft foundation)
 const yard = new THREE.Group(); local.add(yard);
-const poolWall=new THREE.MeshLambertMaterial({color:0xb9c2c4});
+const poolWall=new THREE.MeshLambertMaterial({color:0xe9ebe8});
 const poolWater=new THREE.MeshLambertMaterial({color:0x4aa3c8});
 const deckMat=new THREE.MeshLambertMaterial({color:0x8b8a86});
-const railMat=new THREE.MeshLambertMaterial({color:0x1f2321});
+// from the inspection photos: gray painted pool deck with a strip of newer bare boards, dark framing and rails, lattice skirt, green winter cover
+const poolDeckMat=new THREE.MeshLambertMaterial({color:0xaeaba8}), latticeMat=new THREE.MeshLambertMaterial({color:0x4b4038,side:THREE.DoubleSide}), shedMat=new THREE.MeshLambertMaterial({color:0xb39f84}), bareWood=new THREE.MeshLambertMaterial({color:0xa98350}), deckRail=new THREE.MeshLambertMaterial({color:0xc9c8c2});
+const poolCover=new THREE.Group();
+const railMat=new THREE.MeshLambertMaterial({color:0x2e2c2d});
 (function(){
   // Re-measured 10/19/26 on the MassGIS 2019, 2021, 2023 and 2025 flights (15 cm) plus 2011 and 2013: circle fit to the top ledge
   // gives a center within about 1 ft across years. Water about 26' across, ledge about 29', so the wall is taken as 27'.
@@ -2293,45 +2315,53 @@ const railMat=new THREE.MeshLambertMaterial({color:0x1f2321});
   const ledge=new THREE.Mesh(new THREE.RingGeometry(r-0.5,RL,64,1),new THREE.MeshLambertMaterial({color:0xd9dedf,side:THREE.DoubleSide}));
   ledge.rotation.x=-Math.PI/2; ledge.position.set(pc[0],GY+4,pc[1]); yard.add(ledge);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(RL,0.2,6,64),poolWall); rim.rotation.x=Math.PI/2; rim.position.set(pc[0],GY+3.9,pc[1]); yard.add(rim);
+  // winter cover: sags a little toward the middle, its edge hangs over the wall. Shown October to April unless a season is picked.
+  { const N=64, R=RL+0.12, pos=[], idx=[]; const rings=[[0,3.76],[0.35,3.8],[0.7,3.95],[0.88,4.12],[1,4.16],[1.014,3.8]]; rings.forEach(([k,y],i)=>{ for(let j=0;j<=N;j++){ const a=j/N*Math.PI*2, w=i<4?0.05*Math.sin(a*7+k*9)*k:0; pos.push(Math.cos(a)*R*k,GY+y+w-(i===5?0.3*Math.abs(Math.sin(a*9))+0.2:0),Math.sin(a)*R*k); } });
+    for(let i=0;i<rings.length-1;i++) for(let j=0;j<N;j++){ const a=i*(N+1)+j, b=a+N+1; idx.push(a,a+1,b,b,a+1,b+1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x1f8a62,side:THREE.DoubleSide})); m.position.set(pc[0],0,pc[1]); m.receiveShadow=true; poolCover.add(m); yard.add(poolCover); }
   // pool deck: about 19' wide on the house side, from 9.5' behind the house to the pool ledge; stairs off the south end
   (function(){
     const top=GY+3.85, R=RL+0.1, U0=40.5, U1=59.5, VE=-9.5, arcV=u=>pc[1]+Math.sqrt(R*R-(u-pc[0])**2);
     const pts=[[U0,VE],[U1,VE]];
     for(let i=0;i<=24;i++){ const u=U1-(U1-U0)*i/24; pts.push([u,arcV(u)]); }
-    const lattice=new THREE.MeshLambertMaterial({color:0x6d5a47,transparent:true,opacity:0.55});
-    yard.add(extrudePoly(pts,[],GY,top-0.35-GY,lattice,null));                   // lattice skirt
-    yard.add(extrudePoly(pts,[],top-0.35,0.35,deckMat,edgeMat));                  // deck boards
+    yard.add(extrudePoly(pts,[],GY,top-0.75-GY,latticeMat,null));                   // lattice skirt
+    yard.add(extrudePoly(pts,[],top-0.75,0.65,railMat,null)); yard.add(extrudePoly(pts,[],top-0.1,0.1,poolDeckMat,null));                  // deck boards
     const rh=3, rt=0.25, y1=top+rh, vN=arcV(U1), vS=arcV(U0), s0=-12.5, s1=-15.5;
     yard.add(box(U1-rt,U1,vN,VE,y1-0.25,y1,railMat));                             // north rail (dark in every flight)
     yard.add(box(U0,U1,VE-rt,VE,y1-0.25,y1,railMat));                             // house-side rail
     yard.add(box(U0,U0+rt,s0,VE,y1-0.25,y1,railMat)); yard.add(box(U0,U0+rt,vS,s1,y1-0.25,y1,railMat));   // south rail, opening for the stairs
-    [[U0+0.2,VE-0.25],[(U0+U1)/2,VE-0.25],[U1-0.25,VE-0.25],[U1-0.25,vN+0.3],[U0+0.2,vS+0.3],[U0+0.2,s0],[U0+0.2,s1]].forEach(([u,v])=>yard.add(box(u-0.2,u+0.2,v-0.2,v+0.2,GY,y1,railMat)));
+    [[U0+0.2,VE-0.25],[U1-0.25,VE-0.25],[U1-0.25,vN+0.3],[U0+0.2,vS+0.3],[U0+0.2,s0],[U0+0.2,s1]].forEach(([u,v])=>yard.add(box(u-0.2,u+0.2,v-0.2,v+0.2,GY,y1,railMat)));
+    // a second rail at knee height, balusters on the stair side and one bare new post in the middle of the house side
+    const bal=[]; for(let v=vS+0.5;v<s1;v+=0.42) bal.push([U0+0.05,U0+0.17,v,v+0.12,top,y1-0.25]); for(let v=s0+0.3;v<VE-0.3;v+=0.42) bal.push([U0+0.05,U0+0.17,v,v+0.12,top,y1-0.25]);
+    yard.add(boxes([[U1-rt,U1,vN,VE,top+1.2,top+1.45],[U0,U1,VE-rt,VE,top+1.2,top+1.45],...bal],railMat)); yard.add(box((U0+U1)/2-0.17,(U0+U1)/2+0.17,VE-0.02,VE+0.3,top-0.7,y1,bareWood));
     for(let s=0;s<6;s++){ const h=top-(s+1)*(top-GY)/6.5; yard.add(box(U0-(s+1)*0.95,U0-s*0.95,s1+0.1,s0-0.1,GY,h,deckMat)); }   // stairs down toward the south
   })();
   // back deck off the rear wall, wrapping behind the porch corner: about 13' x 12' from the 2019-2023 aerials and the 8/22/26 septic plan
   yard.add(box(-3,9.8,-12.2,-2.86,GY,GY+2.2,deckMat)); yard.add(box(0.2,9.8,-2.86,-0.1,GY,GY+2.2,deckMat));
-  yard.add(box(-3,9.8,-12.2,-11.9,GY+2.2,GY+5.2,railMat)); yard.add(box(9.5,9.8,-12.2,-0.1,GY+2.2,GY+5.2,railMat)); yard.add(box(-3,-2.7,-12.2,-2.86,GY+2.2,GY+5.2,railMat));
+  // its rail, seen through the kitchen window: light gray caps, square balusters, posts with caps
+  { const L=[], y=GY+2.2, rail=(ax,a,b,c)=>{ const q=(x0,x1,w,y0,y1)=>L.push(ax==='u'?[x0,x1,c-w,c+w,y0,y1]:[c-w,c+w,x0,x1,y0,y1]); q(a,b,0.23,y+2.85,y+3.0); q(a,b,0.08,y+2.6,y+2.85); q(a,b,0.08,y+0.25,y+0.45); const n=Math.round((b-a)/0.42); for(let i=1;i<n;i++){ const x=a+(b-a)*i/n; q(x-0.06,x+0.06,0.06,y+0.45,y+2.6); } const k=Math.max(1,Math.round((b-a)/6)); for(let i=0;i<=k;i++){ const x=Math.min(b-0.17,Math.max(a+0.17,a+(b-a)*i/k)); q(x-0.17,x+0.17,0.17,y,y+3.25); q(x-0.22,x+0.22,0.22,y+3.25,y+3.35); } };
+    rail('u',-3,9.8,-12.03); rail('v',-12.2,-0.1,9.63); rail('v',-12.2,-2.9,-2.83); yard.add(boxes(L,deckRail)); }
   // the one shed on the lot: 10' x 16', ridge east-west, at the back of the yard just past the new leach field.
   // Same spot as the 2011 MassGIS roof outline; still there in 2021, 2023 and 2025. No shed shows near the north line on any flight (2011-2025).
   function shed(u,v,w,d,col,roofCol,rot){ const g=new THREE.Group(); g.position.set(u,GY,v); g.rotation.y=rot||0; yard.add(g);
-    g.add(box(-d/2,d/2,-w/2,w/2,0,7,new THREE.MeshLambertMaterial({color:col})));
+    g.add(box(-d/2,d/2,-w/2,w/2,0,7,shedMat));
     const s=[[-w/2-0.4,7],[0,7+w/2*7/12],[w/2+0.4,7]]; const rm=new THREE.MeshLambertMaterial({color:roofCol});
     g.add(prism(s.concat(s.slice().reverse().map(p=>[p[0],p[1]-0.35])),-d/2-0.4,d/2+0.4,rm));
-    g.add(prism([[-w/2,7],[0,7+w/2*7/12-0.3],[w/2,7]],-d/2,-d/2+0.2,new THREE.MeshLambertMaterial({color:col})));
-    g.add(box(-d/2-0.05,-d/2+0.05,-1.6,1.6,0,6.3,trimMat));
-    // 12/11/26 detail: double doors with Z-braces, corner boards, skid band, side window, fascia (style is an estimate from the aerials)
+    g.add(prism([[-w/2,7],[0,7+w/2*7/12-0.3],[w/2,7]],-d/2,-d/2+0.2,shedMat));
+    // tan doors to match, white rake boards and a white gable vent (inspection photos, taken from the house)
+    g.add(box(-d/2-0.05,-d/2+0.05,-1.6,1.6,0,6.3,shedMat)); g.add(box(-d/2-0.12,-d/2,-0.55,0.55,8.55,8.95,trimMat));
+    [-1,1].forEach(sd=>{ const len=Math.hypot(w/2+0.4,(w/2)*7/12+0.2), r=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.34,len),trimMat); r.position.set(-d/2-0.42,7+w/4*7/12-0.12,sd*(w/4+0.2)); r.rotation.x=sd*Math.atan2(7,12); g.add(r); });
+    // 12/11/26 detail: double doors, corner boards, skid band, side window, fascia (style is an estimate from the aerials)
     const dk=new THREE.MeshLambertMaterial({color:0x3a2a20}), gl=new THREE.MeshLambertMaterial({color:0x3d5666}), X=-d/2-0.1;
     g.add(box(X-0.02,X+0.06,-0.04,0.04,0,6.3,dk));
-    [-1,1].forEach(sd=>{ [[0.3],[3.15],[6.0]].forEach(([y])=>g.add(box(X-0.04,X+0.02,sd>0?0.12:-1.5,sd>0?1.5:-0.12,y,y+0.28,trimMat)));
-      const br=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.24,Math.hypot(1.3,2.6)),trimMat); br.position.set(X-0.04,1.87,sd*0.81); br.rotation.x=sd*Math.atan2(2.57,1.38); g.add(br);
-      const br2=br.clone(); br2.position.y=4.72; g.add(br2);
+    [-1,1].forEach(sd=>{
       g.add(box(X-0.16,X-0.04,sd*0.22-0.05,sd*0.22+0.05,3.0,3.7,dk)); });
     [[-d/2,-w/2],[-d/2,w/2],[d/2,-w/2],[d/2,w/2]].forEach(([x,z])=>g.add(box(x-0.2,x+0.2,z-0.2,z+0.2,0,7.05,trimMat)));
     g.add(box(-d/2-0.04,d/2+0.04,-w/2-0.04,w/2+0.04,0,0.35,dk));
     g.add(box(1.0,3.6,w/2-0.02,w/2+0.06,3.6,5.6,gl)); g.add(box(0.85,3.75,w/2+0.04,w/2+0.12,3.45,3.6,trimMat)); g.add(box(0.85,3.75,w/2+0.04,w/2+0.12,5.6,5.75,trimMat));
     g.add(box(0.85,1.0,w/2+0.04,w/2+0.12,3.45,5.75,trimMat)); g.add(box(3.6,3.75,w/2+0.04,w/2+0.12,3.45,5.75,trimMat)); g.add(box(2.25,2.35,w/2+0.06,w/2+0.1,3.6,5.6,trimMat));
     [-1,1].forEach(sd=>g.add(box(-d/2-0.4,d/2+0.4,sd*(w/2+0.35)-0.1,sd*(w/2+0.35)+0.1,6.75,7.05,trimMat))); }
-  shed(38.8,-74.4,10,16,0x6b4a3a,0x5d5752,Math.PI/2);   // gable end with the door faces the house
+  shed(38.8,-74.4,10,16,null,0x8d857a,Math.PI/2);   // gable end with the door faces the house
 })();
 const yardLabels=new THREE.Group(); local.add(yardLabels);
 // ---------- SEPTIC: proposed system, plan by L. McCool dated Aug 22, 2026 (sheets 1-4) ----------
@@ -2637,9 +2667,9 @@ sizeTag("Driveway ≈19' wide · ≈90' to the road (≈1,700 sf)",-23.5,30,6,dr
 const base=new THREE.Group(); local.add(base); base.visible=false;
 const BF=-8, BC=-0.95;                                   // basement floor and underside of the 1st-floor framing
 const concMat=new THREE.MeshLambertMaterial({color:0xa9a59c,side:THREE.DoubleSide});
-const carpetMat=new THREE.MeshLambertMaterial({color:0x5d6372});
-const slabMatB=new THREE.MeshLambertMaterial({color:0x8f8b83});
-const finMat=new THREE.MeshLambertMaterial({color:0xe7e1e6});
+const carpetMat=new THREE.MeshLambertMaterial({color:0x4b4947});
+const slabMatB=new THREE.MeshLambertMaterial({color:0xa8a298});
+const finMat=new THREE.MeshLambertMaterial({color:0xe6e1df});
 const oakMat=new THREE.MeshLambertMaterial({color:0xb27a35});
 const whiteApp=new THREE.MeshLambertMaterial({color:0xf3f3ef});
 const blueMat=new THREE.MeshLambertMaterial({color:0x1f8fb4});
@@ -2662,13 +2692,11 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   base.add(box(14.85,16.6,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall west of the door (thermostat)
   base.add(box(19.4,20.35,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall east of the door, meets the stair
   base.add(box(16.6,19.4,DW,DW+0.35,BF+6.8,BC-0.6,finMat));    // over the door
-  base.add(box(16.6,19.4,DW+0.1,DW+0.25,BF,BF+6.7,new THREE.MeshLambertMaterial({color:0xdfe6e2,transparent:true,opacity:0.55})));   // bifold, half open
   base.add(box(23.4,23.75,DW,V-W,BF,BC-0.6,finMat));           // stair's east wall (handrail side); bare studs face the utility side
   // stair down from the kitchen hall, landing near the front wall
   const n=12, v0=12.3, run=0.85, rise=(0-BF)/n;
   for(let i=0;i<n;i++){ const y=0-(i+1)*rise; base.add(box(20.35,23.4,v0+i*run,v0+(i+1)*run,y-0.12,y+0.05,darkMat));
     if(y>BF+0.3&&v0+i*run>=DW+0.35) base.add(box(20.35,20.5,v0+i*run,v0+(i+1)*run,BF,Math.min(y-0.12,BC-0.6),finMat)); }   // sawtooth skirt on the family side
-  base.add(ribbon([[23.2,v0],[23.2,v0+n*run]],0.15,BF+3.2,0x6b4a2a,1));
   // lally columns on the centre beam: white in the family room, gray steel on the utility side
   const steelM=new THREE.MeshLambertMaterial({color:0x8d9399});
   [[9.6,DW+0.2,whiteApp],[20.9,11.8,steelM],[30.5,12.2,steelM]].forEach(([u,v,m])=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,BC-BF,12),m); c.position.set(u,(BF+BC)/2,v); base.add(c); });
@@ -2689,7 +2717,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   // mechanicals along the east wall, then the front-east corner
   const cyl=(u,v,r,h,m)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),m); c.position.set(u,BF+h/2,v); base.add(c); };
   cyl(35.9,9.6,1.0,4.6,whiteApp);                                                                   // water heater
-  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,blueMat));                                             // boiler
+  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,new THREE.MeshLambertMaterial({color:0x5d6c7a})));                                             // boiler
   base.add(ribbon([[35.5,12.7],[37.3,12.7]],0.5,BF+5.2,0x8a8f94,1));                                // flue to the chimney
   const grayM=new THREE.MeshLambertMaterial({color:0x7c8288});
   base.add(box(U-W-0.25,U-W,15.4,17.0,BF+3.3,BF+5.4,new THREE.MeshLambertMaterial({color:0xd9dbd6})));   // Generac transfer switch
@@ -2713,7 +2741,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
       base.add(box(u0+0.15,u1-0.15,3.5,3.55,BF+0.05,BF+0.3,new THREE.MeshLambertMaterial({color:0xd8d8d2}))); // kick plate
     });
     vc(17.0,0.6,0.2,BF+2.0,BF+2.3,chrome);                                                            // dryer vent collar
-    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x1a7c9c}))); // boiler jacket panel
+    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x4e5c69}))); // boiler jacket panel
     disc(34.08,BF+2.6,11.9,0.22,0.1,whiteApp,'u'); disc(34.02,BF+2.6,11.9,0.16,0.04,smoke,'u');        // pressure / temp gauge
     base.add(box(34.1,34.16,13.0,13.6,BF+1.4,BF+1.8,darkMat));                                       // burner sight panel
     vc(35.0,11.55,0.12,BF+3.4,BC-0.25,cu); vc(35.9,13.85,0.12,BF+3.4,BC-0.25,cu);                    // supply and return
@@ -6748,7 +6776,7 @@ window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.m
 
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
-  sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,poolDeckMat,poolWall,poolCover,latticeMat,brickMat,brickOldMat,crownMat,stepMat,shedMat,concMat,slabMatB,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
   glassMats:[glassSolid,M2.glassS],driveMat:drive.children[0].material,onSeam,go,interior:{wallMat1,wallMat2,wall2:M2.wall,edges:[edgeMat,M2.edge]},
   WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
@@ -6826,7 +6854,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css?b=d65c279064">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=41b9da2b8b"></script>
+<script src="x/all.js?b=97f412e51d"></script>
 </body></html>
 
 </body></html>

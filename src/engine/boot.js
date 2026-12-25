@@ -85,7 +85,12 @@ function enhance(THREE){
     ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:7,radiusExponent:1,rings:2,samples:lite?8:16});
     // labels, glass, overlays and cut-away walls must not cast AO
     if(typeof ao.overrideVisibility==='function'){ const ov=ao.overrideVisibility.bind(ao);
-      ao.overrideVisibility=function(){ ov(); S.traverse(o=>{ const m=o.material; if(!m||!o.visible) return; const mm=Array.isArray(m)?m[0]:m;
+      ao.overrideVisibility=function(){ ov();
+        // 12/25/26: this pass draws plain depth, so it can't see what the materials cut away. In the basement it saw the ground overhead and drew bands
+        // on the walls; from the yard it saw the rooms through the clipped upstairs walls and left smears on the siding.
+        const P0=C.position; if(RP.WALKING&&P0.y<0.5&&Math.hypot(P0.x,P0.z)<45) S.children.forEach(o=>{ if(o!==RP.house&&!o.isLight&&!o.isCamera) o.visible=false; });
+        if(!RP.WALKING&&RP.roof.visible) [RP.f1,RP.f2].forEach(f=>f.children.forEach(o=>{ if(o.userData.interior) o.visible=false; }));
+        S.traverse(o=>{ const m=o.material; if(!m||!o.visible) return; const mm=Array.isArray(m)?m[0]:m;
         if(o.isSprite||(mm.userData.clip&&!RP.WALKING)||o.userData.noAO||mm.isShadowMaterial){ o.visible=false; return; }
         // the AO pass needs normals; unlit ground meshes (photo terrain, town) were built without them
         const g=o.geometry, P=g&&g.attributes&&g.attributes.position; if(o.isMesh&&P&&(!g.attributes.normal||g.userData.nxPV!==P.version)){ g.computeVertexNormals(); g.userData.nxPV=P.version; } }); }; }
