@@ -64,10 +64,19 @@ const VIEWS={
   house:{pos:[70,48,78],tgt:[0,9,0]},
   street:{pos:[RX,5.5,26],tgt:[0,10,-4]},
   base:{pos:[38,46,58],tgt:[0,-6,0]},
+  split:{pos:[116,88,96],tgt:[0,16,4]},
+  xray:{pos:[128,104,92],tgt:[-4,0,10]},
+  porchlight:{pos:[92,17,58],tgt:[-2,8,6]},
+  hero:{pos:[104,27,90],tgt:[-2,8,6]},     // where the opening flight lands: the front and the porch, with the horizon behind
 };
+// The views above are framed for a wide window. On a narrow or short one, step back along the same line until the subject fits.
+function fitView(name){ const v=VIEWS[name], W=stage.clientWidth, H=stage.clientHeight; if(!W||!H||name[0]==='_') return v;
+  const phone=PHONE.matches, w=phone?W:document.body.classList.contains('pmin')?W:W-350; let k=Math.min(2.4,Math.max(1,1.06*H/Math.max(1,w)));
+  if(k<=1) return v; if(name==='street') k=Math.min(k,1.65);   // any further back is the neighbor's yard
+  const p=v.pos.map((c,i)=>v.tgt[i]+(c-v.tgt[i])*k); if(name==='street'||name==='hero') p[1]=v.pos[1]+(name==='hero'?10*(k-1):0); return {pos:p,tgt:v.tgt}; }
 let anim=null;
 function go(name,instant){
-  const v=VIEWS[name]; document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
+  const v=fitView(name); document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
   const p0=camera.position.clone(), t0=controls.target.clone(), p1=new THREE.Vector3(...v.pos), t1=new THREE.Vector3(...v.tgt);
   if(instant||reduce){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); requestRender(); return; }
   // 12/11/26 spring easing: critically damped curve, time scales with distance, a slight lift mid-flight

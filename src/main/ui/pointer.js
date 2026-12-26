@@ -1,5 +1,5 @@
 // ---------- POINTER: drag the garage, measure distances ----------
-const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); ray.layers.enableAll();
 function setNdc(e){ const r=renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); }
 function groundHit(e){ setNdc(e); const p=new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane,p)?p:null; }
 function garageHit(e){ if(!GAR||!garGrp.visible) return false; setNdc(e); const ms=garGrp.children.filter(c=>c.userData.garage); return ray.intersectObjects(ms,false).length>0; }
@@ -61,9 +61,14 @@ renderer.domElement.addEventListener('pointerup',e=>{
 
 // keep labels from piling up: draw the most important ones first, hide any that would overlap
 const _wp=new THREE.Vector3(), _sp=new THREE.Vector3();
+// a yard label on the far side of the house is hidden: does the line from the camera to it pass through the house?
+const _hb=new THREE.Box3(new THREE.Vector3(-14,0,0.5),new THREE.Vector3(37.5,17,23.8)), _hr=new THREE.Ray(), _hp=new THREE.Vector3();
+function behindHouse(p){ if(explode>0||!roof.visible) return false; local.worldToLocal(_hr.origin.copy(camera.position)); local.worldToLocal(_hp.copy(p)); if(_hb.containsPoint(_hp)) return false;
+  const L=_hp.distanceTo(_hr.origin); _hr.direction.copy(_hp).sub(_hr.origin).normalize(); const h=_hr.intersectBox(_hb,_hs); return !!h&&h.distanceTo(_hr.origin)<L; }
+const _hs=new THREE.Vector3();
 function shown(o){ for(let x=o.parent;x;x=x.parent){ if(!x.visible) return false; } return true; }
 function declutter(d){
-  if(WALKING){ labelSprites.forEach(s=>s.visible=false); return; }
+  if(WALKING||window.__noLabels){ labelSprites.forEach(s=>s.visible=false); return; }
   const W=renderer.domElement.clientWidth, H=renderer.domElement.clientHeight, tf=Math.tan(camera.fov*Math.PI/360);
   const cand=[];
   labelSprites.forEach(s=>{
@@ -72,6 +77,7 @@ function declutter(d){
     if(!want||!shown(s)){ s.visible=false; return; }
     s.getWorldPosition(_wp); _sp.copy(_wp).project(camera);
     if(_sp.z>1||_sp.x<-1.2||_sp.x>1.2||_sp.y<-1.2||_sp.y>1.2){ s.visible=false; return; }
+    if(s.userData.small&&d<650&&behindHouse(_wp)){ s.visible=false; return; }
     const dist=camera.position.distanceTo(_wp), hp=s.scale.y/(2*dist*tf)*H, wp=hp*s.userData.aspect;
     cand.push({s,dist,x:(_sp.x+1)/2*W,y:(1-_sp.y)/2*H,hw:wp*0.42,hh:hp*0.4});
   });
@@ -96,7 +102,7 @@ function frame(t){
   if(stepViewOffset()) need=true;
   if(!need) return; need=false;
   const d=WALKING?60:camera.position.distanceTo(controls.target);
-  const w=lineW(); if(Math.abs(w-lastW)/w>0.15){ lastW=w; buildLines(); if(measures.length) drawMeasures(); }
+  const w=lineW(); LINEW.value=w; if(Math.abs(w-lastW)/w>0.15){ lastW=w; if(measures.length) drawMeasures(); }
   const ls=Math.max(0.3, d/320);
   labelSprites.forEach(s=>{ s.scale.set(s.userData.h*s.userData.aspect*ls, s.userData.h*ls, 1); });
   if(typeof P2==='object'&&P2.ready) p2Drape();

@@ -1,0 +1,26 @@
+/* 12/26/26 Fingers, not a mouse: every control in the panel is at least 44 px tall, text boxes are 16 px so phones don't
+   zoom the page when one is tapped, and scrolling stays inside the panel. */
+@media (pointer:coarse){
+  #panel button,#panel select,#panel summary,#panel .areabtn,#panel a.dir,#panel a.rs-a,#panel label.opt,#panel label.layer,#panel input[type=number],#panel input[type=text],#panel input[type=search],#panel input[type=date]{min-height:44px}
+  #panel a.dir,#panel a.rs-a{display:inline-flex;align-items:center}
+  #panel summary{display:flex;align-items:center}
+  #panel input[type=range]{height:44px}
+  #panel input:not([type=range]):not([type=checkbox]):not([type=radio]),#panel select,#panel textarea,.insp input,.insp select,.insp textarea{font-size:16px}
+  #pbody,.insp,.area{overscroll-behavior:contain}
+  .stage,.mapctl,.tabbar,.compass,.wk-bar,.wk-joy{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .mapctl,.tabbar,.compass,.wk-bar{touch-action:manipulation}
+}
+@media (max-width:700px){ #wk-sub{display:none} }
+/* a phone that is struggling (addons/perf.js) stops blurring the live view behind the panels */
+:root.slow :is(.panel,.insp,.area,.popen,.mapctl,.compass,.hint,.wk-bar,.placebar,.tour){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root.slow{--glass:rgb(240 244 242 / .95)!important}
+:root.slow[data-theme="dark"]{--glass:rgb(14 20 18 / .95)!important}
+@media (prefers-color-scheme:dark){:root.slow:not([data-theme="light"]){--glass:rgb(14 20 18 / .95)!important}}
+@media (pointer:coarse){ #panel .search svg{top:50%;transform:translateY(-50%);margin-top:0} }
+/* a phone held sideways: a slimmer panel, and the map buttons keep to the space beside it */
+@media (pointer:coarse) and (max-height:500px) and (min-width:641px){
+  #tech-hud{display:none}
+  .panel{width:300px!important} .panel .head .tag,.panel .head .sub{display:none} .panel .head h1{font-size:18px!important} .panel .head{padding-top:8px!important;padding-bottom:4px!important}
+  .panel .search{padding-top:4px!important}
+  body:not(.pmin) .mapctl{max-width:calc(100vw - 420px);overflow-x:auto;scrollbar-width:none} .mapctl>*{flex-shrink:0}
+}

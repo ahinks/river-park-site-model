@@ -98,7 +98,6 @@ $('g-best').addEventListener('click',()=>{ const b=$('g-best'); b.disabled=true;
 $('g-heat').addEventListener('change',e=>{ GARD.heat=e.target.checked; saveGard(); $('g-legend').hidden=!GARD.heat;
   if(GARD.heat){ $('g-legend').querySelector('.gl-note').textContent='Working out the sun map…'; setTimeout(()=>whenEnv(()=>{ buildHeat(); $('g-legend').querySelector('.gl-note').textContent='Hours of direct sun a day, May to September, with leaves on.'; }),30); }
   else if(heatMesh){ heatMesh.visible=false; requestRender(); } });
-$('l-ftrees')&&$('l-ftrees').addEventListener('change',()=>{ HEAT=null; gardenDirty(); });
 // drag the beds in the view
 let gdrag=null;
 stage.addEventListener('pointerdown',e=>{ if(e.button!==0||measuring||pinMode||drag||sdrag||!window.__gardenHit(e)) return; const p=groundHit(e); if(!p) return; const lp=local.worldToLocal(p.clone());

@@ -3,7 +3,7 @@
    This keeps them in the page's database too (doc prefs/design), so they survive a cleared browser
    or a new phone and match on every signed-in device. View toggles (tabs, layers) stay per device. */
 (function(){
-  var KEYS=['rp-paint','rp-garden','rp-solar','rp-garage','rp-ftrees','rp-trgrow'];
+  var KEYS=['rp-paint','rp-garden','rp-solar','rp-garage','rp-trgrow'];
   var PATH='prefs/design', STAMP='rp-sync-at', DEV='rp-dev', PREV='rp-sync-prev', RL='rp-sync-rl';
   var ls=null; try{ ls=window.localStorage; ls.getItem(STAMP); }catch(e){ ls=null; }
   var P=window.Storage&&Storage.prototype, oSet=P&&P.setItem, oRem=P&&P.removeItem;

@@ -4,7 +4,7 @@
    - Trees button in the map controls (same switch as Layers > Trees).
    - The LiDAR trees only cover the neighborhood, so they fade out as you zoom past it (2,200 to 3,400 ft away) and come back as you zoom in.
    - Wind: crowns sway a little when you are close. Desktop only, off for reduced motion and Battery mode, and it rests after 45 s without input.
-   - A short fly-in on the first load of a visit, and panels ease in. Reduced motion turns all of this off. */
+   - Panels ease in. Reduced motion turns all of this off. (The opening flight is in main/sky/arrival.js.) */
 RPX.ready(RP=>{
 const THREE=RP.THREE, C=RP.camera, ctl=RP.controls, cb=document.getElementById('l-trees');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,19 +54,6 @@ if(WIND){ let on=false, tick=0;
     on=want||uA.value>0; if(!on) return;
     uW.value=t/1000; if((++tick)%2===0) RP.requestRender(); };
   requestAnimationFrame(loop); }
-
-// ---- first-visit fly-in
-if(!reduce&&!sessionStorage.getItem('rp-intro')){ try{ sessionStorage.setItem('rp-intro','1'); }catch(e){}
-  const t0=ctl.target.clone(), p1=C.position.clone(), off=p1.clone().sub(t0), a=0.45;
-  const p0=t0.clone().add(off.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-a).multiplyScalar(2.1)).add(new THREE.Vector3(0,off.length()*0.35,0));
-  const dur=coarse?1300:1900, s0=performance.now(); let stop=false; const halt=()=>{ stop=true; };
-  ['pointerdown','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,halt,{once:true,passive:true,capture:true}));
-  C.position.copy(p0); ctl.update(); RP.requestRender();
-  const step=t=>{ if(stop) return; let k=Math.min(1,(t-s0)/dur); k=1-Math.pow(1-k,3);
-    // swing along an arc around the target, not a straight line
-    const v=off.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-a*(1-k)).multiplyScalar(1+1.1*(1-k)); v.y+=off.length()*0.35*(1-k);
-    C.position.copy(t0).add(v); ctl.update(); RP.requestRender(); if(k<1) requestAnimationFrame(step); };
-  requestAnimationFrame(step); }
 });
 
 })();

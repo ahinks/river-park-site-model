@@ -1,7 +1,7 @@
 /* ===== x/night.js ===== */
 ;(function(){
 /* 12/10/26 Night mode. The sky, stars and darkening already follow the Sun & shade time; this adds what a house does at night.
-   - Night button (moon, in the map controls): jumps the time to 9 PM, the slider's latest; press again to go back.
+   - Night button (moon, in the map controls): jumps the time to 11 PM, the slider's latest; press again to go back.
    - Windows glow warm as it gets dark (the window glass picks up an emissive tint that follows the page's own night level).
    - Lights by the front door, the back door to the deck and in the screened porch, each with a soft pool on the ground.
      Fixture spots are assumed (by the doors), not taken from photos.
@@ -24,11 +24,11 @@ const glassMats=new Set(); RP.house.traverse(o=>{ if(o.isMesh&&o.material&&!Arra
 const base=new Map(); glassMats.forEach(m=>base.set(m,m.opacity));
 const warm=new THREE.Color(1.0,0.74,0.42); let lastK=-1;
 RPX.onFrame(()=>{ const k=Math.min(1,NIGHT.value/0.6); if(Math.abs(k-lastK)<0.01) return; lastK=k;
-  glassMats.forEach(m=>{ m.emissive.copy(warm).multiplyScalar(0.95*k); m.opacity=base.get(m)+(0.9-base.get(m))*k; });
+  glassMats.forEach(m=>{ m.emissive.copy(warm).multiplyScalar(0.95*k); m.opacity=base.get(m)+((m.side===THREE.DoubleSide?0.5:0.9)-base.get(m))*k; });
   grp.visible=k>0.25; halo.opacity=pool.opacity=Math.min(1,(k-0.25)/0.5); });
 // the Night button
 const bar=$('mapctl'), st=$('stime'), sun=$('l-sun');
-if(bar&&st&&sun&&!$('mc-night')){ const b=document.createElement('button'); b.id='mc-night'; b.title='Night: jump to 9 PM (press again to go back)'; b.setAttribute('aria-label','Night view'); b.setAttribute('aria-pressed','false');
+if(bar&&st&&sun&&!$('mc-night')){ const b=document.createElement('button'); b.id='mc-night'; b.title='Night: jump to 11 PM (press again to go back)'; b.setAttribute('aria-label','Night view'); b.setAttribute('aria-pressed','false');
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></svg>';
   let prev=null; const set=v=>{ st.value=v; st.dispatchEvent(new Event('input',{bubbles:true})); };
   b.addEventListener('click',()=>{ if(prev==null){ prev={v:st.value,sun:sun.checked}; if(!sun.checked){ sun.checked=true; sun.dispatchEvent(new Event('change',{bubbles:true})); } set(st.max); b.setAttribute('aria-pressed','true'); }

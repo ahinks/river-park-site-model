@@ -1,6 +1,6 @@
 // ======================= 12/15/26 Today card and deep links =======================
 // Today: once per browser session, a small card over the map with the weather, the most urgent watch item and what's due, plus one tap to the Home tab or the emergency card.
-function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return;
+function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return; if(window.RPVisitor&&window.RPVisitor()){ window.RPWelcome(); return; }
   const d=fresh(), ev=watchEvents()||[], dl=(typeof dueList==='function'?dueList():[]), over=dl.filter(x=>x.days<0), soon=dl.filter(x=>x.days>=0&&x.days<=30);
   const wx=d?`${d.temp_f!=null?Math.round(d.temp_f)+'°, ':''}${String(d.weather||'').toLowerCase()||'no conditions reported'}`:'';
   const items=[]; ev.slice(0,2).forEach(e=>items.push([e.lvl==='bad'?'bad':'warn',e.t]));
@@ -29,5 +29,5 @@ function deepLink(n){ n=n||0; const h=decodeURIComponent((location.hash||'').sli
   if(F[h]){ let ok=0; try{ ok=F[h](); }catch(e){ console.warn('deep link',h,e); } if(!ok) later(); return; }
   qIn.value=h.replace(/[-_+]/g,' '); runSearch(); if(hits.length) choose(0); else clearSearch(); }
 addEventListener('hashchange',()=>deepLink(0));
-setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(todayCard,4600); },2600);
+setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(()=>window.__landed(()=>setTimeout(todayCard,700)),4600); },2600);
 window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.material.map.image.src; }catch(e){ return null; } },watchRender,energyRender,bhCheck,bhPaint,bhVerdict,BH,bills,gasModel,READY,book:BK,tab:(t,p)=>{ if(typeof setTab==='function') setTab(t,p); }};

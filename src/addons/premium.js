@@ -2,8 +2,11 @@
    depth-of-field toggle, loading screen hand-off. Icons and sound live in their own IIFEs. */
 RPX.ready(RP=>{
 const $=id=>document.getElementById(id), T=RP.THREE;
-// ---------- loading screen hand-off: two frames after the scene is up ----------
-requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__rpLoad&&window.__rpLoad.done(); }));
+// ---------- loading screen hand-off ----------
+// The heavy setup (terrain, trees, joining the house) happens behind it, so the opening flight has the phone to itself. At most 12 s.
+{ const t0=performance.now(); let up=0; const w=setInterval(()=>{ const now=performance.now(), late=now-t0>12000; if(!up&&(RP.P2.ready||RP.P2.err)) up=now;
+  if(!late&&!(window.__warm&&up&&now-up>900&&now-t0>1900)) return; clearInterval(w); try{ window.__batch&&window.__batch.joinAll(); }catch(e){ console.warn('batch',e); }
+  RP.requestRender(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__rpLoad&&window.__rpLoad.done(); })); },100); }
 
 // ---------- haptics (phones only; Android vibrates, iPhone Safari ignores it) ----------
 const coarse=matchMedia('(pointer: coarse)').matches;

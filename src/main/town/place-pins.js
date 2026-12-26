@@ -19,7 +19,7 @@ function focus(i){ const p=NBR.pois[i], P=pins[i]; if(!p) return; sel=i; pins.fo
   flyTo(P.x,P.z,clamp(d,2200,6000),Math.min(polar(),1.0));
   if(PHONE.matches) setSheet('peek'); requestRender(); }
 window.__t3focus=focus;
-window.__t3places=()=>{ if(!$('t3-pins').checked) $('t3-pins').checked=true; if(camera.position.distanceTo(controls.target)<5000) townView(); requestRender(); };
+window.__t3places=()=>{ if(!$('t3-pins').checked) $('t3-pins').checked=true; if(camera.position.distanceTo(controls.target)<5000){ townView(); townTrip=true; } requestRender(); };
 $('t3-pins').addEventListener('change',()=>{ if(!$('t3-pins').checked) closeCard(); requestRender(); });
 let rrLine=null;
 const RRP=[]; if(T3D.rr&&T3D.rr.length>1){ for(let i=0;i<T3D.rr.length-1;i++){ const a=T3D.rr[i], b=T3D.rr[i+1], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/120)); for(let k=0;k<n;k++) RRP.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]); } RRP.push(T3D.rr[T3D.rr.length-1]); }

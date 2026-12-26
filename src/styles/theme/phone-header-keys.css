@@ -20,3 +20,54 @@
   .search>svg{top:16px}
   .keys{display:none!important}
 }
+
+/* 12/22/26 opening flight: only the land and the title until it lands, then the controls ease in */
+.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d{transition:opacity .7s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+body.arriving :is(.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d){opacity:0!important;pointer-events:none!important}
+body.arriving .panel{transform:translateX(-24px)}
+.arrive::before{content:"";position:absolute;z-index:-1;inset:-90px -22vw;background:radial-gradient(closest-side,rgb(6 14 18 / .5),transparent);pointer-events:none}
+.hint{left:auto;max-width:calc(100vw - 392px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.pmin .hint{max-width:calc(100vw - 210px)}
+
+/* Start here */
+.start{border-top:0!important;padding-top:0!important}
+.start>summary{padding-top:0}
+.st-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:4px}
+.st-t{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}
+.st-t i{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-md);background:var(--chip) url(d/start.webp?b=2) calc((var(--i) - 1) * 20%) 100% / 600% auto no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);transition:filter .2s}
+.st-then i{position:relative;overflow:hidden}
+.st-then i::before{content:"";position:absolute;inset:0;background:url(p3/near_1952.jpg) 50% 50% / 277% auto no-repeat;clip-path:inset(0 50% 0 0)}
+.st-then i::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:#fff}
+.st-t b{font:600 12.5px/1.2 var(--f-ui)}
+.st-t:hover i{filter:brightness(1.1)}
+.st-t:active i{filter:brightness(.92)}
+.st-t[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--accent)}
+.st-t[aria-pressed="true"] b{color:var(--accent)}
+.st-film{grid-column:1/-1;position:relative;border-radius:var(--r-lg);overflow:hidden;color:#fff}
+.st-film i{aspect-ratio:12/5;border-radius:0;background-position:0 0;background-size:100% auto}
+.st-film span{position:absolute;inset:auto 0 0 0;display:grid;gap:2px;padding:26px 14px 12px 54px;background:linear-gradient(to top,rgb(5 10 14 / .84),rgb(5 10 14 / .5) 55%,transparent)}
+.st-film span::before{content:"";position:absolute;left:14px;bottom:14px;width:28px;height:28px;border-radius:50%;background:#fff}
+.st-film span::after{content:"";position:absolute;left:25px;bottom:22px;border:6px solid transparent;border-left:10px solid #14211d;border-right:0}
+.st-film b{font:700 16px/1.15 var(--f-ui)}
+.st-film small{font:500 12.5px/1.3 var(--f-ui);color:rgb(255 255 255 / .86)}
+.walkbtn#v-walk{display:none}
+.hello p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+
+@media (max-width:640px){.hello{padding:10px 8px 11px 14px!important}.hello nav,.hello .more{display:none}.hello p{margin-top:0;font-size:13.5px}.hello .tx{width:28px;height:28px}.hello header b{font-size:15px}}
+
+/* what only the household can fill in stays out of a visitor's way */
+body.visitor [data-own],body.visitor #hos-wx:not(:has(.wx-now)),body.visitor #hos-watch:has(.wt-list),body:not(.visitor) .not-own{display:none!important}
+
+/* Home tab actions: the films moved to Start here, the rest wrap instead of squeezing into one row */
+.hos-acts{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+#ls-open2,#sr-open2,#tn-open2{display:none}
+
+/* phone map buttons */
+#mc-more{display:none}
+@media (max-width:640px){
+  #mc-more{display:grid;order:9}
+  .mapctl:not(.all) :is(#mc-in,#mc-out,#mc-town,#mc-fly,#mc-home){display:none}
+  .mapctl.all{display:grid;grid-template-columns:1fr 1fr}
+  .mapctl.all button{border-top:1px solid var(--line)}
+}
+@media (max-width:640px) and (max-height:740px){ .mapctl:not(.all) :is(#mc-trees,#mc-photo){display:none} }

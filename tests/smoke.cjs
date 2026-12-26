@@ -26,7 +26,52 @@ const SHARED = { kind: 'rp-weather', v: 2, src: 'AccuWeather (shared live readin
 // Scenarios: name, viewport, hash, wait ms, stub options, check(page) returning an error string or null.
 const S = [
   { n: 'desktop-home', vp: [1280, 800], h: '', w: 9000 },
+  // The opening flight must land at the house on both sizes, and a signed-out visitor gets the welcome card and no household cards.
+  ...[['desktop', [1280, 800]], ['phone', [390, 844]]].map(([k, vp]) => ({ n: 'arrival-' + k, vp, h: '', w: 0, mobile: k === 'phone',
+    check: async p => { await p.waitForFunction(() => window.RP && !document.body.classList.contains('arriving') && document.getElementById('hello'), null, { timeout: 90000 }).catch(() => {});
+      return p.evaluate(() => { const d = RP.camera.position.distanceTo(RP.controls.target), b = document.body.classList;
+        if (b.contains('arriving') || d > 330) return 'flight did not land: ' + Math.round(d) + ' ft away';
+        if (!document.getElementById('hello')) return 'no welcome card';
+        if (getComputedStyle(document.getElementById('hos-due').parentElement).display !== 'none') return 'empty household card shown to a visitor';
+        const m = document.getElementById('mapctl').getBoundingClientRect(), s = document.getElementById('grab').getBoundingClientRect();
+        return s.height && m.bottom > s.top ? 'map buttons run under the panel' : null; }); } })),
+  // Start here: the toggles really toggle, and closing the film puts the light and the lot lines back.
+  { n: 'start-here', vp: [1280, 800], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = k => document.querySelector(`.st-t[data-k="${k}"]`), $ = i => document.getElementById(i);
+      for (const k of ['xray', 'night', 'split']) { q(k).click(); await w(400); if (q(k).getAttribute('aria-pressed') !== 'true') return k + ' did not turn on'; q(k).click(); await w(400); if (q(k).getAttribute('aria-pressed') !== 'false') return k + ' did not turn off'; }
+      const st = () => JSON.stringify([$('stime').value, $('stime').step, $('l-sun').checked, $('l-lines').checked, window.__gridU.uGrid.value]), a = st();
+      q('film').click(); await w(600); RPShowcase.seek(41000); await w(4000); if (st() === a) return 'film did not move the clock'; RPShowcase.stop(); await w(300);
+      return st() === a ? null : 'film left settings changed: ' + a + ' to ' + st(); }) },
+  // The Plan tab puts the map back when you leave, and the drawers hold the expert tools.
+  { n: 'plan-restore', vp: [1280, 800], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), tab = t => document.querySelector(`#tabbar [data-tab="${t}"]`).click(), $ = i => document.getElementById(i);
+      const st = () => ['l-env', 'l-wet', 'l-septic', 'l-well', 'l-labels', 'l-lines', 'l-roof'].map(i => +$(i).checked).join(''), a = st();
+      tab('plan'); await w(300); if (st() === a) return 'Plan did not bring its layers'; tab('explore'); await w(300);
+      if (st() !== a) return 'Plan left layers on: ' + a + ' to ' + st();
+      return $('more-tools') && $('more-tools').querySelector('#presets') && $('more-layers') ? null : 'More drawers are missing'; }) },
+  // Rooms: finished floors in place of the plan drawing, and the stairs and doorways still carry you.
+  { n: 'rooms', vp: [1000, 640], h: '#explore', w: 3000,
+    check: async p => p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); if (!window.RPInterior) return 'no interior';
+      if ([RP.f1, RP.f2].some(f => f.children.some(o => o.visible && o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.map))) return 'floor plan drawing still showing';
+      const lab = () => document.getElementById('wk-bar').innerText;
+      // software rendering can take a second a frame here, so wait for the label rather than for a fixed time
+      const see = async re => { for (let i = 0; i < 60; i++) { if (re.test(lab())) return true; await w(250); } return false; };
+      RP.walkEnter('kitchen'); if (!await see(/Kitchen/)) return 'not in the kitchen: ' + lab();
+      RP.stairBtn(1); if (!await see(/2nd floor/)) return 'did not go up: ' + lab(); RP.stairBtn(-1); if (!await see(/1st floor/)) return 'did not come back down: ' + lab(); RP.stairBtn(-1); if (!await see(/Basement/)) return 'did not go down: ' + lab();
+      RP.walkExit(true); return null; }) },
   { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
+  // the house is drawn as a few joined meshes; hiding, walking and tapping still see every piece
+  { n: 'smooth-phone', vp: [390, 844], h: '#explore', w: 12000, mobile: true, init: () => { try { localStorage.setItem('rp-ftrees', 'show'); } catch (e) {} }, check: p => p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), poll = async f => { for (let i = 0; i < 60; i++) { if (f()) return true; RP.requestRender(); await wait(250); } return false; };
+    const B = window.__batch; if (!B) return 'no __batch'; if (!await poll(() => B.live.size > 20)) return 'only ' + B.live.size + ' joined groups';
+    const b = [...B.live.values()].find(x => x.g === RP.f1 && x.list.length > 5 && !x.list[0].isLine), o = b.list[0], n = b.list.length;
+    o.visible = false; if (!await poll(() => !B.live.has(b.k) || B.live.get(b.k) !== b)) return 'hiding a piece did not split its group';
+    o.visible = true; if (!await poll(() => B.live.has(b.k) && B.live.get(b.k).list.length === n)) return 'the group was not joined again';
+    __tier.use(4); if (!document.documentElement.classList.contains('slow')) return 'slow phone look not on'; __tier.use(0);
+    const front = RP.TREES.filter(t => { const q = RP.local.worldToLocal(new RP.THREE.Vector3(t.x, 0, t.z)); return !t.cut && q.z > RP.HOUSE_R[3] && RP.inPoly(q.x, q.z, RP.Z.lot); }).length; if (front) return front + ' trees in the front yard';
+    RP.walkEnter('kitchen'); await wait(1500); const W = __walk.WK, z0 = W.pos.z, x0 = W.pos.x; for (let i = 0; i < 80; i++) __walk.tryMove(0, -0.5); const d = Math.hypot(W.pos.x - x0, W.pos.z - z0);
+    return d > 20 ? 'walked ' + d.toFixed(0) + ' ft through the kitchen wall' : ''; }) },
+  { n: 'fallback-engine', vp: [1280, 800], h: '#explore', w: 3000, block: /three@0\.170\.0/, check: p => p.evaluate(() => RP.NEXT ? 'still the new engine' : window.THREE && THREE.REVISION === '128' ? '' : 'r128 not loaded') },
   { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },
   { n: 'porch', vp: [1280, 800], h: '#porch', w: 9000 },
   { n: 'story', vp: [1280, 800], h: '#story', w: 14000 },
@@ -113,8 +158,10 @@ function stubRuntime(o) {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(.*)$/, (r, q) => r.fulfill({ path: path.join(NM, 'three128', q.url().match(/three@0\.128\.0\/(.*)$/)[1].split('?')[0]), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/jspdf\/2\.5\.1\/jspdf\.umd\.min\.js/, r => r.fulfill({ path: path.join(NM, 'jspdf/dist/jspdf.umd.min.js'), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r => r.fulfill({ path: path.join(NM, 'three128/build/three.min.js'), contentType: 'text/javascript' }));
+    if (s.block) await ctx.route(s.block, r => r.abort());
     const st = Object.assign({ accu: { cur: ACCU_CUR, day: ACCU_DAY } }, s.stub || {});
     await ctx.addInitScript(stubRuntime, st);
+    if (s.init) await ctx.addInitScript(s.init);
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', e => errs.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_|fonts\.g/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });

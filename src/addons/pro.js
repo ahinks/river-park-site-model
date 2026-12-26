@@ -239,7 +239,7 @@ if(t3&&!$('pro-timebtn')){ const b=document.createElement('button'); b.className
 
 // ---------- AR model for phones ----------
 const mkWrap=()=>{ const root=new THREE.Group(); root.scale.setScalar(0.3048);   // feet to metres, true scale
-  const keep=o=>{ const c=o.clone(true); const dead=[]; c.traverse(x=>{ if(x.isLine||x.isPoints||x.isSprite) dead.push(x);
+  const keep=o=>{ const c=o.clone(true); const dead=[]; c.traverse(x=>{ if(x.userData.rpBatch||x.isLine||x.isPoints||x.isSprite) dead.push(x);
       else if(x.isMesh&&x.material&&!(x.material.isMeshStandardMaterial||x.material.isMeshBasicMaterial||x.material.isMeshLambertMaterial||x.material.isMeshPhongMaterial)){
         const u=x.material.uniforms||{}, col=(u.uColor||u.color||{}).value; x.material=new THREE.MeshBasicMaterial({color:col&&col.isColor?col:new THREE.Color(0x33aaff)}); } });
     dead.forEach(x=>x.parent&&x.parent.remove(x)); c.visible=true; return c; };

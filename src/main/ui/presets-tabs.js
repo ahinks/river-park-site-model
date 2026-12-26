@@ -11,8 +11,7 @@ function setPresetView(p){ const P=PRESETS[p]; if(!P) return; preset=p; const wa
   Object.entries(want).forEach(([id,v])=>{ const el=$(id); if(el&&el.checked!==!!v){ el.checked=!!v; el.dispatchEvent(new Event('change')); } });
   if(explode){ const x=$('explode'); x.value=0; x.dispatchEvent(new Event('input')); }
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
-  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate();
-  try{ localStorage.setItem('rp-preset',p); }catch(e){} requestRender(); }
+  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate(); requestRender(); }
 $('presets').addEventListener('click',e=>{ const b=e.target.closest('button[data-p]'); if(b) setPresetView(b.dataset.p); });
 panel.addEventListener('change',e=>{ const t=e.target; if(e.isTrusted&&t.type==='checkbox'&&/^l-/.test(t.id)&&t.id!=='l-sun'&&t.id!=='l-pins'){ preset='custom';
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')); $('preset-note').textContent='Custom mix. Tap a preset to reset.'; INSPECT.revalidate(); } });
@@ -44,20 +43,26 @@ document.querySelectorAll('input[name="sday"]').forEach(r=>r.addEventListener('c
 new MutationObserver(accStatus).observe($('mlist'),{childList:true});
 
 // ---- tabs ----
-let curTab='explore';
+let curTab='explore', townTrip=false;   // townTrip: the Places tab zoomed out to the town, so leaving it comes home
+// The Plan tab brings its own map layers. Remember what was on, and put it back when you leave, unless you picked a different map meanwhile.
+let planBack=null;
+const layState=()=>Object.keys(BASE).filter(id=>$(id)).map(id=>[id,$(id).checked]);
+function planLeave(){ const b=planBack; planBack=null; if(!b||preset!=='plan') return;
+  setPresetView(PRESETS[b.preset]?b.preset:'clean'); b.lay.forEach(([id,v])=>{ const el=$(id); if(el.checked!==v){ el.checked=v; el.dispatchEvent(new Event('change')); } }); }
 function setTab(t,tool){
   if(tool) setPlanTool(tool);
+  if(curTab==='plan'&&t!=='plan') planLeave();
+  if(curTab==='around'&&townTrip&&/^(explore|plan|home)$/.test(t)){ townTrip=false; if(!WALKING&&camera.position.distanceTo(controls.target)>3000) go('lot'); }
   curTab=t; tabbar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   document.querySelectorAll('.tabp').forEach(s=>s.hidden=s.dataset.tab!==t);
   clearSearch(); $('hbook').hidden=true; $('pfile').hidden=true;
   if(t==='around'){ renderNear(); } else $('area').hidden=true;
   if(t==='home') renderHome();
-  if(t==='plan'&&(preset==='clean'||preset==='util')) setPresetView('plan');
+  if(t==='plan'&&(preset==='clean'||preset==='util')){ planBack={preset,lay:layState()}; setPresetView('plan'); }
   if(t==='plan'&&camera.position.distanceTo(controls.target)<160) go('lot');
   if(PHONE.matches) hide();
   syncGarageVis(); $('pbody').scrollTop=0;
   if(PHONE.matches&&sheet==='peek'&&t!=='around') setSheet('half');
-  try{ localStorage.setItem('rp-tab1',t); }catch(e){}
 }
 tabbar.addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(!b) return;
   if(PHONE.matches&&b.dataset.tab===curTab&&curTab!=='around'&&!document.body.classList.contains('ovl')){ setSheet(sheet==='peek'?'half':'peek'); return; }

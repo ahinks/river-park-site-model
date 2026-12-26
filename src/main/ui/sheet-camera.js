@@ -60,8 +60,8 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const
   else if(e.key==='\\'&&!PHONE.matches){ e.preventDefault(); setPanelMin(!document.body.classList.contains('pmin')); } });
 
 const P1={
-  init(){ let p='clean'; try{ p=localStorage.getItem('rp-preset')||'clean'; }catch(e){} if(!PRESETS[p]) p='clean'; setPresetView(p);
-    let t='explore'; try{ t=localStorage.getItem('rp-tab1')||'explore'; }catch(e){} if(t==='around'||!['explore','plan','home'].includes(t)) t='explore'; setTab(t);
+  // every visit starts the same way: Explore with Start here on top, and a clean map
+  init(){ setPresetView('clean'); setTab('explore');
     const tip=document.querySelector('.tip'); if(tip) tip.textContent=PHONE.matches?'Tap anything for details. One finger moves, two fingers zoom, turn and tilt.':'Click anything in the model for details. Press / to search.';
     setPlanTool(planTool); gDesc(); accStatus();
     setSheet(PHONE.matches?'half':sheet); viewOff={...viewOffT}; applyViewOffset(); },

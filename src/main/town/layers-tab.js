@@ -5,7 +5,7 @@ function proxy(id){ const o=$(id); if(!o) return null; const c=o.closest('label'
   const inp=c.querySelector('input'); inp.id='px-'+id; inp.checked=o.checked;
   inp.addEventListener('change',()=>{ if(o.checked!==inp.checked){ o.checked=inp.checked; o.dispatchEvent(new Event('change',{bubbles:true})); } });
   o.addEventListener('change',()=>{ inp.checked=o.checked; }); PX.push([inp,o]); return c; }
-[['lay-terr',['l-terr','l-trees','l-ftrees','l-nbr','l-cir']],['lay-land',['l-cont','l-wet','l-river','l-roofp','l-env']]].forEach(([box,ids])=>{
+[['lay-terr',['l-terr','l-trees','l-nbr','l-cir']],['lay-land',['l-cont','l-wet','l-river','l-roofp','l-env']]].forEach(([box,ids])=>{
   const b=$(box); ids.forEach(id=>{ const c=proxy(id); if(c) b.appendChild(c); }); });
 const sync=()=>PX.forEach(([i,o])=>{ i.checked=o.checked; });
 tabbar.addEventListener('click',()=>setTimeout(sync,0)); sync();

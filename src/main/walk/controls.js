@@ -46,7 +46,7 @@ function walkEnter(start){
   ['l-f1','l-f2','l-roof'].forEach(id=>setLayer(id,true));
   walkCollect();
   WALKING=true; document.body.classList.add('walking'); stage.classList.add('walk'); controls.enabled=false;
-  if(PHONE.matches||matchMedia('(pointer: coarse)').matches){ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); resize(); }
+  if(PHONE.matches||matchMedia('(pointer: coarse)').matches){ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)*window.__slow.k); resize(); }
   camera.near=0.25; setWalkFov(); skyMesh().visible=true; walkSkyFog(); walkTerrainDepth(true); walkGlass(true); walkLight(true); walkEdges(); walkRails(true);
   ['wk-bar','wk-hint'].forEach(id=>$(id).hidden=false); $('wk-joy').hidden=!(PHONE.matches||matchMedia('(pointer: coarse)').matches); joyLabel();
   $('wk-hint').classList.remove('gone'); WK.moved=0; clearTimeout(WK.hintT); WK.hintT=setTimeout(()=>$('wk-hint').classList.add('gone'),12000);
@@ -61,7 +61,7 @@ function walkExit(silent){ if(!WALKING) return; const S=WK.saved;
   Object.entries(S.lay).forEach(([id,v])=>setLayer(id,v));
   if(S.explode){ const x=$('explode'); x.value=S.explode; x.dispatchEvent(new Event('input')); }
   if(S.k!==1){ const x=$('terrx'); x.value=S.k; x.dispatchEvent(new Event('input')); }
-  if(renderer.getPixelRatio()!==Math.min(devicePixelRatio,2)){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); resize(); }
+  window.__hos.applyQuality();
   camera.rotation.order='XYZ';
   const eye=camera.position.clone(), fwd=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   controls.target.copy(eye).addScaledVector(fwd,12);

@@ -644,6 +644,7 @@ function TileSet(dir){
 const G=new THREE.Group(); G.visible=false; RP.scene.add(G);   // no group renderOrder: it would sort the tiles ahead of the sky dome, which then paints over them
 const have=new Map(), SH=new Map(), cache=new Map();   // cache: key -> {mesh, tex, ready, used, kV, L, i, j}
 // image sheets: one per level for 0-3, then 4x4 (aerial) or 8x8 (topo) blocks of 512 px tiles; recent decoded sheets stay cached
+const DETAIL=coarse?2.2:1.25;   // screen pixels per map pixel before finer tiles are fetched; phones pack 2.6 or more real pixels into each, so a step coarser looks the same
 const BUDGET=(coarse?16:48)*1048576;   // decoded sheet pixels kept for reuse (a 4096 px sheet is 16 M)
 const sheet=n=>{ let e=SH.get(n); if(!e){ e={px:0,p:null}; e.p=fetch(dir+'/s/'+n+'.webp').then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>createImageBitmap(b)).then(bm=>{ e.px=bm.width*bm.height; trim(); return bm; }).catch(x=>{ SH.delete(n); throw x; }); }
   SH.delete(n); SH.set(n,e); return e.p; };
@@ -672,11 +673,12 @@ function update(){ frame++; const C=RP.camera; C.updateMatrixWorld(); pm.multipl
     const dx=Math.max(x0-cam.x,0,cam.x-(x0+S)), dz=Math.max(z0-cam.z,0,cam.z-(z0+S)), dist=Math.max(1,Math.hypot(dx,dz,cam.y-(k?hgt(cam.x,cam.z)*k:0)));
     const texel=S/PX, onScreen=texel/(2*dist*Math.tan(fov/2)/hpx);   // screen pixels per texel
     const kids=[[2*i,2*j],[2*i+1,2*j],[2*i,2*j+1],[2*i+1,2*j+1]].filter(([a,b])=>have.has((L+1)+'/'+b+'/'+a));
-    if(onScreen>1.25&&kids.length===4){ kids.forEach(([a,b])=>walk(L+1,a,b)); return; }
+    if(onScreen>DETAIL&&kids.length===4){ kids.forEach(([a,b])=>walk(L+1,a,b)); return; }
     want.push([L,i,j]); })(0,0,0);
   const show=new Set();
   for(const [L,i,j] of want){ let l=L, a=i, b=j, c=tile(l,a,b); c.used=frame;
-    while(!c.ready&&l>0){ l--; a>>=1; b>>=1; c=tile(l,a,b); c.used=frame; }
+    // while it loads, show the closest parent we already have; ask only for the small top sheets, not every level in between
+    while(!c.ready&&l>0){ l--; a>>=1; b>>=1; const p=cache.get(l+'/'+b+'/'+a); if(p||l<2||c.failed){ c=p||tile(l,a,b); c.used=frame; } }
     if(c.ready) show.add(c); }
   for(const c of cache.values()){ const on=show.has(c); if(on&&c.kV!==k){ c.mesh.geometry.dispose(); c.mesh.geometry=geo(c.L,c.i,c.j,k).g; c.kV=k; } c.mesh.visible=on; }
   drop(); }
@@ -717,7 +719,7 @@ RP.controls.maxDistance=Math.max(RP.controls.maxDistance,160000);
    - Trees button in the map controls (same switch as Layers > Trees).
    - The LiDAR trees only cover the neighborhood, so they fade out as you zoom past it (2,200 to 3,400 ft away) and come back as you zoom in.
    - Wind: crowns sway a little when you are close. Desktop only, off for reduced motion and Battery mode, and it rests after 45 s without input.
-   - A short fly-in on the first load of a visit, and panels ease in. Reduced motion turns all of this off. */
+   - Panels ease in. Reduced motion turns all of this off. (The opening flight is in main/sky/arrival.js.) */
 RPX.ready(RP=>{
 const THREE=RP.THREE, C=RP.camera, ctl=RP.controls, cb=document.getElementById('l-trees');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -767,19 +769,6 @@ if(WIND){ let on=false, tick=0;
     on=want||uA.value>0; if(!on) return;
     uW.value=t/1000; if((++tick)%2===0) RP.requestRender(); };
   requestAnimationFrame(loop); }
-
-// ---- first-visit fly-in
-if(!reduce&&!sessionStorage.getItem('rp-intro')){ try{ sessionStorage.setItem('rp-intro','1'); }catch(e){}
-  const t0=ctl.target.clone(), p1=C.position.clone(), off=p1.clone().sub(t0), a=0.45;
-  const p0=t0.clone().add(off.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-a).multiplyScalar(2.1)).add(new THREE.Vector3(0,off.length()*0.35,0));
-  const dur=coarse?1300:1900, s0=performance.now(); let stop=false; const halt=()=>{ stop=true; };
-  ['pointerdown','wheel','keydown','touchstart'].forEach(e=>addEventListener(e,halt,{once:true,passive:true,capture:true}));
-  C.position.copy(p0); ctl.update(); RP.requestRender();
-  const step=t=>{ if(stop) return; let k=Math.min(1,(t-s0)/dur); k=1-Math.pow(1-k,3);
-    // swing along an arc around the target, not a straight line
-    const v=off.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-a*(1-k)).multiplyScalar(1+1.1*(1-k)); v.y+=off.length()*0.35*(1-k);
-    C.position.copy(t0).add(v); ctl.update(); RP.requestRender(); if(k<1) requestAnimationFrame(step); };
-  requestAnimationFrame(step); }
 });
 
 })();
@@ -962,7 +951,20 @@ const PAT={
   deck:`{ if(normalize(vON).y>0.6){ float w=vOP.x/0.479, b=floor(w), fw=fract(w);
       float g=smoothstep(0.0,0.05,fw)*smoothstep(1.0,0.95,fw); float tone=0.88+0.2*xh(vec2(b,7.0));
       float grain=0.94+0.1*xn(vec2(vOP.x*40.0,vOP.z*1.4+b*13.0));
-      diffuseColor.rgb*=mix(0.38,tone*grain,g); } xs=0.22; xp=18.0; }`};
+      diffuseColor.rgb*=mix(0.38,tone*grain,g); } xs=0.22; xp=18.0; }`,
+  // gray paint worn to the grain, with the strip of newer bare boards seen in the inspection photos
+  pdeck:`{ if(normalize(vON).y>0.6){ float w=vOP.x/0.479, b=floor(w), fw=fract(w); float g=smoothstep(0.0,0.05,fw)*smoothstep(1.0,0.95,fw), tone=0.9+0.16*xh(vec2(b,7.0)), gr=xn(vec2(vOP.x*40.0,vOP.z*1.4+b*13.0));
+      float bare=step(106.0,b)*step(b,112.0); vec3 c=mix(diffuseColor.rgb*(0.93+0.1*gr),vec3(0.50,0.33,0.145)*(0.72+0.5*gr),bare); diffuseColor.rgb=c*mix(0.3,tone,g); } xs=0.18; xp=18.0; }`,
+  // running bond, 8 by 2 1/4 in. brick, light mortar; mixed red, rose, tan and a few cream bricks like the real stack
+  brick:`{ vec3 n=abs(normalize(vON)); vec2 p=n.y>0.6?vOP.xz:(n.x>0.6?vOP.zy:vOP.xy); p+=20.0; float row=floor(p.y/0.222); vec2 q=vec2(p.x/0.69+mod(row,2.0)*0.5,p.y/0.222), id=floor(q), f=fract(q);
+      float m=smoothstep(0.02,0.045,min(f.x,1.0-f.x))*smoothstep(0.06,0.15,min(f.y,1.0-f.y)), k=xh(id), k2=xh(id+37.0);
+      vec3 c=k<0.6?mix(vec3(0.23,0.070,0.052),vec3(0.36,0.125,0.090),k2):k<0.82?mix(vec3(0.38,0.21,0.155),vec3(0.46,0.29,0.22),k2):k<0.93?vec3(0.60,0.50,0.38):vec3(0.20,0.15,0.12);
+      c*=0.85+0.3*xn(p*14.0); diffuseColor.rgb*=mix(vec3(0.42,0.39,0.34)*(0.85+0.2*xn(p*9.0)),c,m); }`,
+  oldbrick:`{ vec3 n=abs(normalize(vON)); vec2 p=(n.x>0.6?vOP.zy:vOP.xy)+20.0; float row=floor(p.y/0.222); vec2 f=fract(vec2(p.x/0.69+mod(row,2.0)*0.5,p.y/0.222)); diffuseColor.rgb*=mix(0.6,1.0,smoothstep(0.02,0.05,min(f.x,1.0-f.x))*smoothstep(0.05,0.14,min(f.y,1.0-f.y)))*(0.55+0.8*xn(p*3.0)); }`,
+  concrete:`{ vec2 p=vOP.xz+vOP.y*vec2(1.3,0.7); diffuseColor.rgb*=0.72+0.3*xn(p*1.4)+0.22*xn(p*22.0); }`,
+  ribs:`{ float a=atan(vOP.x,vOP.z)*150.0; diffuseColor.rgb*=0.84+0.16*smoothstep(-0.5,0.6,sin(a)); }`,
+  t111:`{ vec3 n=abs(normalize(vON)); float s=(n.x>0.6?vOP.z:vOP.x)/0.667, f=fract(s); if(n.y<0.6) diffuseColor.rgb*=mix(0.6,1.0,smoothstep(0.0,0.05,min(f,1.0-f)))*(0.9+0.16*xn(vec2(s*20.0,vOP.y*1.5))); }`,
+  lattice:`{ vec3 n=abs(normalize(vON)); if(n.y<0.6){ float s=n.x>0.7?vOP.z:vOP.x; float a=fract((s+vOP.y)/0.42), b=fract((s-vOP.y)/0.42); if(a>0.36&&b>0.36) discard; diffuseColor.rgb*=a<=0.36?1.0:0.72; } else discard; }`};
 function patch(m,kind){ if(!m||m.userData.xmat) return; m.userData.xmat=kind; const prev=m.onBeforeCompile;
   m.onBeforeCompile=(sh,r)=>{ if(prev&&prev!==THREE.Material.prototype.onBeforeCompile) prev.call(m,sh,r);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP; varying vec3 vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position; vON=normal;');
@@ -979,6 +981,7 @@ function patch(m,kind){ if(!m||m.userData.xmat) return; m.userData.xmat=kind; co
   const pk=m.customProgramCacheKey&&m.customProgramCacheKey!==THREE.Material.prototype.customProgramCacheKey?m.customProgramCacheKey.bind(m):null;
   m.customProgramCacheKey=()=>(pk?pk():'')+'|xmat'+kind; m.needsUpdate=true; }
 patch(RP.roofMat,'roof'); patch(RP.sideMat,'side'); patch(RP.sideMatC,'side'); patch(RP.deckMat,'deck');
+patch(RP.poolDeckMat,'pdeck'); patch(RP.brickMat,'brick'); patch(RP.brickOldMat,'oldbrick'); patch(RP.crownMat,'concrete'); patch(RP.stepMat,'concrete'); patch(RP.concMat,'concrete'); patch(RP.slabMatB,'concrete'); patch(RP.poolWall,'ribs'); patch(RP.shedMat,'t111'); patch(RP.latticeMat,'lattice');
 RP.requestRender();
 });
 
@@ -1172,7 +1175,7 @@ if(!still) setInterval(()=>{ if(document.hidden||(window.__active&&!window.__act
 /* ===== x/night.js ===== */
 ;(function(){
 /* 12/10/26 Night mode. The sky, stars and darkening already follow the Sun & shade time; this adds what a house does at night.
-   - Night button (moon, in the map controls): jumps the time to 9 PM, the slider's latest; press again to go back.
+   - Night button (moon, in the map controls): jumps the time to 11 PM, the slider's latest; press again to go back.
    - Windows glow warm as it gets dark (the window glass picks up an emissive tint that follows the page's own night level).
    - Lights by the front door, the back door to the deck and in the screened porch, each with a soft pool on the ground.
      Fixture spots are assumed (by the doors), not taken from photos.
@@ -1195,11 +1198,11 @@ const glassMats=new Set(); RP.house.traverse(o=>{ if(o.isMesh&&o.material&&!Arra
 const base=new Map(); glassMats.forEach(m=>base.set(m,m.opacity));
 const warm=new THREE.Color(1.0,0.74,0.42); let lastK=-1;
 RPX.onFrame(()=>{ const k=Math.min(1,NIGHT.value/0.6); if(Math.abs(k-lastK)<0.01) return; lastK=k;
-  glassMats.forEach(m=>{ m.emissive.copy(warm).multiplyScalar(0.95*k); m.opacity=base.get(m)+(0.9-base.get(m))*k; });
+  glassMats.forEach(m=>{ m.emissive.copy(warm).multiplyScalar(0.95*k); m.opacity=base.get(m)+((m.side===THREE.DoubleSide?0.5:0.9)-base.get(m))*k; });
   grp.visible=k>0.25; halo.opacity=pool.opacity=Math.min(1,(k-0.25)/0.5); });
 // the Night button
 const bar=$('mapctl'), st=$('stime'), sun=$('l-sun');
-if(bar&&st&&sun&&!$('mc-night')){ const b=document.createElement('button'); b.id='mc-night'; b.title='Night: jump to 9 PM (press again to go back)'; b.setAttribute('aria-label','Night view'); b.setAttribute('aria-pressed','false');
+if(bar&&st&&sun&&!$('mc-night')){ const b=document.createElement('button'); b.id='mc-night'; b.title='Night: jump to 11 PM (press again to go back)'; b.setAttribute('aria-label','Night view'); b.setAttribute('aria-pressed','false');
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></svg>';
   let prev=null; const set=v=>{ st.value=v; st.dispatchEvent(new Event('input',{bubbles:true})); };
   b.addEventListener('click',()=>{ if(prev==null){ prev={v:st.value,sun:sun.checked}; if(!sun.checked){ sun.checked=true; sun.dispatchEvent(new Event('change',{bubbles:true})); } set(st.max); b.setAttribute('aria-pressed','true'); }
@@ -1210,6 +1213,509 @@ RP.requestRender();
 
 })();
 
+/* ===== x/finish.js ===== */
+;(function(){
+/* 12/22/26 House finish: the last details that make the house sit in its yard instead of on a photo.
+   1. Lawn patch: the 2025 aerial still shows the real roof edge, gutters, back deck and the house's own shadow around the
+      model, which read as a pale halo. Inside that outline the ground samples a clean stretch of the front lawn from the
+      same photo instead, with a soft uneven edge. Only for the 2025 photo; the older maps are left alone.
+   2. Driveway: solid asphalt with grain, so the car in the photo no longer shows through.
+   3. Window glass: reflects the live sky, the treeline and the sun, darker straight on and brighter at an angle, and glows
+      warm from inside at night. Room brightness varies by window. */
+RPX.ready(RP=>{
+const THREE=RP.THREE, X=window.__T3, SKY=window.__hos&&window.__hos.skyU, NIGHT=X&&X.U?X.U.night:{value:0}, SNOW=X&&X.U?X.U.snow:{value:0};
+const OLD=+THREE.REVISION.replace(/\D.*/,'')<152;
+function chain(mat,fn,tag){ const prev=mat.onBeforeCompile; mat.onBeforeCompile=(sh,r)=>{ if(prev&&prev!==THREE.Material.prototype.onBeforeCompile) prev.call(mat,sh,r); fn(sh); };
+  const pk=mat.customProgramCacheKey&&mat.customProgramCacheKey!==THREE.Material.prototype.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):null;
+  mat.customProgramCacheKey=()=>(pk?pk():'')+'|'+tag; mat.needsUpdate=true; }
+const NOISE=`float fH(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float fN(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(fH(i),fH(i+vec2(1,0)),f.x),mix(fH(i+vec2(0,1)),fH(i+vec2(1,1)),f.x),f.y); }`;
+
+// ---------- 1. lawn patch ----------
+const uLawn={value:new THREE.Vector2()}, uLawnOn={value:1}, uLInv={value:new THREE.Matrix4()};
+{ RP.local.updateMatrixWorld(true); uLInv.value.copy(RP.local.matrixWorld).invert();
+  const a=RP.local.localToWorld(new THREE.Vector3(0,0,0)), b=RP.local.localToWorld(new THREE.Vector3(57,0,54)); uLawn.value.set(b.x-a.x,b.z-a.z); }   // 57 ft north and 54 ft toward the road: open lawn on the 2025 photo
+const LAWN=`
+if(uLawnOn>0.5){ vec2 q=(uLInv*vec4(vDW,1.0)).xz; float w=(fN(q*0.45)-0.5)*3.0+(fN(q*1.7)-0.5)*1.2;
+  vec2 e=min(q-vec2(-17.0,-14.0),vec2(57.5,27.6)-q); float in1=smoothstep(-0.8,2.4,min(e.x,e.y)+w*0.55);
+  if(in1>0.001){ vec4 lt=texture2D(map,vec2((vDW.x+uLawn.x+610.0)/1220.0,1.0-(vDW.z+uLawn.y+610.0)/1220.0)); ${OLD?'lt=mapTexelToLinear(lt);':''}
+    diffuseColor.rgb=mix(diffuseColor.rgb,lt.rgb,in1); } }`;
+function lawn(){ const m=RP.tNear&&RP.tNear.material; if(!m||!m.userData.surf) return false; if(m.userData.lawn) return true; m.userData.lawn=1;
+  chain(m,sh=>{ Object.assign(sh.uniforms,{uLawn,uLawnOn,uLInv});
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 uLawn; uniform float uLawnOn; uniform mat4 uLInv;\n'+NOISE)
+      .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP'+LAWN+'\n#endif'); },'lawn');
+  RP.requestRender(); return true; }
+let n=0; const wait=setInterval(()=>{ if(lawn()||++n>120) clearInterval(wait); },500);
+RPX.onFrame(()=>{ if(RP.tNear) uLawnOn.value=RP.tNear.material.map===RP.texNear?1:0; });
+
+// ---------- 2. driveway ----------
+if(RP.driveMat){ RP.driveMat.opacity=1; RP.driveMat.color.set(0x5b5b5c);   // worn asphalt, not fresh black
+  chain(RP.driveMat,sh=>{ Object.assign(sh.uniforms,{uDrN:NIGHT,uDrS:SNOW});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDP; uniform float uDrN,uDrS;\n'+NOISE)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+      { vec2 p=vDP.xz; float d=distance(vDP,cameraPosition), k=1.0-smoothstep(90.0,320.0,d);
+        float g=fN(p*17.0)*0.6+fN(p*47.0)*0.4, big=fN(p*0.16)*0.6+fN(p*0.5+7.0)*0.4;
+        diffuseColor.rgb*=(0.86+0.3*big)*mix(1.0,0.8+0.42*g,k);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.72,uDrS*0.7);
+        diffuseColor.rgb*=mix(vec3(1.0),vec3(0.16,0.19,0.30),uDrN); }`); },'drive'); }
+
+// ---------- 3. window glass ----------
+const GL=`
+{ vec3 V=normalize(vGP-cameraPosition), N=normalize(vGN); if(dot(N,V)>0.0) N=-N;
+  vec2 wob=vec2(fN(vec2(vGP.x+vGP.z,vGP.y)*0.8),fN(vec2(vGP.x-vGP.z,vGP.y)*0.8+9.0))-0.5; N=normalize(N+vec3(wob.x,wob.y*0.8,wob.x)*0.035);   // panes are never quite flat
+  vec3 R=reflect(V,N); float y=R.y, up=smoothstep(0.0,0.035,y-0.05-0.10*fN(vec2(atan(R.x,R.z)*9.0,1.0))-0.05*fN(vec2(atan(R.x,R.z)*31.0,4.0)));
+  vec3 skyc=mix(uGHor,uGZen,pow(clamp(y,0.0,1.0),0.55)); vec3 tree=mix(uGGnd*0.55,uGHor*0.62,0.5);
+  float sd=max(dot(R,normalize(uGSun)),0.0); skyc+=uGGlow*(pow(sd,6.0)*0.3+pow(sd,60.0)*0.8)*uGVis;
+  vec3 refl=mix(tree,skyc,up); refl=pow(max(refl,0.0),vec3(2.2)); refl+=pow(sd,900.0)*vec3(9.0,8.0,6.2)*uGVis;
+  float F=0.30+0.70*pow(1.0-abs(dot(N,V)),4.0);
+  vec2 room=floor(vec2(vGL.x/9.0,vGL.z/12.2)+0.5); float lit=0.45+0.75*fH(room+floor(vGP.y/9.0)*3.0);
+  float g=clamp(uGNight/0.6,0.0,1.0); g*=g;
+  vec3 inside=vec3(0.018,0.024,0.030)*(1.0-g)+vec3(1.0,0.56,0.23)*lit*g*(0.85+0.25*fN(vec2((vGP.x+vGP.z)*1.3,vGP.y*0.9)));
+  float a=gl_FragColor.a; gl_FragColor.rgb=mix(mix(inside,refl,F*(1.0-0.75*g)),mix(gl_FragColor.rgb,refl,F),step(a,0.5)); }`;
+if(SKY&&RP.glassMats) RP.glassMats.forEach((m,i)=>chain(m,sh=>{ Object.assign(sh.uniforms,{uGHor:SKY.uHor,uGZen:SKY.uZen,uGGnd:SKY.uGnd,uGGlow:SKY.uGlow,uGSun:SKY.uSun,uGVis:SKY.uSunVis,uGNight:NIGHT,uGInv:uLInv});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP,vGN,vGL; uniform mat4 uGInv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(transformed,1.0)).xyz; vGN=mat3(modelMatrix)*normal; vGL=(uGInv*vec4(vGP,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGP,vGN,vGL; uniform vec3 uGHor,uGZen,uGGnd,uGGlow,uGSun; uniform float uGVis,uGNight;\n'+NOISE)
+      .replace('#include <tonemapping_fragment>',GL+'\n#include <tonemapping_fragment>'); },'glass'+i));
+RP.requestRender();
+});
+
+})();
+/* ===== x/interior.js ===== */
+;(function(){
+/* 12/24/26 Inside the house: finished, empty rooms ready for furniture.
+   From Hinksy: wood floors in every room; tile in the kitchen that runs through the hall into the bathroom and up to the basement
+   door, stopping at the dining and living rooms; a small tile patch inside the front door, as wide as the staircase;
+   polished marble look vinyl in the upstairs bathroom.
+   From the listing floor plan: kitchen layout, bathroom fixtures, stairs, doors and closets, at their drawn spots and sizes.
+   From photos (inspection report 10/2026, Hinksy's 12/10/26 photos, the listing), 12/25/26: honey oak kitchen with speckled laminate, the
+   range, gray white tile with dark grout, stained six panel doors and trim, louvered closets, hall, living room, primary bedroom, stair
+   hall and bathroom wall colors, the downstairs bath's wainscot and wallpaper, ceiling beams, fireplace and stained stairs.
+   Estimates: dining room and the two smaller bedrooms' walls (taken as off white), where the baseboard heaters run, trim widths, fridge,
+   dishwasher and microwave finish, louvers on the closets not in a photo.
+   To furnish a room, add boxes to F1 or F2 below with put(). Coordinates are house feet: u north, v toward the road, y up. */
+RPX.ready(RP=>{
+const THREE=RP.THREE, X=window.__T3, NIGHT=X&&X.U?X.U.night:{value:0}, {wallMat1,wallMat2,wall2}=RP.interior;
+
+// ---------- light ----------
+// The page has one sun and one sky and no lamps, so indoor surfaces get a little bounce light: daylight by day, lamps at night.
+const uFill={value:new THREE.Color()}, DAY=new THREE.Color(0.40,0.395,0.38), LAMP=new THREE.Color(0.80,0.62,0.42); let lastN=-1;
+RPX.onFrame(()=>{ const k=Math.min(1,NIGHT.value/0.6); if(Math.abs(k-lastN)<0.01) return; lastN=k; uFill.value.copy(DAY).lerp(LAMP,k); });
+uFill.value.copy(DAY);
+function patch(m,tag,frag,shine=''){ const prev=m.onBeforeCompile, pk=m.customProgramCacheKey;
+  m.onBeforeCompile=(sh,r)=>{ if(prev&&prev!==THREE.Material.prototype.onBeforeCompile) prev.call(m,sh,r); Object.assign(sh.uniforms,{uFill,uInv1,uInv2,uRC,uPaper});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vIW,vIN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvIW=(modelMatrix*vec4(transformed,1.0)).xyz; vIN=mat3(modelMatrix)*normal;');
+    let f=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vIW,vIN; uniform vec3 uFill; uniform mat4 uInv1,uInv2; uniform vec3 uRC[8]; uniform sampler2D uPaper; float fillK=1.0;');
+    if(frag) f=f.replace('#include <color_fragment>','#include <color_fragment>\n'+frag);
+    const add='outgoingLight+=diffuseColor.rgb*uFill*fillK;\n', end=/#include <opaque_fragment>|gl_FragColor = vec4\( outgoingLight, diffuseColor\.a \);/;
+    sh.fragmentShader=f.replace(end,s=>add+shine+s); };
+  const own=pk&&pk!==THREE.Material.prototype.customProgramCacheKey?pk.bind(m):null;
+  m.customProgramCacheKey=()=>(own?own():'')+'|in'+tag; m.needsUpdate=true; return m; }
+const uInv1={value:new THREE.Matrix4()}, uInv2={value:new THREE.Matrix4()};
+RPX.onFrame(()=>{ uInv1.value.copy(RP.f1.matrixWorld).invert(); uInv2.value.copy(RP.f2.matrixWorld).invert(); });
+
+// ---------- textures, drawn here so nothing extra has to load ----------
+function canvasTex(px,ft,draw){ const c=document.createElement('canvas'); c.width=c.height=px; draw(c.getContext('2d'),px); const t=new THREE.CanvasTexture(c);
+  t.encoding=THREE.sRGBEncoding; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(1/ft,1/ft); t.anisotropy=Math.min(8,RP.renderer.capabilities.getMaxAnisotropy()); return t; }
+let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+// 2 1/4 in. oak strips, 32 to a 6 ft tile
+const woodTex=canvasTex(1024,6,(g,S)=>{ const n=32, h=S/n;
+  for(let r=0;r<n;r++){ let x=-rnd()*S*0.5; const x0=x, joints=[]; while(x<S){ joints.push(x); x+=S*(0.32+rnd()*0.4); }
+    joints.forEach((a,i)=>{ const b=i+1<joints.length?joints[i+1]:S+x0, l=46+rnd()*12, hu=24+rnd()*7, y=r*h;
+      const plank=ox=>{ g.save(); g.beginPath(); g.rect(a+ox,y,b-a,h); g.clip(); g.fillStyle=`hsl(${hu} 50% ${l}%)`; g.fillRect(a+ox,y,b-a,h);
+        for(let k=0;k<9;k++){ const yy=y+gr[k]*h; g.strokeStyle=`hsl(${hu-4} 46% ${l-9-ga[k]*8}% / ${0.18+ga[k]*0.3})`; g.lineWidth=0.6+ga[k]*1.6; g.beginPath(); g.moveTo(a+ox,yy); g.bezierCurveTo(a+ox+(b-a)*0.3,yy+(ga[k]-0.5)*8,a+ox+(b-a)*0.7,yy-(ga[k]-0.5)*8,b+ox,yy); g.stroke(); }
+        g.fillStyle='rgb(50 28 12 / .55)'; g.fillRect(a+ox,y,1.4,h); g.restore(); };
+      const gr=[], ga=[]; for(let k=0;k<9;k++){ gr.push(rnd()); ga.push(rnd()); } plank(0); if(a<0) plank(S); if(b>S) plank(-S); });
+    g.fillStyle='rgb(50 28 12 / .5)'; g.fillRect(0,r*h,S,1.3); } });
+// 12 in. tile, 4 to a side: gray white with dark brown grout
+const tileTex=canvasTex(1024,4,(g,S)=>{ const n=4, h=S/n; g.fillStyle='#2e2723'; g.fillRect(0,0,S,S);
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const l=80+rnd()*4; g.fillStyle=`hsl(220 7% ${l}%)`; g.fillRect(i*h+3,j*h+3,h-6,h-6);
+    g.save(); g.beginPath(); g.rect(i*h+3,j*h+3,h-6,h-6); g.clip();
+    for(let k=0;k<26;k++){ const x=i*h+rnd()*h, y=j*h+rnd()*h, r=14+rnd()*52, q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,`hsl(${210+rnd()*20} 6% ${l+(rnd()-0.6)*9}% / .3)`); q.addColorStop(1,'transparent'); g.fillStyle=q; g.fillRect(x-r,y-r,r*2,r*2); }
+    g.restore(); g.fillStyle='rgb(255 255 255 / .35)'; g.fillRect(i*h+3,j*h+3,h-6,2); g.fillRect(i*h+3,j*h+3,2,h-6); } });
+const brickTex=canvasTex(512,2.667,(g,S)=>{ g.fillStyle='#a79c8f'; g.fillRect(0,0,S,S); const rows=12, h=S/rows, w=S/4;
+  for(let r=0;r<rows;r++) for(let i=-1;i<4;i++){ const a=[rnd(),rnd()], x=i*w+(r%2)*w/2, d=ox=>{ g.fillStyle=a[1]<0.62?`hsl(${8+a[0]*8} ${34+a[1]*14}% ${32+a[0]*13}%)`:a[1]<0.86?`hsl(${18+a[0]*8} 26% ${50+a[0]*12}%)`:`hsl(${28+a[0]*8} 20% ${66+a[0]*9}%)`; g.fillRect(x+ox+2.5,r*h+2.5,w-5,h-5); }; if(i===-1&&!(r%2)) continue; if(i===-1) continue; d(0); if(x+w>S) d(-S); } });
+const boardTex=canvasTex(512,2,(g,S)=>{ for(let i=0;i<4;i++){ const l=55+rnd()*4; g.fillStyle=`hsl(200 5% ${l}%)`; g.fillRect(0,i*S/4,S,S/4); g.fillStyle='rgb(30 34 36 / .7)'; g.fillRect(0,i*S/4,S,4); } });
+// sheet vinyl printed as white marble, 8 ft to a side so the bathroom never shows a repeat
+const marbleTex=canvasTex(1024,8,(g,S)=>{ g.fillStyle='#eeedea'; g.fillRect(0,0,S,S);
+  for(let k=0;k<70;k++){ const x=rnd()*S, y=rnd()*S, r=50+rnd()*150, q=g.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,`hsl(${210+rnd()*20} 5% ${rnd()<0.5?80:97}% / .28)`); q.addColorStop(1,'transparent'); g.fillStyle=q; g.fillRect(x-r,y-r,r*2,r*2); }
+  // a vein wanders, thins out and sometimes forks; a wide faint pass under a thin dark one gives it depth
+  const vein=(x,y,dir,len,w,a)=>{ let d=dir; for(let i=0;i<len;i++){ d+=(rnd()-0.5)*0.75+(dir-d)*0.14; const st=7+rnd()*9, nx=x+Math.cos(d)*st, ny=y+Math.sin(d)*st, f=1-i/len*0.75;
+      [[9,0.07],[3.6,0.16],[1,0.6]].forEach(([m,o])=>{ g.strokeStyle=`rgb(98 102 110 / ${o*a*f})`; g.lineWidth=w*m*f*(0.7+rnd()*0.6); g.beginPath(); g.moveTo(x,y); g.lineTo(nx,ny); g.stroke(); });
+      x=nx; y=ny; if(w>0.9&&rnd()<0.07) vein(x,y,d+(rnd()<0.5?-1:1)*(0.45+rnd()*0.5),len*0.4,w*0.55,a*0.8); } };
+  g.lineCap='round'; for(let k=0;k<9;k++) vein(-60+rnd()*S*0.9,-40+k*S/8+rnd()*50,0.75+(rnd()-0.5)*0.35,95,1.1+rnd()*1.1,0.75); for(let k=0;k<22;k++) vein(rnd()*S,rnd()*S,0.75+(rnd()-0.5)*1.5,28,0.6,0.5); });
+
+// wood grain for cabinets, doors and trim, running up the board: fine pores plus the wavy cathedral figure
+function grain(hu,sa,li,amt){ return canvasTex(512,2,(g,S)=>{ g.fillStyle=`hsl(${hu} ${sa}% ${li}%)`; g.fillRect(0,0,S,S);
+  for(let k=0;k<26;k++){ const x=rnd()*S, w=10+rnd()*40; g.fillStyle=`hsl(${hu-3+rnd()*6} ${sa}% ${li+(rnd()-0.5)*amt}% / .35)`; [0,-S,S].forEach(o=>g.fillRect(x+o,0,w,S)); }
+  for(let k=0;k<150;k++){ const x=rnd()*S, a=2+rnd()*7, f=1+Math.floor(rnd()*2), ph=rnd()*6.28, dk=li-amt*(0.5+rnd()*0.7); g.strokeStyle=`hsl(${hu-5} ${sa+4}% ${dk}% / ${0.15+rnd()*0.35})`; g.lineWidth=0.5+rnd()*1.5;
+    [0,-S,S].forEach(o=>{ g.beginPath(); for(let y=0;y<=S;y+=16){ const xx=x+o+a*Math.sin(y/S*6.2832*f+ph); y?g.lineTo(xx,y):g.moveTo(xx,y); } g.stroke(); }); } }); }
+const oakTex=grain(28,50,44,15), stainTex=grain(18,40,31,10), stairTex=grain(16,46,32,9);
+// louvered closet doors: a slat every 2 in. with its own shadow
+const louvTex=canvasTex(256,1.333,(g,S)=>{ const n=8, h=S/n; for(let i=0;i<n;i++){ const q=g.createLinearGradient(0,i*h,0,(i+1)*h); q.addColorStop(0,'hsl(20 46% 37%)'); q.addColorStop(0.55,'hsl(18 46% 29%)'); q.addColorStop(0.8,'hsl(15 50% 15%)'); q.addColorStop(1,'hsl(15 50% 9%)'); g.fillStyle=q; g.fillRect(0,i*h,S,h+1); } });
+// speckled laminate counter
+const lamTex=canvasTex(512,1.5,(g,S)=>{ g.fillStyle='#d3cfc8'; g.fillRect(0,0,S,S); for(let k=0;k<15000;k++){ const v=rnd(); g.fillStyle=v<0.45?`rgb(120 113 104 / ${0.25+rnd()*0.4})`:v<0.6?'rgb(84 76 68 / .45)':'rgb(250 249 246 / .6)'; const w=0.8+rnd()*1.6; g.fillRect(rnd()*S,rnd()*S,w,w); } });
+// downstairs bath wallpaper: cream with trailing magnolias
+const paperTex=canvasTex(1024,2.5,(g,S)=>{ g.fillStyle='#ece4cf'; g.fillRect(0,0,S,S); const at=(x,y,d)=>{ [-S,0,S].forEach(a=>[-S,0,S].forEach(b=>{ if(x+a>-150&&x+a<S+150&&y+b>-150&&y+b<S+150){ g.save(); g.translate(x+a,y+b); d(); g.restore(); } })); };
+  const petal=(an,l,w,c)=>{ g.save(); g.rotate(an); g.fillStyle=c; g.beginPath(); g.moveTo(0,0); g.bezierCurveTo(l*0.35,-w,l*0.8,-w*0.8,l,0); g.bezierCurveTo(l*0.8,w*0.8,l*0.35,w,0,0); g.fill(); g.restore(); };
+  for(let i=0;i<6;i++) for(let j=0;j<6;j++){ const x=(i+(j%2)*0.5+0.12+rnd()*0.3)*S/6, y=(j+0.2+rnd()*0.4)*S/6, t=rnd()*6.28, sd=[...Array(16)].map(rnd);
+    at(x,y,()=>{ g.rotate(t); g.strokeStyle='rgb(110 104 78 / .7)'; g.lineWidth=3; g.beginPath(); g.moveTo(-95,14); g.quadraticCurveTo(-20,-22,88,8); g.stroke();
+      for(let k=0;k<8;k++) petal(k*0.8+sd[k]*0.6,52+sd[k+8]*26,13+sd[k]*5,`hsl(${88+sd[k]*22} ${16+sd[k+8]*10}% ${34+sd[k]*17}% / .9)`);
+      for(let k=0;k<5;k++) petal(k*1.257+sd[k],32+sd[k+4]*8,14,`hsl(${42+sd[k]*8} 52% ${76+sd[k+5]*10}%)`); g.fillStyle='#b99a4e'; g.beginPath(); g.arc(0,0,6,0,7); g.fill(); petal(2.5+sd[1],74,8,'hsl(330 12% 58% / .7)'); }); } });
+
+// ---------- walls: each room's own color, baseboard and, in the downstairs bath, wainscot and wallpaper ----------
+// uRC: 0 off white (living, dining, small bedrooms), 1 kitchen, 2 hall cream, 3 stained baseboard, 4 primary bedroom yellow, 5 upstairs bath yellow, 6 stair hall green, 7 white woodwork
+const uRC={value:[0xeee9e2,0xefe9da,0xefe5c6,0x6e4630,0xefe4bd,0xecd98f,0xccd0b4,0xf4f2ea].map(c=>new THREE.Color(c))}, uPaper={value:paperTex};
+// The outer third of an outside wall is siding, not paint: the walls are built in pieces, and a bright inside color there showed as cracks from the yard.
+const WALL=(inv,rooms,front)=>`{ vec3 q=(${inv}*vec4(vIW,1.0)).xyz, nn=normalize(mat3(${inv})*vIN); if(q.x<0.3||q.x>37.68||q.z<0.3||q.z>${front}){ fillK=0.0; diffuseColor.rgb=uRC[7]; } else if(abs(nn.y)<0.5){ vec2 r=q.xz+nn.xz*0.25; float h=q.y, s=abs(nn.x)>0.5?q.z:q.x; vec3 c=uRC[0], bb=uRC[3]; bool wains=false;
+  ${rooms}
+  if(wains){ if(h<4.02){ float t=abs(fract(s/1.15)-0.5)*1.15; c=uRC[7]*(1.0-0.26*smoothstep(0.02,0.0,abs(t-0.13)))*(1.0-0.3*smoothstep(3.72,3.84,h)*step(h,3.84)); } else c=texture2D(uPaper,vec2(s,h)/2.5).rgb; bb=uRC[7]; }
+  diffuseColor.rgb=c; if(h>-0.05&&h<0.46) diffuseColor.rgb=bb*mix(1.0,0.6,smoothstep(0.425,0.45,h))*mix(0.7,1.0,smoothstep(0.03,0.06,h)); } }`;
+const R1=`if(r.y<12.14&&r.x<15.66) c=uRC[1]; else if(r.y<8.78&&r.x>15.66&&r.x<23.68) wains=true; else if(r.y<12.14&&r.x>15.66&&r.x<23.68) c=uRC[2];`;
+const R2=`if(r.x>23.7&&r.x<27.8&&r.y<8.4) c=uRC[5]; else if(r.x>25.75) c=uRC[4]; else if(r.y>8.35&&r.y<11.95&&r.x>14.0) c=uRC[6];`;
+patch(wallMat1,'w1',WALL('uInv1',R1,'24.04')); patch(wallMat2,'w2',WALL('uInv2',R2,'20.93')); patch(wall2,'w2c',WALL('uInv2',R2,'20.93'));
+
+// ---------- materials ----------
+const std=(tag,o)=>{ const m=patch(new THREE.MeshLambertMaterial(o),tag); m.userData.inside=true; return m; };
+// the polish: follow the reflected sight line to the bathroom's back wall and show its window there, pale walls everywhere else
+const POLISH=`{ vec3 q=(uInv2*vec4(vIW,1.0)).xyz, e=normalize((uInv2*vec4(vIW-cameraPosition,0.0)).xyz); vec3 rr=vec3(e.x,abs(e.y),e.z);
+  float t=(0.45-q.z)/min(rr.z,-0.001); vec2 w=q.xy+rr.xy*t; float b=0.05+t*0.02;
+  float win=step(rr.z,-0.001)*smoothstep(24.28-b,24.28+b,w.x)*smoothstep(26.83+b,26.83-b,w.x)*smoothstep(2.6-b,2.6+b,w.y)*smoothstep(6.8+b,6.8-b,w.y)*(1.0-0.5*smoothstep(0.1+b,0.1,abs(w.y-4.7)));
+  float day=smoothstep(0.16,0.0,uFill.r-uFill.b), fr=0.17+0.6*pow(1.0-clamp(-e.y,0.0,1.0),4.0);
+  outgoingLight=mix(outgoingLight,mix(uFill*1.5,mix(vec3(0.02,0.025,0.04),vec3(0.95,1.0,1.06),day),win),fr); }
+`;
+const M={marble:patch(new THREE.MeshLambertMaterial({map:marbleTex}),'mb','',POLISH),wood:std('wd',{map:woodTex}),tile:std('tl',{map:tileTex}),brick:std('bk',{map:brickTex}),board:std('bd',{map:boardTex}),ceil:std('p',{color:0xf6f3ec}),
+  white:std('p',{color:0xf7f6f1}),cab:std('ok',{map:oakTex}),groove:std('p',{color:0x5b3414}),groove2:std('p',{color:0x3a2014}),stain:std('st',{map:stainTex}),stair:std('sr',{map:stairTex}),louv:std('lv',{map:louvTex}),lam:std('lm',{map:lamTex}),edge:std('p',{color:0xa9a79f}),shade:std('p',{color:0xe3dfd6}),brass:std('p',{color:0xb08d4a}),mirror:std('p',{color:0xd3dcde}),chrome:std('p',{color:0xd4d8da}),live:std('p',{color:0xeee9e2}),bed:std('p',{color:0xefe4bd}),lamp:std('p',{color:0xfff3da}),vinyl:new THREE.MeshLambertMaterial({color:0xf6f7f5}),toe:std('p',{color:0x3b3a37}),steel:std('p',{color:0xb9bdc0}),black:std('p',{color:0x1e2022}),
+  knob:std('p',{color:0x8d8a84}),stone:std('p',{color:0x4d5356}),por:std('p',{color:0xfcfcfa}),glass:new THREE.MeshLambertMaterial({color:0xcfe3ea,transparent:true,opacity:0.22,depthWrite:false})};
+
+// ---------- builder: boxes gather by material and become one mesh each, so the whole interior is a couple dozen draw calls ----------
+function level(parent){ const G=new THREE.Group(); G.userData.interior=true; parent.add(G); const bags=new Map();
+  const bag=(m,ghost)=>{ const k=m.uuid+(ghost?'g':''); if(!bags.has(k)) bags.set(k,{m,ghost,p:[],n:[],t:[]}); return bags.get(k); };
+  return {G,
+    // solid box; ghost: you can walk through it (doors you pass, stairs that move you to the next floor)
+    put(m,u0,u1,v0,v1,y0,y1,ghost){ const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0)).toNonIndexed(), P=g.attributes.position, N=g.attributes.normal, b=bag(m,ghost), cu=(u0+u1)/2, cy=(y0+y1)/2, cv=(v0+v1)/2;
+      for(let i=0;i<P.count;i++){ const x=P.getX(i)+cu, y=P.getY(i)+cy, z=P.getZ(i)+cv, nx=N.getX(i), ny=N.getY(i); b.p.push(x,y,z); b.n.push(nx,ny,N.getZ(i)); if(Math.abs(ny)>0.5) b.t.push(x,z); else if(Math.abs(nx)>0.5) b.t.push(z,y); else b.t.push(x,y); } g.dispose(); },
+    // a round part (knobs, lamps, faucets): r0 at the bottom, r1 at the top, standing on y or lying along u or v
+    round(m,u,y,v,r0,r1,h,ax,ghost=true){ const g=new THREE.CylinderGeometry(r1,r0,h,16).toNonIndexed(); if(ax==='u') g.rotateZ(Math.PI/2); if(ax==='v') g.rotateX(Math.PI/2); const P=g.attributes.position, N=g.attributes.normal, b=bag(m,ghost);
+      for(let i=0;i<P.count;i++){ b.p.push(P.getX(i)+u,P.getY(i)+y,P.getZ(i)+v); b.n.push(N.getX(i),N.getY(i),N.getZ(i)); b.t.push(P.getX(i)+P.getZ(i),P.getY(i)); } g.dispose(); },
+    // flat finish facing up (floor) or down (ceiling, so it never hides a room from above). Not solid: the slabs carry you.
+    flat(m,u0,u1,v0,v1,y,down){ const g=new THREE.PlaneGeometry(u1-u0,v1-v0); g.rotateX(down?Math.PI/2:-Math.PI/2); g.translate((u0+u1)/2,y,(v0+v1)/2);
+      const P=g.attributes.position, T=g.attributes.uv; for(let i=0;i<P.count;i++) T.setXY(i,P.getX(i),P.getZ(i)); const o=new THREE.Mesh(g,m); o.receiveShadow=true; o.userData.noEdge=true; G.add(o); return o; },
+    // a handrail: a box stretched from a to b, each [u,y,v]
+    beam(m,a,b,h,w){ const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]), g=new THREE.BoxGeometry(d.length(),h,w), o=new THREE.Mesh(g,m); o.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),d.clone().normalize()); o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); o.castShadow=o.receiveShadow=true; o.userData.noEdge=o.userData.noWalk=true; o.raycast=()=>{}; G.add(o); },
+    build(){ bags.forEach(b=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(b.t,2));
+      const o=new THREE.Mesh(g,b.m); o.castShadow=!b.m.transparent; o.receiveShadow=true; o.userData.noEdge=true; o.userData.noWalk=!!b.ghost; if(b.ghost||b.m.transparent) o.raycast=()=>{}; G.add(o); }); bags.clear(); } }; }
+const F1=level(RP.f1), F2=level(RP.f2);
+// the floor plan drawings stood in for floors until now
+[RP.f1,RP.f2].forEach(f=>f.children.forEach(o=>{ if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.material.map) o.visible=false; }));
+
+// a doorway in an inside wall: the wall above it, casing on both sides, and what hangs in it
+// along 'u' or 'v'; a..b is the opening, c0..c1 the wall's thickness. kind: open, door (closed), slide (two sliding panels)
+function doorway(F,wall,trim,ax,a,b,c0,c1,kind,ghost){ const H=6.8, W=0.26, e=0.045, put=(m,x0,x1,z0,z1,y0,y1,g)=>ax==='u'?F.put(m,x0,x1,z0,z1,y0,y1,g):F.put(m,z0,z1,x0,x1,y0,y1,g), mid=(c0+c1)/2;
+  put(wall,a-0.03,b+0.03,c0+0.004,c1-0.004,H,8);
+  [[a-W,a+0.03],[b-0.03,b+W]].forEach(([x0,x1])=>put(trim,x0,x1,c0-e,c1+e,0,H+W,true)); put(trim,a,b,c0-e,c1+e,H-0.03,H+W,true);
+  const leaf=(x0,x1,z,g)=>{ put(trim,x0,x1,z-0.06,z+0.06,0.05,H-0.05,g); const w=x1-x0, n=w>1.9?2:1, pw=(w-0.35*(n+1))/n;   // six panels: a dark groove around each raised field
+    for(let i=0;i<n;i++) [[0.75,2.75],[3.35,5.45],[5.8,6.4]].forEach(([y0,y1])=>{ const p0=x0+0.35+i*(pw+0.35); put(M.groove2,p0-0.03,p0+pw+0.03,z-0.064,z+0.064,y0-0.03,y1+0.03,true); put(trim,p0+0.03,p0+pw-0.03,z-0.085,z+0.085,y0+0.03,y1-0.03,g); }); };
+  const louver=(x0,x1,z,g)=>{ put(trim,x0,x1,z-0.05,z+0.05,0.05,H-0.05,g); [[0.65,2.75],[3.15,6.3]].forEach(([y0,y1])=>put(M.louv,x0+0.32,x1-0.32,z-0.054,z+0.054,y0,y1,true)); };
+  const knob=(m,x,z,rr,h)=>ax==='u'?F.round(m,x,3.05,z,rr,rr,h,'v'):F.round(m,z,3.05,x,rr,rr,h,'u');
+  if(kind==='door'){ leaf(a+0.05,b-0.05,mid,ghost); knob(M.black,b-0.34,mid,0.1,0.44); knob(M.black,b-0.34,mid,0.14,0.15); }
+  if(kind==='slide'){ const m=(a+b)/2; louver(a+0.03,m+0.1,mid-0.07,ghost); louver(m-0.1,b-0.03,mid+0.07,ghost); [a+0.2,b-0.2].forEach((x,i)=>knob(M.por,x,mid+(i?0.07:-0.07),0.07,0.16)); } }
+// an outside window from inside: stained casing and stool (oak in the kitchen, white in the bathrooms), white vinyl double hung sashes with
+// 3 by 2 grids in each sash, the same grids on the outside, and a baseboard heater below where the room has one
+function windows(F,H,sill,uMax,vMax,trimOf,heat){ H.openings.forEach(o=>{ if(o.kind!=='window') return; const au=o.b[0]-o.a[0]>o.b[1]-o.a[1], trim=trimOf(o), W=0.27, d=0.07, T=6.8, a=o.a[au?0:1], b=o.b[au?0:1], low=(au?o.a[1]:o.a[0])<1, max=au?vMax:uMax;
+  const q=(m,x0,x1,z0,z1,y0,y1)=>{ const c0=low?z0:max-z1, c1=low?z1:max-z0; au?F.put(m,x0,x1,c0,c1,y0,y1,true):F.put(m,c0,c1,x0,x1,y0,y1,true); };   // z runs from the outside face inward
+  [[a-W,a],[b,b+W]].forEach(([x0,x1])=>q(trim,x0,x1,0.47,0.47+d,sill,T+W)); q(trim,a,b,0.47,0.47+d,T,T+W); q(trim,a-W-0.08,b+W+0.08,0.42,0.66,sill-0.1,sill); q(trim,a-W,b+W,0.47,0.47+d,sill-0.38,sill-0.1);
+  const n=Math.max(1,Math.round((b-a)/3.3)), my=(sill+T)/2; for(let i=1;i<n;i++){ const x=a+(b-a)*i/n; q(M.white,x-0.19,x+0.19,0.27,0.34,sill,T); }
+  q(M.white,a,b,0.27,0.34,my-0.09,my+0.09); q(M.white,a,b,0.27,0.34,sill,sill+0.12); q(M.white,a,b,0.27,0.34,T-0.12,T);
+  for(let i=0;i<n;i++){ const x0=a+(b-a)*i/n+(i?0.19:0), x1=a+(b-a)*(i+1)/n-(i<n-1?0.19:0); q(M.white,x0,x0+0.11,0.27,0.34,sill,T); q(M.white,x1-0.11,x1,0.27,0.34,sill,T);
+    [[M.white,0.285,0.315],[M.vinyl,0.13,0.17]].forEach(([m,z0,z1])=>{ for(let k=1;k<3;k++){ const x=x0+(x1-x0)*k/3; q(m,x-0.035,x+0.035,z0,z1,sill,T); } [(sill+my)/2,(my+T)/2].forEach(y=>q(m,x0,x1,z0,z1,y-0.035,y+0.035)); }); }
+  if(heat(o)){ q(M.white,a-0.9,b+0.9,0.47,0.7,0.12,0.68); q(M.toe,a-0.85,b+0.85,0.7,0.705,0.56,0.6); q(M.toe,a-0.85,b+0.85,0.48,0.66,0.05,0.12); } }); }
+
+// ---------- 1st floor ----------
+const Y=0.035, YT=0.055;
+F1.flat(M.wood,0.2,37.9,0.2,24.1,Y);
+F1.flat(M.tile,0.2,15.75,0.2,12.14,YT); F1.flat(M.tile,15.75,23.7,0.2,12.14,YT);        // kitchen, then the bathroom and the hall to the basement door
+F1.flat(M.tile,17.1,23.68,20.3,24.1,YT);                                                   // inside the front door, as wide as the staircase
+F1.flat(M.board,-15.9,0,-2.8,12.4,Y);
+F1.put(M.stair,8.89,12.28,12.1,12.2,0.03,0.085,true); F1.put(M.stair,23.62,23.74,8.95,12.0,0.03,0.085,true);   // thresholds where tile meets wood
+// ceiling, with the stair opening left out
+[[0.1,20.42,0.1,24.2],[23.42,37.95,0.1,24.2],[20.42,23.42,0.1,12.2],[20.42,23.42,20.05,24.2]].forEach(r=>F1.flat(M.ceil,...r,7.97,true));
+doorway(F1,wallMat1,M.stain,'u',8.889,12.275,12.011,12.275,'open');            // kitchen to dining
+doorway(F1,wallMat1,M.stain,'u',13.704,19.259,12.011,12.275,'slide');          // hall closet
+doorway(F1,wallMat1,M.stain,'u',20.529,23.333,12.011,12.275,'door',true);      // basement door
+doorway(F1,wallMat1,M.stain,'v',8.942,12.011,23.545,23.81,'open');             // hall to living room
+doorway(F1,wallMat1,M.stain,'u',19.048,21.376,8.624,8.942,'open');             // bathroom
+doorway(F1,wallMat1,M.stain,'v',5.979,8.519,18.307,18.571,'slide');            // linen closet
+doorway(F1,wallMat1,M.stain,'u',12.857,16.667,16.772,17.037,'slide');          // dining closet
+F1.put(M.stain,19.08,19.2,6.35,8.6,0.05,6.75,true);                             // bathroom door, standing open
+const kitchenWin=o=>o.a[1]<1&&o.a[0]<15, bathWin=o=>o.a[1]<1&&o.a[0]>15&&o.a[0]<23;
+windows(F1,RP.HS.fp1,3,38.04,24.34,o=>kitchenWin(o)?M.cab:bathWin(o)?M.white:M.stain,o=>!kitchenWin(o));
+// sliding door to the porch: one glass panel fixed, one open
+{ const u0=0.16,u1=0.36; [[3.97,4.15],[6.95,7.13],[9.93,10.1]].forEach(([a,b])=>F1.put(M.white,u0,u1,a,b,0,6.8,true)); F1.put(M.white,u0,u1,3.97,7.1,0.03,0.3,true); F1.put(M.white,u0,u1,3.97,10.1,6.62,6.82,true); F1.put(M.glass,0.24,0.28,4.1,7.0,0.3,6.65,true); }
+
+// kitchen, laid out as drawn on the floor plan
+{ const p=F1.put, B=0.476, Yc=2.9, K=0.3, D=2.42, E=15.608;
+  // base cabinets along the back wall and down the east side, with a dark toe kick
+  const base=(u0,u1,v0,v1)=>p(M.cab,u0,u1,v0,v1,K,Yc);
+  p(M.toe,3.98,15.5,B,D-0.25,0.05,K); p(M.toe,13.8,E,2.4,2.96,0.05,K); p(M.toe,13.8,E,5.55,8.6,0.05,K);
+  base(3.98,5.19,B,D-0.06); base(7.2,7.93,B,D-0.06); base(10.07,E,B,D-0.06); p(M.cab,7.93,10.07,B,D-0.06,K,Yc-0.57); p(M.cab,7.93,10.07,2.17,D-0.06,Yc-0.57,Yc); base(13.62,E,D-0.06,2.96); base(13.62,E,5.52,8.6);
+  // counters, cut around the sink
+  p(M.lam,3.95,7.9,B,D+0.04,Yc,Yc+0.13); p(M.lam,10.1,E,B,D+0.04,Yc,Yc+0.13); p(M.lam,7.9,10.1,B,0.75,Yc,Yc+0.13); p(M.lam,7.9,10.1,2.15,D+0.04,Yc,Yc+0.13);
+  p(M.lam,13.5,E,D+0.04,2.96,Yc,Yc+0.13); p(M.lam,13.5,E,5.52,8.66,Yc,Yc+0.13);
+  // the same laminate runs up the wall to the uppers, with a dark seam at the counter; black outlet covers
+  p(M.lam,3.95,7.1,B,B+0.05,Yc+0.13,4.5); p(M.lam,11.3,E,B,B+0.05,Yc+0.13,4.5); p(M.lam,E-0.05,E,B,8.66,Yc+0.13,4.5);
+  p(M.black,3.95,7.1,B,B+0.065,Yc+0.13,Yc+0.15,true); p(M.black,11.3,E,B,B+0.065,Yc+0.13,Yc+0.15,true); p(M.black,E-0.065,E,B,2.99,Yc+0.13,Yc+0.15,true); p(M.black,E-0.065,E,5.49,8.66,Yc+0.13,Yc+0.15,true);
+  p(M.groove,7.2,E,D-0.02,D+0.045,Yc-0.015,Yc,true); [[11.95,12.25],[4.6,4.8]].forEach(([a,b])=>p(M.black,a,b,B+0.05,B+0.065,3.6,3.98,true)); p(M.black,E-0.065,E-0.05,6.9,7.2,3.6,3.98,true);
+  // two bowl sink under the window, white enamel (Kohler Lakefield)
+  [[7.95,8.95],[9.05,10.05]].forEach(([a,b])=>{ p(M.por,a,b,0.75,2.15,Yc-0.55,Yc-0.5); p(M.por,a,a+0.04,0.75,2.15,Yc-0.5,Yc+0.12); p(M.por,b-0.04,b,0.75,2.15,Yc-0.5,Yc+0.12); p(M.por,a,b,0.75,0.79,Yc-0.5,Yc+0.12); p(M.por,a,b,2.11,2.15,Yc-0.5,Yc+0.12); });
+  p(M.por,8.95,9.05,0.75,2.15,Yc-0.1,Yc+0.12); F1.round(M.chrome,9,Yc+0.15,0.6,0.42,0.42,0.03); F1.round(M.chrome,9,Yc+0.4,0.6,0.09,0.06,0.5); p(M.chrome,8.95,9.05,0.56,1.3,Yc+0.6,Yc+0.68,true); F1.round(M.chrome,9,Yc+0.56,1.27,0.05,0.05,0.14); p(M.chrome,8.97,9.03,0.35,0.6,Yc+0.7,Yc+0.75,true);
+  [8.45,9.55].forEach(u=>F1.round(M.black,u,Yc-0.49,1.45,0.13,0.13,0.02));
+  // doors and drawers: a raised frame per door
+  const front=(ax,a,b,c,y0,y1,s)=>{ const q=(m,x0,x1,o0,o1,yy0,yy1)=>{ const z0=c+s*o0, z1=c+s*o1; ax==='u'?p(m,x0,x1,Math.min(z0,z1),Math.max(z0,z1),yy0,yy1,true):p(m,Math.min(z0,z1),Math.max(z0,z1),x0,x1,yy0,yy1,true); };
+    const g=0.035, kn=(x,y)=>ax==='u'?F1.round(M.black,x,y,c+s*0.13,0.05,0.05,0.1,'v'):F1.round(M.black,c+s*0.13,y,x,0.05,0.05,0.1,'u');
+    if(y1-y0>0.9){ const f=0.21; q(M.cab,a+g,b-g,0,0.04,y0,y1); q(M.groove,a+f-0.02,b-f+0.02,0.04,0.046,y0+f-0.02,y1-f+0.02);   // raised panel door
+      q(M.cab,a+g,a+f,0.04,0.075,y0,y1); q(M.cab,b-f,b-g,0.04,0.075,y0,y1); q(M.cab,a+f,b-f,0.04,0.075,y1-f,y1); q(M.cab,a+f,b-f,0.04,0.075,y0,y0+f); q(M.cab,a+f+0.06,b-f-0.06,0.046,0.07,y0+f+0.06,y1-f-0.06);
+      kn(b-0.12,y1>4?y0+0.3:y1-0.3); [y0+0.2,y1-0.35].forEach(y=>q(M.black,a+g-0.02,a+g+0.02,0.06,0.09,y,y+0.15)); }
+    else { q(M.groove,a+g-0.012,b-g+0.012,0,0.01,y0-0.012,y1+0.012); q(M.cab,a+g,b-g,0,0.055,y0,y1); q(M.cab,a+g+0.05,b-g-0.05,0.055,0.075,y0+0.05,y1-0.05); kn((a+b)/2,(y0+y1)/2); } };
+  const run=(ax,a,b,c,s,stack)=>{ const n=Math.max(1,Math.round((b-a)/1.45)); for(let i=0;i<n;i++){ const x0=a+(b-a)*i/n, x1=a+(b-a)*(i+1)/n;
+    if(i===stack){ [[K+0.05,0.94],[0.99,1.57],[1.62,2.2],[2.26,Yc-0.05]].forEach(([y0,y1])=>front(ax,x0,x1,c,y0,y1,s)); continue; } front(ax,x0,x1,c,K+0.05,2.2,s); front(ax,x0,x1,c,2.26,Yc-0.05,s); } };
+  run('u',3.98,5.19,D-0.06,1); run('u',7.22,13.5,D-0.06,1,2);   // drawers just right of the sink
+  run('v',5.55,8.58,13.62,-1);
+  // uppers from the dashed lines on the plan, kept clear of the window
+  const up=(u0,u1,v0,v1,y0)=>p(M.cab,u0,u1,v0,v1,y0,7.1); up(3.98,6.95,B,1.5,4.5); up(11.35,E,B,1.5,4.5); up(14.58,E,1.5,2.96,4.5); up(14.58,E,2.96,5.52,5.9); up(14.58,E,5.52,8.6,4.5); up(0.62,3.95,B,1.5,6.1);
+  const ups=(ax,a,b,c,s,y0)=>{ const n=Math.max(1,Math.round((b-a)/1.45)); for(let i=0;i<n;i++) front(ax,a+(b-a)*i/n,a+(b-a)*(i+1)/n,c,y0+0.04,7.06,s); };
+  ups('u',3.98,6.95,1.5,1,4.5); ups('u',11.35,14.5,1.5,1,4.5); ups('v',5.55,8.58,14.58,-1,4.5); ups('v',2.98,5.5,14.58,-1,5.9); ups('u',0.62,3.95,1.5,1,6.1);
+  // fridge, dishwasher and gas range (in the inspection report; finishes are a guess)
+  p(M.steel,0.66,3.9,0.6,2.95,0.1,5.75); p(M.black,0.7,3.86,2.95,2.99,0.1,0.2,true); p(M.steel,0.68,3.88,2.98,3.12,0.25,3.95); p(M.steel,0.68,3.88,2.98,3.12,4.0,5.72); p(M.knob,3.55,3.65,3.12,3.24,1.9,3.7,true); p(M.knob,3.55,3.65,3.12,3.24,4.2,5.3,true);
+  p(M.steel,5.22,7.17,0.6,2.45,0.3,2.86); p(M.black,5.22,7.17,2.45,2.47,2.5,2.84,true); p(M.knob,5.45,6.95,2.45,2.57,2.34,2.42,true); p(M.toe,5.22,7.17,0.6,2.2,0.05,0.3);
+  // Frigidaire Gallery slide-in gas range: controls on the front, five burners, bowed handles, no backguard
+  { const f=13.45, hb=(y,r)=>{ F1.round(M.chrome,f-0.17,y,4.24,r,r,1.7,'v'); [[3.22,0.62],[5.26,-0.62]].forEach(([v])=>F1.round(M.chrome,f-0.08,y,v,r*0.9,r*0.9,0.2,'u')); [3.31,5.17].forEach(v=>p(M.chrome,f-0.16,f-0.08,v-0.13,v+0.13,y-r*0.8,y+r*0.8,true)); };
+    p(M.black,f+0.04,E,3.02,5.46,0.05,0.14); p(M.steel,f,E,2.99,5.49,0.14,3.0); p(M.steel,f-0.06,f+0.12,2.99,5.49,2.52,3.03); p(M.black,f-0.005,f,3.0,5.48,2.44,2.52,true);
+    p(M.black,f-0.03,f,3.05,5.43,0.86,2.18,true); p(M.steel,f-0.03,f,3.0,5.48,2.18,2.44,true); p(M.steel,f-0.03,f,3.0,5.48,0.16,0.82,true); hb(2.3,0.045); hb(0.68,0.04);
+    p(M.black,f-0.075,f-0.06,3.84,4.64,2.6,2.95,true); p(M.lamp,f-0.08,f-0.075,4.16,4.36,2.8,2.87,true); for(let i=0;i<2;i++) for(let j=0;j<5;j++) p(M.knob,f-0.08,f-0.075,4.08+j*0.08,4.1+j*0.08,2.66+i*0.06,2.68+i*0.06,true);
+    [3.22,3.5,4.84,5.08,5.32].forEach(v=>{ F1.round(M.black,f-0.075,2.78,v,0.115,0.115,0.03,'u'); F1.round(M.chrome,f-0.15,2.78,v,0.085,0.1,0.14,'u'); p(M.steel,f-0.23,f-0.2,v-0.02,v+0.02,2.7,2.86,true); });
+    p(M.black,f+0.12,E-0.06,3.0,5.48,3.0,3.05); p(M.black,E-0.27,E-0.06,3.0,5.48,3.05,3.2,true); p(M.black,E-0.3,E-0.06,3.9,4.58,3.2,3.27,true);
+    [[14.0,3.42,0.17],[14.85,3.42,0.12],[14.0,5.06,0.2],[14.85,5.06,0.1]].forEach(([u,v,r])=>{ F1.round(M.knob,u,3.065,v,r+0.03,r+0.03,0.03); F1.round(M.toe,u,3.095,v,r,r,0.04); });
+    p(M.toe,14.1,14.75,4.15,4.33,3.05,3.11,true);
+    [[3.04,3.82],[3.86,4.62],[4.66,5.44]].forEach(([a,b],i)=>{ const u0=f+0.16,u1=E-0.32,m=(a+b)/2,y0=3.14,y1=3.19, g=(...z)=>p(M.toe,...z,y0,y1,true); g(u0,u1,a,a+0.04); g(u0,u1,b-0.04,b); g(u0,u0+0.04,a,b); g(u1-0.04,u1,a,b); g((u0+u1)/2-0.02,(u0+u1)/2+0.02,a,b);
+      if(i===1){ g(u0,u1,m-0.09,m-0.06); g(u0,u1,m+0.06,m+0.09); g(u0+0.4,u0+0.43,a,b); g(u1-0.43,u1-0.4,a,b); } else { g(u0,u1,m-0.02,m+0.02); g(u0+0.38,u0+0.41,a,b); g(u1-0.41,u1-0.38,a,b); }
+      [[u0+0.02,a+0.02],[u0+0.02,b-0.02],[u1-0.02,a+0.02],[u1-0.02,b-0.02]].forEach(([u,v])=>p(M.toe,u-0.02,u+0.02,v-0.02,v+0.02,3.05,y0,true)); }); }
+  // over the range microwave (Frigidaire Gallery, replaced the hood 12/25/26): size, keypad side and stainless finish are a guess until the label is in
+  { const f=E-1.25, y0=4.5, y1=5.88; p(M.steel,f,E,2.99,5.49,y0,y1); p(M.steel,f-0.06,f,3.0,4.86,y0+0.03,y1-0.13,true); p(M.black,f-0.075,f-0.06,3.14,4.6,y0+0.15,y1-0.25,true);
+    p(M.black,f-0.06,f,4.88,5.48,y0+0.03,y1-0.13,true); p(M.knob,f-0.2,f-0.14,4.68,4.76,y0+0.14,y1-0.24,true); [y0+0.18,y1-0.34].forEach(y=>p(M.knob,f-0.15,f-0.06,4.69,4.75,y,y+0.06,true));
+    p(M.steel,f-0.066,f-0.06,4.98,5.38,y1-0.36,y1-0.24,true); for(let i=0;i<4;i++) for(let j=0;j<3;j++) p(M.knob,f-0.066,f-0.06,5.0+j*0.13,5.09+j*0.13,y0+0.16+i*0.17,y0+0.25+i*0.17,true);
+    for(let i=0;i<3;i++) p(M.black,f-0.01,f,3.1,5.38,y1-0.1+i*0.03,y1-0.085+i*0.03,true); } }
+// bathroom fixtures from the plan
+function toilet(F,u0,u1,v0,v1,back){ const m=(v0+v1)/2, n=back>0; F.put(M.por,n?u1-0.65:u0,n?u1:u0+0.65,v0,v1,1.25,2.45); F.put(M.por,n?u0+0.55:u0+0.6,n?u1-0.6:u1-0.55,m-0.4,m+0.4,0.05,1.2); F.put(M.por,n?u0:u0+0.6,n?u1-0.6:u1,m-0.62,m+0.62,1.15,1.38); }
+{ const p=F1.put; [[15.9,16.15,0.5,5.42],[18.2,18.45,0.5,5.42],[16.15,18.2,0.5,0.8],[16.15,18.2,5.1,5.42]].forEach(r=>p(M.por,...r,0.05,1.65)); p(M.por,16.15,18.2,0.8,5.1,0.05,0.45);
+  p(M.steel,17.1,17.25,0.5,0.95,2.1,2.25,true); p(M.steel,17.12,17.23,0.48,0.85,6.3,6.42,true); p(M.steel,17,17.35,0.75,1.05,6.1,6.3,true);
+  toilet(F1,21.15,23.5,1.45,2.75,1);
+  // white vanity with false fronts over two door pairs, a drawer between; cultured marble top with an oval bowl
+  p(M.white,21.65,23.53,3.35,8.55,0.3,2.7); p(M.toe,21.85,23.53,3.35,8.55,0.05,0.3); p(M.por,21.55,23.53,3.3,8.6,2.7,2.83); p(M.por,23.45,23.53,3.3,8.6,2.83,3.1,true);
+  { const fr=(v0,v1,y0,y1,kv)=>{ p(M.edge,21.635,21.65,v0,v1,y0,y1,true); p(M.white,21.6,21.64,v0+0.03,v1-0.03,y0+0.03,y1-0.03,true); if(kv){ F1.round(M.chrome,21.56,y1-y0>0.8?y1-0.3:(y0+y1)/2,kv,0.045,0.045,0.08,'u'); } };
+    [[3.42,5.3],[6.6,8.48]].forEach(([a,b])=>{ const m=(a+b)/2; fr(a,b,2.15,2.62); fr(a,m,0.36,2.1,m-0.13); fr(m,b,0.36,2.1,m+0.13); }); fr(5.4,6.5,2.15,2.62,5.95); fr(5.4,6.5,0.36,2.1,6.3); }
+  for(let k=0;k<3;k++){ F1.round(M.shade,22.5,2.834+k*0.001,4.7,0.62-k*0.16,0.62-k*0.16,0.004); } F1.round(M.chrome,22.5,2.84,4.7,0.06,0.06,0.006);
+  F1.round(M.chrome,23.2,2.98,4.7,0.07,0.05,0.3); p(M.chrome,22.85,23.2,4.66,4.74,3.05,3.11,true); [4.35,5.05].forEach(v=>F1.round(M.chrome,23.2,2.92,v,0.09,0.07,0.18));
+  p(M.mirror,23.49,23.53,3.6,7.9,4.12,6.35,true);
+  p(M.chrome,23.4,23.53,5.0,7.0,6.62,6.78,true); [5.3,6.0,6.7].forEach(v=>{ F1.round(M.chrome,23.3,6.74,v,0.03,0.03,0.3,'u'); F1.round(M.lamp,23.15,6.55,v,0.24,0.1,0.42); });
+  [[15.9,23.53,0.47,0.55],[23.46,23.54,0.5,8.6],[15.85,15.93,5.5,8.6]].forEach(r=>p(M.white,...r,3.96,4.1,true));                 // chair rail on top of the wainscot
+  p(M.por,15.75,15.9,0.5,5.42,1.65,6.6,true); p(M.por,15.9,18.45,0.47,0.5,1.65,6.6,true);                                              // fiberglass surround
+  // blinds in the window, half open
+  for(let y=3.15;y<6.75;y+=0.17) p(M.white,18.5,21.5,0.36,0.44,y,y+0.03,true); }
+// hall wall by the bathroom: thermostat, black switch plate and the door chime
+{ const p=F1.put; p(M.white,22.55,22.95,8.945,9.03,4.85,5.2,true); p(M.toe,22.6,22.78,9.03,9.035,4.98,5.14,true); p(M.black,23.05,23.3,8.945,8.965,4.45,4.85,true); p(M.por,22.2,22.5,8.945,9.12,6.45,7.35,true); }
+// living room: exposed beams running to the fireplace wall and a thin wood strip where wall meets ceiling (two beams in the photo, the third by spacing)
+{ const p=F1.put; [7.75,13.1,18.45].forEach(v=>{ p(M.stain,23.82,37.6,v-0.27,v+0.27,7.42,7.97,true); p(M.stain,23.82,37.6,v-0.31,v+0.31,7.88,7.97,true); });
+  [[23.81,37.6,0.47,0.53],[23.81,37.6,23.82,23.88],[37.52,37.58,0.5,9.6],[37.52,37.58,15.0,23.85],[23.81,23.87,0.5,23.85]].forEach(r=>p(M.stain,...r,7.82,7.97,true)); }
+// fireplace: brick face up to a stained mantel, white wall above, raised brick hearth with a slate top
+{ const p=F1.put, x0=37.3, x1=38.2, h=0.72; p(M.brick,x0,x1,9.65,10.75,0.05,4.3); p(M.brick,x0,x1,13.85,14.95,0.05,4.3); p(M.brick,x0,x1,10.75,13.85,3.25,4.3); p(M.black,37.95,x1,10.75,13.85,0.05,3.25); p(M.black,37.36,37.97,10.72,10.77,h,3.25,true); p(M.black,37.36,37.97,13.83,13.88,h,3.25,true);
+  p(M.brick,35.95,x0,9.65,14.95,0.05,h-0.1); p(M.stone,35.88,37.95,9.6,15.0,h-0.1,h); p(M.live,x0+0.05,x1,9.65,14.95,4.5,7.97); p(M.stain,36.8,x0+0.06,9.4,15.2,4.36,4.52); p(M.stain,36.98,x0+0.02,9.5,15.1,4.22,4.36);
+  p(M.toe,37.45,37.9,11.5,13.1,h+0.12,h+0.18,true); for(let v=11.55;v<13.1;v+=0.25) p(M.toe,37.42,37.88,v,v+0.04,h,h+0.3,true); }
+// stairs up from the front entry: 4 steps, a landing, 6 more. You still ride them the way you did: walk in and you are upstairs.
+{ const p=F1.put, R=0.75, tread=(u0,u1,v0,v1,y)=>{ p(M.stair,u0,u1,v0,v1,0.05,y-0.1,true); p(M.stair,u0-0.07,u1+0.04,v0-0.02,v1+0.07,y-0.1,y,true); };
+  for(let i=0;i<4;i++) tread(17.12+0.8*i,17.92+0.8*i,17.06,20.2,R*(i+1));
+  tread(20.32,23.52,17.1,20.2,R*5);
+  for(let j=1;j<=6;j++){ const v1=17.1-0.84*(j-1), v0=v1-0.84, y=R*(5+j); p(M.stair,20.45,23.5,v0,v1,y-R-0.1,y-0.1,true); p(M.stair,20.45,23.5,v0,v1+0.08,y-0.1,y,true); }
+  // railing on the open side
+  const post=(u,y0,y1)=>p(M.stain,u-0.15,u+0.15,19.98,20.28,y0,y1,true); post(17.3,0.05,4.0); post(20.5,3.75,7.0); post(23.3,3.75,7.0);
+  for(let i=0;i<4;i++) for(const k of [0.25,0.75]){ const u=17.12+0.8*(i+k); if(u<17.6) continue; p(M.stain,u-0.05,u+0.05,20.08,20.18,R*(i+1),3.0+(u-17.3)*0.9375+0.05,true); }
+  F1.beam(M.stair,[17.3,3.15,20.13],[20.5,6.15,20.13],0.17,0.2);
+  for(let u=20.95;u<23.2;u+=0.42) p(M.stain,u-0.05,u+0.05,20.08,20.18,3.75,6.6,true); p(M.stair,20.5,23.4,20.03,20.23,6.6,6.75,true); }
+
+// wall rail beside the upper run, in two parts so it splits with the floors
+F1.beam(M.stair,[23.3,6.75,17.1],[23.3,7.9,15.82],0.16,0.16); F2.beam(M.stair,[23.3,-1.1,15.82],[23.3,2.25,12.1],0.16,0.16);
+
+// ---------- 2nd floor ----------
+[[0.2,2.4,2.9,21.1],[2.4,20.45,0.2,21.1],[23.42,35.6,0.2,21.1],[35.6,37.8,2.9,21.1],[20.45,23.42,0.2,12.1]].forEach(r=>F2.flat(M.wood,...r,Y));
+F2.flat(M.marble,23.85,27.8,0.2,8.3,YT); F2.put(M.steel,27.74,27.86,0.72,3.02,0.03,0.075,true);   // bathroom, with a metal strip where it meets the wood
+[[0.2,2.6,2.9,21.1],[2.6,35.4,0.2,21.1],[35.4,37.8,2.9,21.1]].forEach(r=>F2.flat(M.ceil,...r,7.3,true));
+doorway(F2,wall2,M.stain,'u',15.0,17.662,8.201,8.525,'open');
+doorway(F2,wall2,M.stain,'u',14.784,17.41,11.763,12.05,'open');
+doorway(F2,wall2,M.stain,'u',18.129,19.928,11.763,12.05,'door');
+doorway(F2,wall2,M.stain,'v',8.669,11.439,25.827,26.115,'open');
+doorway(F2,wall2,M.stain,'v',0.719,3.022,27.662,27.95,'open');
+doorway(F2,wall2,M.stain,'v',2.086,7.302,20.863,21.151,'slide');
+doorway(F2,wall2,M.stain,'v',14.964,20.18,17.626,17.95,'slide');
+doorway(F2,wall2,M.stain,'v',14.029,19.245,25.396,25.719,'slide');
+windows(F2,RP.HS.fp2,2.6,37.95,21.22,()=>M.stain,o=>!(o.a[1]<1&&o.a[0]>23&&o.a[0]<28));
+toilet(F2,24.02,26.3,0.85,2.1,-1);
+{ const p=F2.put; p(M.white,24.02,25.85,2.7,4.6,0.05,2.65); p(M.por,24.0,25.95,2.62,4.68,2.65,2.78); p(M.knob,24.5,25.5,3.1,4.2,2.78,2.8); F2.round(M.chrome,24.2,2.95,3.65,0.07,0.05,0.34); p(M.chrome,24.2,24.6,3.61,3.69,3.05,3.12,true); p(M.mirror,24.01,24.04,2.8,4.5,3.5,6.0,true);
+  p(M.por,24.84,27.64,5.3,8.18,0.05,0.4); p(M.glass,24.84,27.64,5.3,5.36,0.4,6.2,true);
+  // white surround, yellow wall above it, chrome framed sliding doors, hand shower
+  p(M.por,24.7,27.7,8.1,8.21,0.4,6.0,true); p(M.por,27.58,27.68,5.36,8.2,0.4,6.0,true); p(M.por,24.76,24.88,5.36,8.2,0.4,6.0,true);
+  p(M.chrome,24.84,27.64,5.26,5.4,6.1,6.24,true); p(M.chrome,24.84,27.64,5.26,5.4,0.4,0.48,true); [24.84,26.18,27.58].forEach(u=>p(M.chrome,u,u+0.06,5.28,5.38,0.45,6.15,true)); p(M.chrome,25.1,26.0,5.22,5.26,3.2,3.26,true);
+  F2.round(M.chrome,27.45,6.35,6.9,0.04,0.04,0.4,'u'); F2.round(M.chrome,27.2,6.25,6.9,0.16,0.08,0.12); p(M.chrome,27.42,27.45,6.94,6.98,3.6,6.3,true); F2.round(M.chrome,27.58,3.6,6.9,0.18,0.18,0.06,'u');
+  F2.round(M.black,26.2,7.22,6.8,0.18,0.2,0.16); F2.round(M.lamp,26.2,6.95,6.8,0.13,0.13,0.4); }
+// primary bedroom: the white ceiling fan with a brass hub in the listing photo
+{ const u=31.8, v=10.6; F2.round(M.white,u,7.1,v,0.12,0.25,0.4); F2.round(M.brass,u,6.72,v,0.3,0.36,0.3); F2.round(M.lamp,u,6.42,v,0.2,0.3,0.28); for(let k=0;k<5;k++){ const a=k*1.2566, g=new THREE.BoxGeometry(1.75,0.03,0.45), o=new THREE.Mesh(g,M.white); g.translate(1.3,0,0); o.rotation.y=a; o.position.set(u,6.78,v); o.castShadow=true; o.userData.noEdge=o.userData.noWalk=true; o.raycast=()=>{}; F2.G.add(o); } }
+// the sill on top of the foundation, so no daylight shows between the basement wall and the floor above
+[[0.03,38,0.03,0.72],[0.03,38,23.62,24.3],[0.03,0.72,0.72,23.62],[37.32,38,0.72,23.62]].forEach(r=>F1.put(M.white,...r,-1.1,-0.88,true));
+F1.build(); F2.build();
+
+// ---------- room names on the floor, for the views from above ----------
+const names=[]; function name(F,t,u,v,w){ const c=document.createElement('canvas'); c.width=512; c.height=96; const g=c.getContext('2d'); g.font='600 52px Archivo, system-ui, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#2a2018'; g.fillText(t,256,50);
+  const x=new THREE.CanvasTexture(c); x.encoding=THREE.sRGBEncoding; x.anisotropy=4; const geo=new THREE.PlaneGeometry(w,w*96/512); geo.rotateX(-Math.PI/2); const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:x,transparent:true,opacity:0.72,depthWrite:false})); o.position.set(u,0.09,v); o.raycast=()=>{}; o.userData.noEdge=true; o.renderOrder=2; F.G.add(o); names.push(o); }
+name(F1,'Kitchen',7.6,7.6,8); name(F1,'Dining',7.6,18.3,8); name(F1,'Living room',30.6,12.2,10); name(F1,'Bath',20.1,3.4,3.6); name(F1,'Porch',-8,4.8,8);
+name(F2,'Back bedroom',9,6.6,10); name(F2,'Front bedroom',8.6,16.4,10); name(F2,'Primary bedroom',31.8,11,10); name(F2,'Hall',19.6,10.2,5);
+// walking: no names underfoot and no drafting lines on the walls
+RPX.onFrame(()=>{ const w=RP.WALKING, open=!w&&(!RP.roof.visible||RP.f2.position.y>9.5); if(open!==names.open){ names.open=open; names.forEach(o=>{ o.visible=open; }); }
+  if(w===names.w) return; names.w=w; RP.interior.edges.forEach(m=>{ m.visible=!w; }); if(window.__techEdge) window.__techEdge.visible=!w; });
+window.RPInterior={F1,F2,M,level,canvasTex,std,patch};
+window.__shadowDirty&&window.__shadowDirty(); RP.requestRender();
+});
+
+})();
+/* ===== x/basement-finish.js ===== */
+;(function(){
+/* 12/25/26 Basement surfaces, from Hinksy's 40 photos (12/10/26). The layout stays in main/house/basement.js; this file dresses it:
+   dark gray loop carpet, white textured walls over blue gray with a white chair rail and base, drop ceiling with light panels,
+   oak bar, white accordion doors, carpeted stair with a wood rail; bare joists, center beam and stained concrete on the utility side.
+   Estimates: rail height, ceiling grid and light spots, joist spacing (16 in.). */
+RPX.ready(RP=>{ const I=window.RPInterior; if(!I) return;
+const THREE=RP.THREE, {level,canvasTex,std,patch,M}=I, BF=RP.BF, W=0.7, FV=23.64, DW=12.65, CY=-1.55, B=level(RP.base), p=B.put;
+let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const dots=(g,S,n,f)=>{ for(let k=0;k<n;k++){ const w=f(g); g.fillRect(rnd()*S,rnd()*S,w,w); } };
+const carpet=std('cp',{map:canvasTex(512,1.6,(g,S)=>{ g.fillStyle='#4b4947'; g.fillRect(0,0,S,S); dots(g,S,26000,c=>{ const v=rnd(); c.fillStyle=v<0.5?'rgb(27 26 25 / .5)':v<0.9?'rgb(128 126 124 / .4)':'rgb(160 150 140 / .4)'; return 1.5+rnd()*2; }); })});
+const plaster=std('pl',{map:canvasTex(512,4,(g,S)=>{ g.fillStyle='#e6e1df'; g.fillRect(0,0,S,S); g.lineCap='round'; for(let k=0;k<900;k++){ const x=rnd()*S, y=rnd()*S, a=rnd()*6.28; g.strokeStyle=rnd()<0.5?'rgb(255 255 255 / .22)':'rgb(176 166 166 / .16)'; g.lineWidth=3+rnd()*8; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*24,y+Math.sin(a)*24); g.stroke(); } })});
+const tile=std('dc',{map:canvasTex(1024,4,(g,S)=>{ g.fillStyle='#dcd9d1'; g.fillRect(0,0,S,S); dots(g,S,2600,c=>{ c.fillStyle='rgb(92 88 80 / .5)'; return 1.5+rnd()*4; }); g.fillStyle='#f1f0ec'; [0,S/2].forEach(x=>g.fillRect(x,0,20,S)); g.fillRect(0,0,S,20); g.fillStyle='rgb(60 58 54 / .35)'; [20,S/2+20].forEach(x=>g.fillRect(x,0,3,S)); g.fillRect(0,20,S,3); })});
+const blue=std('p',{color:0x9aa2ad}), wood=std('p',{color:0xb18d63}), under=std('p',{color:0xa27a4e}), panel=new THREE.MeshBasicMaterial({color:0xfdfdf6});
+
+// ---------- finished side ----------
+B.flat(carpet,W,14.5,W,DW-0.35,BF+0.07); B.flat(carpet,W,20.35,DW-0.35,FV,BF+0.07); B.flat(carpet,20.35,23.4,DW-0.35,FV,BF+0.07);
+// a wall skin along u or v at c, facing dir s: blue gray below the rail, textured white above. low=false: white all the way (stairwell, over the door)
+function wall(ax,a,b,c,s,y0=BF,low=true){ const q=(m,z,y1,y2)=>{ const c0=Math.min(c,c+s*z), c1=Math.max(c,c+s*z); ax==='u'?p(m,a,b,c0,c1,y1,y2,true):p(m,c0,c1,a,b,y1,y2,true); };
+  if(!low){ q(plaster,0.03,y0,CY); return; } q(blue,0.03,BF,BF+2.75); q(plaster,0.03,BF+2.75,CY); q(M.white,0.09,BF+2.7,BF+2.82); q(M.white,0.06,BF+2.62,BF+2.92); q(M.white,0.06,BF,BF+0.42); }
+wall('v',W,FV,W,1); wall('u',W,23.4,FV,-1); wall('u',W,10.5,W,1); wall('u',12.9,14.5,W,1); wall('u',10.5,12.9,W,1,BF,true); wall('v',W,DW,14.5,-1); wall('u',14.5,16.35,DW,1); wall('u',19.65,20.35,DW,1); wall('u',16.35,19.65,DW,1,BF+6.8,false); wall('v',DW-0.35,FV,23.4,-1,BF,false);
+// drop ceiling, left open over the stair, with a white edge around the opening
+[[W,14.5,W,DW-0.35],[W,20.35,DW-0.35,FV],[20.35,23.4,20.6,FV]].forEach(r=>B.flat(tile,...r,CY,true));
+p(M.white,20.3,20.4,DW,20.6,CY-0.03,-0.95,true); p(M.white,20.35,23.4,20.55,20.65,CY-0.03,-0.95,true);
+[[4,17.5],[12,17.5],[4,7.5],[17,20],[10,9.5]].forEach(([u,v])=>{ const o=B.flat(panel,u-0.92,u+0.92,v-1.9,v+1.9,CY-0.01,true); o.receiveShadow=false; });
+// casing and the accordion doors, folded back to each side
+[[16.35,16.6],[19.4,19.65]].forEach(([a,b])=>p(M.white,a,b,DW-0.4,DW+0.08,BF,BF+7,true)); p(M.white,16.35,19.65,DW-0.4,DW+0.08,BF+6.75,BF+7,true);
+for(let i=0;i<5;i++){ p(M.white,16.62+i*0.09,16.66+i*0.09,DW-0.33,DW-0.02,BF+0.08,BF+6.7,true); p(M.white,18.93+i*0.09,18.97+i*0.09,DW-0.33,DW-0.02,BF+0.08,BF+6.7,true); }
+p(M.white,15.4,15.75,DW+0.03,DW+0.09,BF+4.7,BF+4.95,true); p(M.toe,15.46,15.6,DW+0.09,DW+0.095,BF+4.8,BF+4.9,true);   // thermostat
+// stair: carpet over every tread and riser, white stringer on the room side, wood rail on the wall
+{ const n=12, v0=12.3, run=0.85, rise=-BF/n; for(let i=0;i<n;i++){ const y=-(i+1)*rise; if(y<BF+0.1) break; p(carpet,20.3,23.38,v0+i*run-0.02,v0+(i+1)*run+0.1,y-0.13,y+0.07,true); p(carpet,20.36,23.38,v0+(i+1)*run-0.02,v0+(i+1)*run+0.03,y-rise,y-0.05,true); if(v0+i*run>=DW) p(M.white,20.3,20.36,v0+i*run,v0+(i+1)*run+0.1,y-0.35,y-0.13,true); }
+  B.beam(wood,[23.2,-0.55+2.9,12.5],[23.2,BF+3.3,22.0],0.14,0.12); }
+// oak bar: framed panels under the dark top, black foot rail
+{ const z=6.4; p(M.cab,7.28,14.32,4.58,z+0.02,BF+0.05,BF+3.59,true); for(let i=0;i<5;i++){ const a=7.35+i*1.39, b=a+1.32; p(M.groove,a+0.17,b-0.17,z+0.02,z+0.03,BF+0.75,BF+3.3,true); p(M.cab,a+0.23,b-0.23,z+0.03,z+0.07,BF+0.81,BF+3.24,true); }
+  p(M.cab,7.28,14.32,z+0.02,z+0.1,BF+0.05,BF+0.4,true); B.round(M.black,10.8,BF+0.55,z+0.4,0.05,0.05,6.9,'u'); [7.6,10.8,14.0].forEach(u=>p(M.black,u-0.03,u+0.03,z+0.05,z+0.42,BF+0.5,BF+0.58,true)); }
+B.build();
+
+// ---------- utility side: framing overhead. Only while walking, or it would hide the basement from above ----------
+const T=level(RP.base); [[14.9,20.3,W,12.0],[23.8,37.3,W,12.0],[23.8,37.3,12.5,FV]].forEach(([a,b,v0,v1])=>{ for(let u=a+0.2;u<b;u+=1.333) T.put(wood,u,u+0.13,v0,v1,-1.72,-0.93,true); T.flat(under,a,b,v0,v1,-0.925,true); });
+T.put(wood,14.9,20.3,12.0,12.3,-1.95,-0.95,true); T.put(wood,23.8,37.3,12.0,12.45,-1.95,-0.95,true); T.build();
+RPX.onFrame(()=>{ if(T.G.visible!==RP.WALKING) T.G.visible=RP.WALKING; });
+
+// ---------- everything else down here gets the same indoor bounce light as the rooms ----------
+const outside=new Set(RP.glassMats); RP.local.traverse(o=>{ let q=o; while(q&&q!==RP.base) q=q.parent; if(!q&&o.material) [].concat(o.material).forEach(m=>outside.add(m)); });
+const seen=new Set(); RP.base.traverse(o=>{ if(o.isMesh) o.receiveShadow=false;   // no sun gets down here; the shadow map only drew bands on the walls
+  const m=o.material; if(!o.isMesh||!m||!m.isMeshLambertMaterial||m.transparent||seen.has(m)||outside.has(m)||m.userData.inside) return; seen.add(m); patch(m,'bf'); });
+window.__shadowDirty&&window.__shadowDirty(); RP.requestRender();
+});
+})();
+/* ===== x/yard-finish.js ===== */
+;(function(){
+/* 12/24/26 The yard up close.
+   1. Turf: inside the lot the 6 in. photo pixels turn to mush near the ground, so the lawn gets clumps, blades and small tone
+      shifts that hold from about 10 to 300 ft. The photo still sets the color.
+   2. Shrubs under the front windows. Their spots and kind are a guess, there to ground the house; not a record of what grows there.
+   3. The trees on this lot, from the LiDAR, stay up when the Trees layer is off. The removed front-yard trees stay out. */
+RPX.ready(RP=>{
+const THREE=RP.THREE, L=RP.local, X=window.__T3, SNOW=X&&X.U?X.U.snow:{value:0}, NIGHT=X&&X.U?X.U.night:{value:0};
+
+// ---------- 1. turf ----------
+const uTInv={value:new THREE.Matrix4()}; L.updateMatrixWorld(true); uTInv.value.copy(L.matrixWorld).invert();
+const TURF=`
+{ vec2 q=(uTInv*vec4(vDW,1.0)).xz; vec2 e=min(q-vec2(-79.0,-124.0),vec2(73.0,76.0)-q); float inL=smoothstep(-2.0,6.0,min(e.x,e.y));
+  float d=distance(vDW,cameraPosition), k=inL*(1.0-smoothstep(150.0,330.0,d))*(1.0-uTSnow)*(1.0-gdPave);
+  vec3 c=diffuseColor.rgb; float lum=dot(c,vec3(0.3,0.59,0.11)); k*=smoothstep(0.012,0.05,lum);
+  if(k>0.001){ vec2 p=vDW.xz; float near=1.0-smoothstep(35.0,110.0,d);
+    float a=gN(p*0.22+3.0), b=gN(p*0.75+gN(p*0.4)*1.6), s=gN(vec2(p.x*2.6+b*1.5,p.y*2.1)), f=gN(vec2(p.x*9.0+s*2.0,p.y*5.5));
+    vec3 turf=mix(vec3(0.105,0.135,0.045),vec3(0.185,0.185,0.075),smoothstep(0.25,0.8,a*0.6+b*0.4))*clamp(lum/0.15,0.0,1.5);
+    vec3 o=mix(c,turf,0.42); o*=(0.80+0.24*b+0.18*s)*mix(1.0,0.74+0.52*f,near); diffuseColor.rgb=mix(c,o,k); } }`;
+function turf(){ const m=RP.tNear&&RP.tNear.material; if(!m||!m.userData.lawn) return false; if(m.userData.turf) return true; m.userData.turf=1;
+  const prev=m.onBeforeCompile, pk=m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile=(sh,r)=>{ prev.call(m,sh,r); Object.assign(sh.uniforms,{uTInv,uTSnow:SNOW,uTOn});
+    // after the lawn patch and the surface sorting, before the survey grid and snow
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform mat4 uTInv; uniform float uTSnow,uTOn;').replace('#include <color_fragment>','#include <color_fragment>\nif(uTOn>0.5)'+TURF); };
+  m.customProgramCacheKey=()=>pk()+'|turf'; m.needsUpdate=true; RP.requestRender(); return true; }
+const uTOn={value:1}; let n=0; const iv=setInterval(()=>{ if(turf()||++n>120) clearInterval(iv); },500);
+RPX.onFrame(()=>{ if(RP.tNear) uTOn.value=RP.tNear.material.map===RP.texNear?1:0; });   // the old maps are left alone
+
+// ---------- 2. shrubs ----------
+const site=new THREE.Group(); site.userData.noFade=true; RP.site.add(site);
+let seed=23; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function shrubGeo(){ const parts=[]; for(let i=0;i<7;i++){ const g=new THREE.IcosahedronGeometry(0.5+0.18*rnd(),2), a=i/7*6.283, r=i?0.42:0; const P=g.attributes.position;
+    for(let k=0;k<P.count;k++){ const x=P.getX(k),y=P.getY(k),z=P.getZ(k), j=1+0.10*Math.sin(x*17+y*11)*Math.sin(z*19+y*7); P.setXYZ(k,x*j+Math.cos(a)*r,y*j*0.9+0.42+(i?0:0.16),z*j+Math.sin(a)*r); }
+    parts.push(g.index?g.toNonIndexed():g); }
+  const pos=[], col=[]; parts.forEach(g=>{ const P=g.attributes.position; for(let k=0;k<P.count;k++){ const y=P.getY(k), c=(0.45+0.6*Math.min(1,Math.max(0,y)))*(0.85+0.3*rnd()); pos.push(P.getX(k),y,P.getZ(k)); col.push(c,c,c); } g.dispose(); });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals(); return g; }
+const spots=[[1.6,2.0],[4.4,1.6],[7.4,1.75],[10.4,1.6],[13.6,1.9],[24.4,1.9],[27.2,1.6],[30.3,1.75],[33.3,1.6],[36.4,2.0]];
+const shrubMat=new THREE.MeshLambertMaterial({color:0x4c6a35,vertexColors:true}), shrubs=new THREE.InstancedMesh(shrubGeo(),shrubMat,spots.length);
+shrubs.castShadow=shrubs.receiveShadow=true; shrubs.raycast=()=>{}; shrubs.frustumCulled=false; site.add(shrubs);
+// a mulch bed under them, following the ground
+const bedMat=new THREE.MeshLambertMaterial({color:0x6b3426});   // red brown bark mulch
+[[0.2,15.4],[22.4,37.9]].forEach(([u0,u1])=>{ const N=24, pos=[], idx=[]; for(let i=0;i<=N;i++){ const u=u0+(u1-u0)*i/N, w=2.9+0.35*Math.sin(u*1.3)+0.2*Math.sin(u*3.1); [24.3,24.3+w*Math.min(1,Math.min(i,N-i)*0.5+0.35)].forEach(v=>{ const p=L.localToWorld(new THREE.Vector3(u,0,v)); pos.push(p.x,RP.TH(p.x,p.z)+0.12,p.z); }); }
+  for(let i=0;i<N;i++){ const a=i*2; idx.push(a,a+1,a+2,a+2,a+1,a+3); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const N3=g.attributes.normal; for(let i=0;i<N3.count;i++) if(N3.getY(i)<0) N3.setXYZ(i,-N3.getX(i),-N3.getY(i),-N3.getZ(i));
+  const o=new THREE.Mesh(g,bedMat); bedMat.side=THREE.DoubleSide; o.receiveShadow=true; o.raycast=()=>{}; site.add(o); });
+function place(){ const m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), Y=new THREE.Vector3(0,1,0); seed=91;
+  spots.forEach(([u,r],i)=>{ const p=L.localToWorld(new THREE.Vector3(u,0,24.4+1.45+0.25*rnd())); p.y=RP.TH(p.x,p.z)-0.1; q.setFromAxisAngle(Y,rnd()*6.28); s.set(r*1.0,r*(0.92+0.2*rnd()),r*1.0); m.compose(p,q,s); shrubs.setMatrixAt(i,m); const c=0.88+0.24*rnd(); shrubs.setColorAt(i,new THREE.Color(c,c,c*0.95)); });
+  shrubs.instanceMatrix.needsUpdate=true; if(shrubs.instanceColor) shrubs.instanceColor.needsUpdate=true; }
+place();
+const green=new THREE.Color(0x4c6a35), white=new THREE.Color(0xe8edf0);
+RPX.onFrame(()=>{ shrubMat.color.copy(green).lerp(white,Math.min(0.65,SNOW.value*0.65)).multiplyScalar(1-0.55*NIGHT.value); });
+
+// ---------- 3. this lot's own trees ----------
+// The photo was taken with the leaves off, so they stand bare like the woods around them; summer and fall add the crowns.
+function bareTree(){ const pos=[], nor=[], A=new THREE.Vector3(), B=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
+  const limb=(a,dir,len,r0,r1,sides)=>{ const b=a.clone().addScaledVector(dir,len); A.crossVectors(dir,Math.abs(dir.y)>0.95?new THREE.Vector3(1,0,0):up).normalize(); B.crossVectors(dir,A).normalize();
+    const ring=(c,r,k)=>{ const t=k/sides*Math.PI*2, n=A.clone().multiplyScalar(Math.cos(t)).addScaledVector(B,Math.sin(t)); return [c.clone().addScaledVector(n,r),n]; };
+    for(let k=0;k<sides;k++){ const [p0,n0]=ring(a,r0,k),[p1,n1]=ring(a,r0,k+1),[p2,n2]=ring(b,r1,k),[p3,n3]=ring(b,r1,k+1); [[p0,n0],[p2,n2],[p1,n1],[p1,n1],[p2,n2],[p3,n3]].forEach(([p,n])=>{ pos.push(p.x,p.y,p.z); nor.push(n.x,n.y,n.z); }); } return b; };
+  const grow=(a,dir,len,r,depth)=>{ let p=a, d=dir.clone(); const seg=depth>2?3:2; for(let i=0;i<seg;i++){ const r1=r*(1-0.26/seg*1.4); p=limb(p,d,len/seg,r,r1,depth>2?7:depth>1?5:3); r=r1; d.add(new THREE.Vector3((rnd()-0.5)*0.22,0.05,(rnd()-0.5)*0.22)).normalize();
+      if(depth>0&&(i>0||depth<3)){ const n=depth>2?2:1, a0=rnd()*6.28; for(let k=0;k<n;k++){ const t=a0+k*2.6, s=new THREE.Vector3(Math.cos(t),0.75+0.5*rnd(),Math.sin(t)).normalize(); grow(p,s.lerp(d,0.35).normalize(),len*(0.5+0.18*rnd()),r*0.5,depth-1); } } }
+    if(depth>0) for(let k=0;k<3;k++){ const t=rnd()*6.28, s=new THREE.Vector3(Math.cos(t)*0.6,0.9,Math.sin(t)*0.6).normalize(); grow(p,s.lerp(d,0.4).normalize(),len*(0.48+0.2*rnd()),r*0.62,depth-1); } };
+  grow(new THREE.Vector3(0,-0.01,0),new THREE.Vector3(0,1,0),0.52,0.0125,4);
+  let top=0, wide=0; for(let i=0;i<pos.length;i+=3){ top=Math.max(top,pos[i+1]); wide=Math.max(wide,Math.hypot(pos[i],pos[i+2])); } for(let i=0;i<pos.length;i++) pos[i]/=top;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.userData.wide=wide/top; return g; }
+const barkMat=new THREE.MeshLambertMaterial({color:0x81766a}); seed=5; const forms=[bareTree(),bareTree(),bareTree()];
+const bare=[], crowns=[]; let ver=-1; const leafy=()=>{ const r=document.querySelector('input[name="ds-season"]:checked'); return !!r&&/summer|fall/.test(r.value); };
+function lotTrees(){ if(!RP.iDec||!RP.TREES.length) return; bare.concat(crowns).forEach(o=>site.remove(o)); bare.length=crowns.length=0;
+  const inLot=t=>{ if(t.cut) return false; const p=L.worldToLocal(new THREE.Vector3(t.x,0,t.z)); return RP.inPoly(p.x,p.z,RP.Z.lot); }, m=new THREE.Matrix4(), c=new THREE.Color(), q=new THREE.Quaternion(), T=RP.TREES.filter(t=>inLot(t)&&!t.ev);
+  forms.forEach((g,f)=>{ const list=T.filter((t,i)=>i%3===f); if(!list.length) return; const o=new THREE.InstancedMesh(g,barkMat,list.length);
+    list.forEach((t,j)=>{ const w=Math.max(t.h*0.55,Math.min(t.h*0.95,Math.max(6,t.r)/g.userData.wide)); q.setFromAxisAngle(new THREE.Vector3(0,1,0),t.i*2.4); m.compose(new THREE.Vector3(t.x,RP.TH(t.x,t.z)-0.2,t.z),q,new THREE.Vector3(w,t.h,w)); o.setMatrixAt(j,m); }); bare.push(o); });
+  [[RP.iDec,RP.decIdx],[RP.iEv,RP.evIdx]].forEach(([src,list])=>{ const k=[]; list.forEach((t,i)=>{ if(inLot(t)) k.push(i); }); if(!k.length) return;
+    const o=new THREE.InstancedMesh(src.geometry,src.material,k.length); k.forEach((i,j)=>{ src.getMatrixAt(i,m); o.setMatrixAt(j,m); if(src.instanceColor){ src.getColorAt(i,c); o.setColorAt(j,c); } }); crowns.push(o); });
+  bare.concat(crowns).forEach(o=>{ o.castShadow=o.receiveShadow=true; o.frustumCulled=false; o.raycast=()=>{}; site.add(o); }); }
+RPX.onFrame(()=>{ if(RP.P2.ver!==ver&&RP.iDec){ ver=RP.P2.ver; place(); setTimeout(()=>{ lotTrees(); RP.requestRender(); },400); }
+  const eras=RP.tNear&&RP.tNear.material.map!==RP.texNear, v=!RP.treeGrp.visible&&!eras, lf=v&&leafy(); bare.forEach(o=>{ o.visible=v; }); crowns.forEach(o=>{ o.visible=lf; });
+  barkMat.color.set(0x81766a).multiplyScalar(1-0.6*NIGHT.value); });
+// ---------- 4. the pool cover: on from October to April, or whenever fall or winter is picked, off for summer ----------
+let cov=null; RPX.onFrame(()=>{ const r=document.querySelector('input[name="ds-season"]:checked'), s=r?r.value:'', m=new Date().getMonth(), on=s==='summer'?false:s==='fall'||s==='winter'?true:m>8||m<4; if(on===cov) return; cov=on; RP.poolCover.visible=on; window.__shadowDirty&&window.__shadowDirty(); RP.requestRender(); });
+window.__shadowDirty&&window.__shadowDirty(); RP.requestRender();
+});
+
+})();
 /* ===== x/xray.js ===== */
 ;(function(){
 /* 12/10/26 X-ray utilities: the house's pipes and lines drawn at their depth and seen through walls and ground (toggle in the
@@ -1363,10 +1869,11 @@ const THREE=RP.THREE, LS=RPX.LS, $=id=>document.getElementById(id), T3=window.__
 let on=LS.get('rp-tech','1')==='1';
 // ---- outlines
 const edgeMat=new THREE.LineBasicMaterial({color:0x0d1317,transparent:true,opacity:0.42});
+window.__techEdge=edgeMat;   // x/interior.js hides the outlines while you walk
 const edges=[]; let built=false;
 // one merged line set per level (a handful of draw calls instead of hundreds); pieces that hide on their own (the chimney
 // stack, anything outside the footprint) keep their own outline so it hides with them
-function build(){ if(built) return; built=true; const inv=new THREE.Matrix4(), mm=new THREE.Matrix4(), v=new THREE.Vector3();
+function build(){ if(built) return; built=true; const inv=new THREE.Matrix4(), mm=new THREE.Matrix4(), v=new THREE.Vector3(), w=new THREE.Vector3();
   [RP.f1,RP.f2,RP.roof,RP.base].filter(Boolean).forEach(g=>{ g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); const pos=[];
     g.traverse(o=>{
       if(!o.isMesh||o.isInstancedMesh||o.userData.noEdge||!o.geometry||!o.geometry.attributes.position) return;
@@ -1377,7 +1884,7 @@ function build(){ if(built) return; built=true; const inv=new THREE.Matrix4(), m
       let solo=bb.max.x>39.5||bb.min.x<-0.3&&g!==RP.f1; for(let p=o.parent;p&&p!==g;p=p.parent) if(!p.visible) solo=true;
       if(solo){ const e=new THREE.LineSegments(eg,edgeMat); e.raycast=()=>{}; e.userData.noEdge=true; e.renderOrder=1; o.add(e); edges.push(e); return; }
       mm.multiplyMatrices(inv,o.matrixWorld); const P=eg.attributes.position;
-      for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(mm); pos.push(v.x,v.y,v.z); } eg.dispose(); });
+      for(let i=0;i<P.count;i+=2){ v.fromBufferAttribute(P,i).applyMatrix4(mm); w.fromBufferAttribute(P,i+1).applyMatrix4(mm); if(!RP.onSeam(v,w)) pos.push(v.x,v.y,v.z,w.x,w.y,w.z); } eg.dispose(); });
     if(!pos.length) return; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     const e=new THREE.LineSegments(geo,edgeMat); e.raycast=()=>{}; e.userData.noEdge=true; e.renderOrder=1; e.frustumCulled=false; g.add(e); edges.push(e); }); }
 // ---- readout
@@ -1386,13 +1893,14 @@ hud.innerHTML='<span data-k="ll"></span><span data-k="hdg"></span><span data-k="
 document.body.appendChild(hud);
 const st=document.createElement('style'); st.textContent=`
 #tech-hud{position:fixed;right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;gap:12px;align-items:center;
-  padding:6px 10px;border-radius:8px;background:rgb(12 16 20 / .62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgb(255 255 255 / .08);
-  font:500 10.5px/1.2 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;letter-spacing:.02em;color:#d7e3ea;font-variant-numeric:tabular-nums;pointer-events:none;
+  padding:6px 10px;border-radius:8px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgb(255 255 255 / .08);
+  font:500 10.5px/1.2 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;letter-spacing:.02em;color:var(--fg);font-variant-numeric:tabular-nums;pointer-events:none;
   transition:opacity .3s}
 #tech-hud.off{opacity:0}
-#tech-hud span{white-space:nowrap} #tech-hud [data-k="hdg"],#tech-hud [data-k="tilt"],#tech-hud [data-k="alt"]{color:#9fb3bf}
-#tech-hud .sc{display:flex;align-items:center;gap:6px} #tech-hud .sc i{display:block;height:5px;border:1px solid #d7e3ea;border-top:0}
-@media (max-width:700px){ #tech-hud [data-k="tilt"],#tech-hud [data-k="alt"]{display:none} #tech-hud{bottom:calc(70px + env(safe-area-inset-bottom,0px));right:12px} }`;
+#tech-hud span{white-space:nowrap} #tech-hud [data-k="hdg"],#tech-hud [data-k="tilt"],#tech-hud [data-k="alt"]{opacity:.72}
+#tech-hud .sc{display:flex;align-items:center;gap:6px} #tech-hud .sc i{display:block;height:5px;border:1px solid currentColor;border-top:0}
+@media (max-width:700px){ #tech-hud{display:none} }
+body.walking #tech-hud{display:none}`;
 document.head.appendChild(st);
 const K={}; hud.querySelectorAll('[data-k]').forEach(e=>K[e.dataset.k]=e); const bar=hud.querySelector('.sc i');
 const nice=f=>{ const p=10**Math.floor(Math.log10(f)), n=f/p; return (n>=5?5:n>=2?2:1)*p; };
@@ -1427,35 +1935,58 @@ setTimeout(apply,1500);   // after the basement and other add-ons have built the
    1. Shadows on demand: the sun's shadow map is redrawn only when something that casts a shadow can have changed (the camera
       or view moves, you touch a control, a level springs or fades, the sun moves). Water ripples, X-ray pulses, snow and the
       night glow animate without paying for a second full shadow render each frame.
-   2. Idle: looping animations (river, X-ray pulses, snow) pause after 45 s without input, and wake on the next touch.
+   2. Idle: looping animations (river, X-ray pulses, snow) pause after 45 s (15 s on phones) without input, and wake on the next touch.
    3. On high-density screens (phones, retina), the canvas renders at a lower resolution while the camera is moving and
       returns to full sharpness about a quarter second after it stops. */
 RPX.ready(RP=>{
 const R=RP.renderer, C=RP.camera, T=RP.controls.target;
+const coarse=matchMedia('(pointer: coarse)').matches||RP.PHONE.matches, q=RPX.LS.get('rp-q','auto'), phone=coarse&&q==='auto';
 let lastInput=performance.now(), dirtyUntil=performance.now()+15000, lastShadow=0;
 const touch=()=>{ lastInput=performance.now(); dirtyUntil=Math.max(dirtyUntil,lastInput+1200); };
 ['pointerdown','pointermove','wheel','keydown','input','change','touchstart'].forEach(e=>addEventListener(e,e2=>{ if(e2.type==='pointermove'&&!e2.buttons) { lastInput=performance.now(); return; } touch(); },{passive:true,capture:true}));
-window.__active=()=>performance.now()-lastInput<45000;
+window.__active=()=>performance.now()-lastInput<(phone?15000:45000);
 window.__shadowDirty=()=>{ dirtyUntil=Math.max(dirtyUntil,performance.now()+120); };
-// 1. shadows on demand
-R.shadowMap.autoUpdate=false; R.shadowMap.needsUpdate=true;
-const lp=new RP.THREE.Vector3(), lt=new RP.THREE.Vector3();
-RPX.onFrame(()=>{ const now=performance.now(); let dirty=now<dirtyUntil;
-  if(!dirty&&(lp.distanceToSquared(C.position)>1e-6||lt.distanceToSquared(T)>1e-6)) dirty=true;
-  if(!dirty&&now-lastShadow>10000) dirty=true;                         // the live sun creeps; refresh now and then
-  lp.copy(C.position); lt.copy(T);
-  if(dirty){ R.shadowMap.needsUpdate=true; lastShadow=now; } });
-// 3. lower resolution while moving, high-density screens only
+// is the view moving? (orbiting, flying or walking)
+const lp=new RP.THREE.Vector3(), lt=new RP.THREE.Vector3(), lr=new RP.THREE.Quaternion(); let movedAt=0;
+// 1. shadows on demand. On phones a moving view refreshes them about 5 times a second instead of every frame, and once more when it stops.
+R.shadowMap.autoUpdate=false; R.shadowMap.needsUpdate=true; const GAP=phone?200:0; let owed=false;
+RPX.onFrame(()=>{ const now=performance.now(), moved=lp.distanceToSquared(C.position)>1e-6||lt.distanceToSquared(T)>1e-6;
+  if(lp.distanceTo(C.position)>2e-4*Math.max(5,C.position.distanceTo(T))||1-Math.abs(lr.dot(C.quaternion))>1e-8) movedAt=now;   // the last crawl of a coasting view counts as still
+  lp.copy(C.position); lt.copy(T); lr.copy(C.quaternion);
+  if(moved||now<dirtyUntil||now-lastShadow>10000) owed=true;           // the live sun creeps; refresh now and then
+  if(owed&&now-lastShadow>=GAP){ R.shadowMap.needsUpdate=true; lastShadow=now; owed=false; } });
+const setPR=v=>{ if(Math.abs(R.getPixelRatio()-v)<0.01) return; R.setPixelRatio(v); R.setSize(RP.stage.clientWidth,RP.stage.clientHeight,false); };
 const dpr=devicePixelRatio||1;
-if(dpr>1.6){ let full=null, low=false, tm=0;
-  const set=v=>{ const w=RP.stage.clientWidth, h=RP.stage.clientHeight; R.setPixelRatio(v); R.setSize(w,h,false); };
+if(phone){
+  /* 4. Phones: hold a smooth frame rate, spend the leftover on looks.
+     While the view moves, the contact shading (a second full pass over the scene) is off; it fades back in when you stop.
+     Frame times are timed while moving. If they stay long, step down one level: less resolution in motion, then a smaller
+     shadow map, then less resolution at rest and no contact shading. The level is remembered, and each visit starts one
+     better, so one slow day does not stick. */
+  const TIERS=[{move:1,k:1,sm:2048,ao:1},{move:0.67,k:1,sm:2048,ao:1},{move:0.67,k:1,sm:1024,ao:1},{move:0.6,k:0.84,sm:1024,ao:0},{move:0.5,k:0.67,sm:1024,ao:0}];
+  const ao=()=>window.__NXAO, S=window.__slow; let cut=1, tier=Math.max(0,Math.min(TIERS.length-1,+RPX.LS.get('rp-tier','0')-1||0)), full=0, low=false, last=0, n=0, sum=0, tm=0, fadeAt=0; const settle=performance.now()+9000;   // loading makes the first seconds uneven, so they are not timed
+  const use=i=>{ tier=i; const t=TIERS[i]; S.k=t.k; S.sm=t.sm; RPX.LS.set('rp-tier',String(i)); document.documentElement.classList.toggle('slow',i>0); };
+  use(tier); if(tier) window.__hos.applyQuality();
+  const wake=()=>{ clearTimeout(tm); tm=setTimeout(RP.requestRender,230); };   // the view may stop asking for frames, so ask for the one that sharpens it
+  let busy=false; const rest=now=>{ busy=false;
+    if(low){ low=false; setPR(full); } if(!RP.WALKING) window.__hos.applyQuality(); fadeAt=now; last=0; n=sum=0; RP.requestRender(); };
+  RPX.onFrame(()=>{ const now=performance.now(), t=TIERS[tier], moving=now-movedAt<200, A=ao();
+    if(moving){ busy=true; wake();
+      if(A) A.enabled=false;
+      const want=document.body.classList.contains('arriving')?Math.min(t.move,0.75):t.move;   // the opening flight always gets the lighter picture
+      if(!low&&want<1){ low=true; full=R.getPixelRatio(); cut=0; } if(low&&cut!==want){ cut=want; setPR(full*want); }
+      if(last&&now>settle){ const dt=now-last; if(dt<700){ sum+=Math.min(dt,250); n++; } if(n>=40||(n>=8&&sum>1500)){ const avg=sum/n; n=sum=0; if(avg>27&&tier<TIERS.length-1){ use(tier+1); } } } last=now; return; }
+    if(busy) rest(now); if(!A) return; const k=t.ao?Math.min(1,(now-fadeAt)/260):0; A.enabled=k>0; if(k>0){ A.blendIntensity=k; if(k<1) RP.requestRender(); } });
+  window.__tier={get i(){ return tier; },use,TIERS};
+}
+else if(dpr>1.6){ // 3. lower resolution while moving, high-density screens only
+  let full=null, low=false, tm=0;
   RP.controls.addEventListener('change',()=>{ if(RP.WALKING) return;
-    if(!low){ full=R.getPixelRatio(); if(full>1.25){ low=true; set(Math.max(1,full*0.6)); } }
-    clearTimeout(tm); tm=setTimeout(()=>{ if(low){ low=false; set(full); RP.requestRender(); } },260); }); }
+    if(!low){ full=R.getPixelRatio(); if(full>1.25){ low=true; setPR(Math.max(1,full*0.6)); } }
+    clearTimeout(tm); tm=setTimeout(()=>{ if(low){ low=false; setPR(full); RP.requestRender(); } },260); }); }
 });
 
 })();
-
 /* ===== x/glass.js ===== */
 ;(function(){
 /* 12/11/26 Glass menus. Panels, map controls, cards and the readout become see-through frosted glass:
@@ -1466,19 +1997,22 @@ RPX.ready(RP=>{
 const LS=RPX.LS, $=id=>document.getElementById(id), root=document.documentElement;
 const S=':is(.panel,.insp,.area,.popen,.mapctl,.compass,.hint,.wk-bar,.placebar,.p3card,.en-tip,.mapwrap .legend,.keys,.bmload,#tech-hud)';
 const css=`
-:root.glass{--glass:rgb(248 251 250 / .5);--glass-line:rgb(255 255 255 / .6);--glass-hi:rgb(255 255 255 / .7);--glass-tour:rgb(18 26 30 / .5)}
-:root.glass[data-theme="dark"]{--glass:rgb(14 20 18 / .46);--glass-line:rgb(255 255 255 / .13);--glass-hi:rgb(255 255 255 / .16)}
-@media (prefers-color-scheme:dark){:root.glass:not([data-theme="light"]){--glass:rgb(14 20 18 / .46);--glass-line:rgb(255 255 255 / .13);--glass-hi:rgb(255 255 255 / .16)}}
+:root.glass{--glass:rgb(248 251 250 / .7);--glass-line:rgb(255 255 255 / .6);--glass-hi:rgb(255 255 255 / .7);--glass-tour:rgb(18 26 30 / .5)}
+:root.glass[data-theme="dark"]{--glass:rgb(14 20 18 / .76);--glass-line:rgb(255 255 255 / .13);--glass-hi:rgb(255 255 255 / .16)}
+@media (prefers-color-scheme:dark){:root.glass:not([data-theme="light"]){--glass:rgb(14 20 18 / .76);--glass-line:rgb(255 255 255 / .13);--glass-hi:rgb(255 255 255 / .16)}}
 :root.glass ${S}{background:var(--glass)!important;border-color:var(--glass-line)!important;
   -webkit-backdrop-filter:blur(26px) saturate(1.8) brightness(1.05);backdrop-filter:blur(26px) saturate(1.8) brightness(1.05);
   box-shadow:inset 0 1px 0 var(--glass-hi),0 10px 34px rgb(0 0 0 / .22)!important}
+/* dark: hold the backdrop down so a bright sky or lawn behind the glass never washes out the text */
+:root.glass[data-theme="dark"] ${S}{-webkit-backdrop-filter:blur(26px) saturate(1.3) brightness(.55);backdrop-filter:blur(26px) saturate(1.3) brightness(.55)}
+@media (prefers-color-scheme:dark){:root.glass:not([data-theme="light"]) ${S}{-webkit-backdrop-filter:blur(26px) saturate(1.3) brightness(.55);backdrop-filter:blur(26px) saturate(1.3) brightness(.55)}}
 :root.glass #tech-hud{border-radius:8px;padding:5px 9px;border:1px solid var(--glass-line)}
 :root.glass .tour{background:var(--glass-tour)!important;-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);box-shadow:inset 0 1px 0 rgb(255 255 255 / .14)}
 :root.glass .insp header,:root.glass .tabbar{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 :root.glass.lite ${S},:root.glass.lite .tour{-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
-:root.glass.lite{--glass:rgb(248 251 250 / .66)}
-:root.glass.lite[data-theme="dark"]{--glass:rgb(14 20 18 / .62)}
-@media (prefers-color-scheme:dark){:root.glass.lite:not([data-theme="light"]){--glass:rgb(14 20 18 / .62)}}
+:root.glass.lite{--glass:rgb(248 251 250 / .78)}
+:root.glass.lite[data-theme="dark"]{--glass:rgb(14 20 18 / .82)}
+@media (prefers-color-scheme:dark){:root.glass.lite:not([data-theme="light"]){--glass:rgb(14 20 18 / .82)}}
 @media (prefers-reduced-transparency:reduce){:root.glass ${S},:root.glass .tour{background:var(--panel)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root.glass ${S}{background:var(--panel)!important}}`;
 const st=document.createElement('style'); st.id='x-glass'; st.textContent=css; document.head.appendChild(st);
@@ -1780,7 +2314,7 @@ if(t3&&!$('pro-timebtn')){ const b=document.createElement('button'); b.className
 
 // ---------- AR model for phones ----------
 const mkWrap=()=>{ const root=new THREE.Group(); root.scale.setScalar(0.3048);   // feet to metres, true scale
-  const keep=o=>{ const c=o.clone(true); const dead=[]; c.traverse(x=>{ if(x.isLine||x.isPoints||x.isSprite) dead.push(x);
+  const keep=o=>{ const c=o.clone(true); const dead=[]; c.traverse(x=>{ if(x.userData.rpBatch||x.isLine||x.isPoints||x.isSprite) dead.push(x);
       else if(x.isMesh&&x.material&&!(x.material.isMeshStandardMaterial||x.material.isMeshBasicMaterial||x.material.isMeshLambertMaterial||x.material.isMeshPhongMaterial)){
         const u=x.material.uniforms||{}, col=(u.uColor||u.color||{}).value; x.material=new THREE.MeshBasicMaterial({color:col&&col.isColor?col:new THREE.Color(0x33aaff)}); } });
     dead.forEach(x=>x.parent&&x.parent.remove(x)); c.visible=true; return c; };
@@ -1815,7 +2349,7 @@ if(walk&&!$('pro-ar')){ const d=document.createElement('div'); d.id='pro-ar';
 ;(function(){
 /* 12/11/26 Model detail pass.
    1. Gutters (aluminum K-style, per the inspection) along both eaves, with downspouts at the corners (spots assumed).
-   2. Neighbor houses get facades: windows (two rows on taller houses), corner boards, a foundation band, a front door.
+   2. Neighbor houses are plain soft shapes, so this house is the one with the detail (12/24/26; they had made-up windows and doors).
    3. X-ray pipes inside the footprint now move with the basement when floors split or peel. */
 RPX.ready(RP=>{
 const THREE=RP.THREE, L=RP.local;
@@ -1837,26 +2371,19 @@ setTimeout(()=>{ try{
   RP.requestRender(); window.__shadowDirty&&window.__shadowDirty();
 }catch(e){ console.warn('gutters',e); } },900);
 
-// ---------- 2. neighbor facades ----------
+// ---------- 2. neighbor houses ----------
 const done=new WeakSet();
 function facade(w){ const P=w.geometry.parameters; if(!P||done.has(w)) return; done.add(w);
-  const m=w.material.clone(), H=P.height, LL=P.width, WW=P.depth, two=H>13.5?1:0;
+  const m=w.material.clone(), H=P.height;
   m.onBeforeCompile=sh=>{
     sh.vertexShader='varying vec3 vP; varying vec3 vN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vP=position; vN=normal;');
     sh.fragmentShader=`varying vec3 vP; varying vec3 vN;\n`+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    if(abs(vN.y)<0.5){ bool sx=abs(vN.x)>0.5; float s=sx?vP.z:vP.x, fw=sx?${WW.toFixed(2)}:${LL.toFixed(2)}, h=vP.y+${(H/2).toFixed(2)};
-      vec3 c=diffuseColor.rgb;
-      c*=0.94+0.06*step(0.5,fract(h/0.6));                                   // lap siding courses
-      if(abs(s)>fw*0.5-0.45) c=vec3(0.93,0.93,0.9);                          // corner boards
-      if(h<1.0) c=vec3(0.55,0.55,0.53);                                        // foundation
-      float cell=fract((s+fw*0.5)/8.5), inRow=(h>3.0&&h<7.2)?1.0:0.0;
-      ${two?'if(h>11.6&&h<15.4) inRow=1.0;':''}
-      if(inRow>0.5&&abs(s)<fw*0.5-2.6&&cell>0.33&&cell<0.67){ float fr=(cell<0.36||cell>0.64||fract(h)<0.06)?1.0:0.0; c=fr>0.5?vec3(0.95):vec3(0.16,0.2,0.24)+0.12*smoothstep(3.0,7.2,mod(h,8.6)); }
-      if(!sx&&vN.z>0.5&&abs(s+fw*0.18)<1.6&&h>0.9&&h<7.6) c=(abs(s+fw*0.18)>1.35||h>7.35)?vec3(0.95):vec3(0.32,0.2,0.14);  // front door
+    if(abs(vN.y)<0.5){ float h=vP.y+${(H/2).toFixed(2)};
+      vec3 c=vec3(0.50,0.485,0.455); c*=mix(0.72,1.0,smoothstep(0.0,5.5,h)); c*=0.985+0.015*step(0.5,fract(h/0.6));   // soft shade where it meets the ground, faint laps
       diffuseColor.rgb=c; }`); };
-  m.customProgramCacheKey=()=>'nbrfac'+LL.toFixed(1)+'_'+WW.toFixed(1)+'_'+H.toFixed(1);
+  m.customProgramCacheKey=()=>'nbrsoft'+H.toFixed(1);
   w.material=m; }
-function scan(){ let n=0; RP.scene.traverse(o=>{ if(o.userData&&o.userData.nbr!==undefined){ const w=o.children.find(c=>c.isMesh&&c.geometry&&c.geometry.type==='BoxGeometry'&&c.geometry.parameters&&c.geometry.parameters.height>6); if(w){ facade(w); n++; } } }); if(n) RP.requestRender(); return n; }
+function scan(){ let n=0; RP.scene.traverse(o=>{ if(o.userData&&o.userData.nbr!==undefined){ const w=o.children.find(c=>c.isMesh&&c.geometry&&c.geometry.type==='BoxGeometry'&&c.geometry.parameters&&c.geometry.parameters.height>6); if(w){ facade(w); o.children.forEach(r=>{ if(r!==w&&r.material&&!r.material.userData.soft){ r.material.userData.soft=1; r.material.color.lerp(new THREE.Color(0x77756f),0.6); } }); n++; } } }); if(n) RP.requestRender(); return n; }
 let tries=0; const iv=setInterval(()=>{ if(scan()||++tries>20) clearInterval(iv); },3000);
 
 // ---------- 3. X-ray inside the footprint follows the basement ----------
@@ -1930,7 +2457,7 @@ window.RPIcons = {I, svg};
 const CSS = '.ri{width:18px;height:18px;flex:none;vertical-align:-3px}' +
   'button .ri+span, button .ri + *{margin-left:0}' +
   'button.has-ri{display:inline-flex;align-items:center;gap:6px;justify-content:center}' +
-  '.views button.has-ri,.floors button.has-ri{flex-direction:column;gap:2px;padding-top:6px;padding-bottom:5px;line-height:1.1}.views button.has-ri .ri,.floors button.has-ri .ri{width:17px;height:17px;vertical-align:0}' +
+  '.views button.has-ri,.floors button.has-ri,.presets button.has-ri{flex-direction:column;gap:2px;padding-top:6px;padding-bottom:5px;line-height:1.1}.views button.has-ri .ri,.floors button.has-ri .ri,.presets button.has-ri .ri{width:17px;height:17px;vertical-align:0}' +
   '.mapctl button .ri{width:20px;height:20px}' +
   '@media (prefers-reduced-motion:no-preference){button.has-ri .ri{transition:transform .18s ease}button.has-ri:active .ri{transform:scale(.9)}}';
 try {
@@ -2181,8 +2708,11 @@ else init();
    depth-of-field toggle, loading screen hand-off. Icons and sound live in their own IIFEs. */
 RPX.ready(RP=>{
 const $=id=>document.getElementById(id), T=RP.THREE;
-// ---------- loading screen hand-off: two frames after the scene is up ----------
-requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__rpLoad&&window.__rpLoad.done(); }));
+// ---------- loading screen hand-off ----------
+// The heavy setup (terrain, trees, joining the house) happens behind it, so the opening flight has the phone to itself. At most 12 s.
+{ const t0=performance.now(); let up=0; const w=setInterval(()=>{ const now=performance.now(), late=now-t0>12000; if(!up&&(RP.P2.ready||RP.P2.err)) up=now;
+  if(!late&&!(window.__warm&&up&&now-up>900&&now-t0>1900)) return; clearInterval(w); try{ window.__batch&&window.__batch.joinAll(); }catch(e){ console.warn('batch',e); }
+  RP.requestRender(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__rpLoad&&window.__rpLoad.done(); })); },100); }
 
 // ---------- haptics (phones only; Android vibrates, iPhone Safari ignores it) ----------
 const coarse=matchMedia('(pointer: coarse)').matches;
@@ -2821,18 +3351,22 @@ const cam=RP.camera, ctl=RP.controls, H=RP.local; H.updateMatrixWorld(true); con
 const PH=()=>!!(RP.PHONE&&RP.PHONE.matches)||innerWidth<700;
 const press=(id,on)=>{ const b=$(id); if(!b) return false; const p=b.getAttribute('aria-pressed')==='true'; if(p!==on){ b.click(); return true; } return false; };
 const bg=k=>{ const b=document.querySelector(`#t3-bg button[data-k="${k}"]`); if(b&&b.getAttribute('aria-pressed')!=='true') b.click(); };
-const fly=(d,pol,az)=>T3.flyTo(hw.x,hw.z,d,pol,az);
+const wide=()=>Math.min(1.8,Math.max(1,0.8*innerHeight/Math.max(1,innerWidth)));   // step back on a tall screen so the subject fits
+const fly=(d,pol,az)=>T3.flyTo(hw.x,hw.z,d<2000?d*wide():d,pol,az);
 const css=document.createElement('style'); css.textContent=`
 .sr-lb{position:fixed;left:0;right:0;height:9vh;z-index:46;background:#020406;pointer-events:none;transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}.sr-lb.t{top:0;transform-origin:top}.sr-lb.b{bottom:0;transform-origin:bottom}.sr-on .sr-lb{transform:scaleY(1)}
 .sr-on #panel,.sr-on .mapctl,.sr-on #hint,.sr-on #compass,.sr-on #tech-hud,.sr-on .tabbar{opacity:0!important;pointer-events:none!important;transition:opacity .6s}
 .sr-film{position:fixed;inset:0;z-index:47;pointer-events:none;color:#fff;font-family:var(--f-ui,system-ui)}
+.sr-film::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgb(3 7 10 / .74),rgb(3 7 10 / .30) 36%,transparent 62%)}.sr-film:has(.sr-title)::before{background:radial-gradient(ellipse at center,rgb(3 7 10 / .58),rgb(3 7 10 / .18) 62%,transparent)}
+.sr-on .pins3d{opacity:0!important;pointer-events:none}.sr-on .pins3d *{pointer-events:none!important}
 .sr-card{position:absolute;left:max(28px,6vw);bottom:calc(9vh + 28px);max-width:min(560px,calc(100vw - 56px));text-shadow:0 2px 30px rgba(0,0,0,.6)}
 .sr-card b{display:block;font:700 clamp(54px,11vw,120px)/.9 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .sr-card span{display:block;margin-top:12px;font:500 clamp(15px,3.6vw,21px)/1.35 var(--f-ui,system-ui);color:#e4ebf0;max-width:30ch}
-.sr-card small{display:block;margin-top:8px;font:400 12px/1.4 var(--f-num,ui-monospace,monospace);color:#9fb0bd}
+.sr-card small{display:block;margin-top:8px;font:400 12.5px/1.4 var(--f-num,ui-monospace,monospace);color:#c4d0d9}
 .sr-card>*{opacity:0;transform:translateY(18px);filter:blur(6px);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.7,.2,1),filter .9s ease}.sr-card.in>*{opacity:1;transform:none;filter:none}.sr-card.in>:nth-child(2){transition-delay:.18s}.sr-card.in>:nth-child(3){transition-delay:.36s}
 .sr-card.out>*{opacity:0;transform:translateY(-10px);transition-duration:.5s;transition-delay:0s}
 .sr-title{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+.sr-title.end{place-items:end center;padding-bottom:calc(9vh + 5vh)}.sr-film:has(.sr-title.end)::before{background:linear-gradient(to top,rgb(3 7 10 / .86),rgb(3 7 10 / .4) 38%,transparent 64%)}
 .sr-title h2{margin:0;font:700 clamp(34px,8vw,82px)/1 var(--f-disp,var(--f-ui,system-ui));letter-spacing:-.03em}
 .sr-title p{margin:12px 0 0;font:500 clamp(14px,3.6vw,19px)/1.4 var(--f-ui,system-ui);color:#cfd9e1}
 .sr-title small{display:block;margin-top:10px;font:400 12px var(--f-num,ui-monospace,monospace);color:#9fb0bd;letter-spacing:.04em}
@@ -2862,15 +3396,23 @@ document.head.appendChild(css);
 const SHOTS=[
  {t:0,title:['28 River Park Drive','Hampden, Massachusetts','42.0554° N, 72.4524° W'],go:()=>{ bg('aerial'); fly(9000,0.8); }},
  {t:6500,card:['0.69 acre','Lot 4: 150 ft on River Park Drive, 200 ft deep','30,000 sf, from the deed and plan'],go:()=>fly(1300,0.62)},
- {t:14000,card:['1966','Permit No. 53, issued May 15, 1966','Hampden building permit'],go:()=>fly(330,0.98)},
+ {t:14000,card:['1966','Permit No. 53, issued May 15, 1966','Hampden building permit'],go:()=>{ S.ln&&lines(false); fly(330,0.98); }},
  {t:21500,card:['1,715 sf','A gambrel colonial: 924 sf down, 791 sf up, 3 bedrooms','Measured plan. The assessor lists 1,786 sf.'],go:()=>fly(150,1.17),orbit:0.06},
- {t:29000,card:['109 ft','Private well, drilled March 30, 1966. Water stands 10 ft down.','MassDEP well 636687. Some line routes are estimates.'],go:()=>{ press('mc-xray',true)&&(S.x=true); fly(210,0.82); },orbit:0.05},
- {t:37000,card:['233 ft','Above sea level, on the old shore of Glacial Lake Hitchcock','USGS GQ-678; yard elevation from LiDAR'],go:()=>{ if(S.x){ press('mc-xray',false); S.x=false; } press('mc-night',true)&&(S.n=true); fly(190,1.1); },orbit:0.07},
- {t:45500,end:true,go:()=>fly(720,0.78)}];
+ {t:29000,card:['109 ft','Private well, drilled March 30, 1966. Water stands 10 ft down.','MassDEP well 636687. Some line routes are estimates.'],go:()=>{ window.__noLabels=false; press('mc-xray',true)&&(S.x=true); fly(210,0.82); },orbit:0.05},
+ {t:37000,card:['233 ft','Above sea level, on the old shore of Glacial Lake Hitchcock','USGS GQ-678; yard elevation from LiDAR'],go:()=>{ window.__noLabels=true; if(S.x){ press('mc-xray',false); S.x=false; } fly(150,1.3,0.95); },orbit:0.07},
+ {t:45500,end:true,go:()=>fly(210,1.25)}];
+// one afternoon passes during the film: shadows stretch, the sun sets on the last card and the windows come on (film ms, minutes of the day)
+const CLOCK=[[0,930],[14000,1020],[29000,1110],[36500,1185],[44500,1330],[52000,1350]];
+function clock(t){ const st=$('stime'), i=Math.max(0,CLOCK.findIndex((c,k)=>k===CLOCK.length-1||t<CLOCK[k+1][0])), A=CLOCK[i], B=CLOCK[Math.min(CLOCK.length-1,i+1)], f=B===A?1:Math.min(1,(t-A[0])/(B[0]-A[0]));
+  st.value=A[1]+(B[1]-A[1])*f; st.dispatchEvent(new Event('input',{bubbles:true})); }
+function clockOn(){ const st=$('stime'), sun=$('l-sun'); if(!st||!sun) return; press('mc-night',false); S.clk={v:st.value,sun:sun.checked,step:st.step,at:-1e9}; st.step='any'; if(!sun.checked){ sun.checked=true; sun.dispatchEvent(new Event('change',{bubbles:true})); } clock(0); }
+function clockOff(){ const st=$('stime'), sun=$('l-sun'), c=S.clk; if(!c) return; S.clk=null; st.step=c.step; st.value=c.v; st.dispatchEvent(new Event('input',{bubbles:true})); sun.checked=c.sun; sun.dispatchEvent(new Event('change',{bubbles:true})); }
+// the lot lines and the survey grid are drafting aids: only the acreage card needs them
+const lines=v=>{ const e=$('l-lines'); if(e&&e.checked!==v) e.click(); }, grid=v=>{ const g=window.__gridU; if(g) g.uGrid.value=v; };
 const LEN=52000; const S={el:null,t:0,last:0,raf:0,i:-1,x:false,n:false,hold:false,lb:null};
 function score(on){ const M=window.RPScore; if(!M) return; if(on&&RPX.LS.get('rp-ls-sound','0')==='1'){ M.start(); M.set('k66'); setTimeout(()=>S.el&&M.set('warm'),36000); } else M.stop(); }
 function card(c){ const box=S.el.querySelector('.sr-card'); box.classList.add('out'); setTimeout(()=>{ if(!S.el) return; box.className='sr-card'; window.RPHaptic&&window.RPHaptic('card'); box.innerHTML=`<b>${esc(c[0])}</b><span>${esc(c[1])}</span><small>${esc(c[2])}</small>`; void box.offsetWidth; box.classList.add('in'); },reduce?0:450); }
-function title(t,end){ const d=document.createElement('div'); d.className='sr-title'; d.innerHTML=`<div><h2>${esc(t[0])}</h2><p>${esc(t[1])}</p>${t[2]?`<small>${esc(t[2])}</small>`:''}${end?'<div class="sr-end"><button type="button" class="pri" data-a="story">Play the story of the land</button><button type="button" data-a="again">Watch again</button><button type="button" data-a="x">Done</button></div>':''}</div>`;
+function title(t,end){ const d=document.createElement('div'); d.className='sr-title'+(end?' end':''); d.innerHTML=`<div><h2>${esc(t[0])}</h2><p>${esc(t[1])}</p>${t[2]?`<small>${esc(t[2])}</small>`:''}${end?'<div class="sr-end"><button type="button" class="pri" data-a="story">Play the story of the land</button><button type="button" data-a="again">Watch again</button><button type="button" data-a="x">Done</button></div>':''}</div>`;
   S.el.appendChild(d); requestAnimationFrame(()=>d.classList.add('in')); window.RPHaptic&&window.RPHaptic(end?'welcome':'card'); if(end) d.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a; if(k==='again'){ stop(); start(); } else { stop(); if(k==='story'&&window.RPLandStory) window.RPLandStory.open(0); } });
   return d; }
 function hold(){ S.hold=true; }
@@ -2881,19 +3423,19 @@ function start(){ if(S.el) return; if(window.RPLandStory) window.RPLandStory.clo
   RP.stage.addEventListener('pointerdown',hold,{passive:true}); RP.stage.addEventListener('wheel',hold,{passive:true});
   if(RP.PHONE&&RP.PHONE.matches&&window.__setSheet) window.__setSheet('peek');
   const fz=$('t3-flood'); S.fz=!!(fz&&fz.checked); if(S.fz) fz.click();   // flood tint off for a clean picture; put back at the end
-  S.t=0; S.i=-1; S.hold=false; S.last=performance.now(); score(true); try{ window.dispatchEvent(new CustomEvent('rp:fly')); }catch(e){}
-  const f=now=>{ if(!S.el) return; const dt=Math.min(100,now-S.last); S.last=now; S.t+=dt;
+  clockOn(); S.ln=!!($('l-lines')||{}).checked; S.gr=window.__gridU?window.__gridU.uGrid.value:0; grid(0); window.__noLabels=true; S.t=0; S.i=-1; S.hold=false; S.last=performance.now(); score(true); try{ window.dispatchEvent(new CustomEvent('rp:fly')); }catch(e){}
+  const f=now=>{ if(!S.el) return; const dt=Math.min(100,now-S.last); S.last=now; S.t+=dt; if(S.clk&&S.t-S.clk.at>160&&S.t<LEN){ S.clk.at=S.t; clock(S.t); }
     while(S.i+1<SHOTS.length&&S.t>=SHOTS[S.i+1].t){ S.i++; const s=SHOTS[S.i]; S.hold=false; try{ s.go(); }catch(e){ console.warn('showcase',e); }
       const old=S.el.querySelector('.sr-title'); if(old){ old.classList.add('out'); setTimeout(()=>old.remove(),900); }
-      if(s.title) title(s.title); else if(s.card) card(s.card); else if(s.end){ const b=S.el.querySelector('.sr-card'); b.classList.add('out'); title(['Welcome home','Built in 1966. Yours since November 2026.'],true); } }
+      if(s.title) title(s.title); else if(s.card) card(s.card); else if(s.end){ const b=S.el.querySelector('.sr-card'); b.classList.add('out'); title(['Welcome home',window.RPVisitor&&window.RPVisitor()?'Built in 1966. Now have a look around yourself.':'Built in 1966. Yours since November 2026.'],true); } }
     const s=SHOTS[Math.max(0,S.i)]; if(s.orbit&&!reduce&&!S.hold&&S.t-s.t>2400){ const a=s.orbit*dt/1000, tg=ctl.target, p=cam.position, x=p.x-tg.x, z=p.z-tg.z, ca=Math.cos(a), sa=Math.sin(a); p.x=tg.x+x*ca-z*sa; p.z=tg.z+x*sa+z*ca; ctl.update(); RP.requestRender(); }
     S.el.querySelector('.sr-bar').style.width=Math.min(100,S.t/LEN*100)+'%';
     S.raf=requestAnimationFrame(f); };
   S.raf=requestAnimationFrame(f); }
-function stop(){ if(!S.el) return; cancelAnimationFrame(S.raf); score(false); if(S.fz){ const fz=$('t3-flood'); if(fz&&!fz.checked) fz.click(); S.fz=false; } if(S.x) press('mc-xray',false); if(S.n) press('mc-night',false); S.x=S.n=false;
+function stop(){ if(!S.el) return; cancelAnimationFrame(S.raf); score(false); if(S.fz){ const fz=$('t3-flood'); if(fz&&!fz.checked) fz.click(); S.fz=false; } clockOff(); if(S.ln) lines(true); grid(S.gr); window.__noLabels=false; if(S.x) press('mc-xray',false); if(S.n) press('mc-night',false); S.x=S.n=false;
   document.body.classList.remove('sr-on'); const el=S.el, lb=S.lb; S.el=null; S.lb=null; el.style.transition='opacity .5s'; el.style.opacity='0'; setTimeout(()=>{ el.remove(); lb&&lb.forEach(d=>d.remove()); },900);
   RP.stage.removeEventListener('pointerdown',hold); RP.stage.removeEventListener('wheel',hold); }
-window.RPShowcase={start,stop};
+window.RPShowcase={start,stop,seek:t=>{ S.t=t; }};
 
 // ---------- photo mode ----------
 const LOOK={natural:['Natural',''],golden:['Golden','saturate(1.18) sepia(.16) contrast(1.06) brightness(1.04)'],crisp:['Crisp','contrast(1.14) saturate(1.12)'],mono:['Mono','grayscale(1) contrast(1.18) brightness(1.03)']};
@@ -3334,7 +3876,7 @@ function steer(F,u,v){ const c=cell(u,v); if(c<0) return null; let best=F[c], bu
 /* ---------- stations ---------- */
 const STN=[
  {k:'bench',n:'Workbench',u:10.5,v:4.2,col:'#f2c14e'},
- {k:'lumber',n:'Lumber pile',u:21.6,v:16.6,col:'#d9a066'},
+ {k:'lumber',n:'Lumber pile',u:22.4,v:21.9,col:'#d9a066'},
  {k:'aid',n:'First aid',u:31,v:15.5,col:'#ff7a7a'},
  {k:'flood',n:'Floodlights',u:-4.5,v:9.6,col:'#9fd8ff'}];
 const TOOLS=[
@@ -4023,4 +4565,138 @@ window.RPFileCheck=async()=>{
     const good=!!town&&got===stored.length; li.textContent=`${NAMES[k]}: ${good?'OK':'missing files'}, ${got} of ${stored.length} stored`; return good; }));
   head.textContent=`${ok.filter(Boolean).length} of ${layers.length} map layers load`;
 };
+})();
+/* ===== x/welcome.js ===== */
+;(function(){
+/* 12/22/26 First minute with the model.
+   - Start here (top of Explore): the seven things worth trying first, as pictures. They were buried under Home, Layers and
+     icon-only map buttons. The pictures are renders of this model, in one file (d/start.webp, 3 x 2 tiles of 240 x 150 plus the wide one on top).
+   - Welcome card: people outside the household get a short hello after the opening flight instead of the Today card.
+   - body.visitor: marks a view with no household records, so empty household cards ([data-own]) stay hidden.
+   - Phones: the map buttons show the main six and a More button, so none are cut off by the panel. */
+RPX.ready(RP=>{
+const LS=RPX.LS, $=id=>document.getElementById(id), T3=window.__T3, phone=()=>!!(RP.PHONE&&RP.PHONE.matches);
+const on=id=>{ const b=$(id); return !!b&&b.getAttribute('aria-pressed')==='true'; };
+const press=(id,v)=>{ const b=$(id); if(b&&on(id)!==v) b.click(); };
+const floor=k=>{ const b=document.querySelector(`.floors button[data-fl="${k}"]`); if(b&&b.getAttribute('aria-pressed')!=='true') b.click(); };
+const splitOn=()=>{ const b=document.querySelector('.floors button[data-fl="split"]'); return !!b&&b.getAttribute('aria-pressed')==='true'; };
+const TILES=[
+  {k:'film',t:'Watch the film',s:'One minute, from the sky to lights on',run:()=>window.RPShowcase&&window.RPShowcase.start(),leave:1},
+  {k:'walk',t:'Walk around',run:()=>RP.walkEnter(),leave:1},
+  {k:'split',t:'Open it up',is:splitOn,run:v=>{ floor(v?'split':'all'); RP.go(v?'split':'hero'); }},
+  {k:'xray',t:'See the pipes',is:()=>on('mc-xray'),run:v=>{ if(v) floor('all'); press('mc-xray',v); RP.go(v?'xray':'hero'); }},
+  {k:'night',t:'Lights on',is:()=>on('mc-night'),run:v=>{ press('mc-night',v); if(v) RP.go('porchlight'); }},
+  {k:'then',t:'Then and now',run:()=>window.RPThenNow&&window.RPThenNow.open(),leave:1},
+  {k:'story',t:'Land story',run:()=>window.RPLandStory&&window.RPLandStory.open(0),leave:1}];
+const ex=document.querySelector('section.tabp[data-tab="explore"]');
+if(ex&&!$('start')){ const d=document.createElement('details'); d.className='acc start'; d.id='start'; d.open=true;
+  d.innerHTML='<summary><h2>Start here</h2></summary><div class="st-g">'+TILES.map((t,i)=>`<button type="button" class="st-t st-${t.k}" data-k="${t.k}"${t.is?' aria-pressed="false"':''}><i style="--i:${i}"></i><span><b>${t.t}</b>${t.s?`<small>${t.s}</small>`:''}</span></button>`).join('')+'</div>';
+  ex.prepend(d);
+  const sync=()=>TILES.forEach(t=>{ if(t.is){ const b=d.querySelector(`[data-k="${t.k}"]`), v=String(!!t.is()); if(b.getAttribute('aria-pressed')!==v) b.setAttribute('aria-pressed',v); } });
+  d.addEventListener('click',e=>{ const b=e.target.closest('.st-t'); if(!b) return; const t=TILES.find(x=>x.k===b.dataset.k); if(phone()&&window.__setSheet) window.__setSheet('peek');
+    try{ t.run(t.is?!t.is():true); }catch(err){ console.warn('start',err); } setTimeout(sync,60); });
+  document.addEventListener('click',()=>setTimeout(sync,80)); setTimeout(sync,1500); }
+
+// ---- AR files: out of the main view row, into their own section
+const ar=$('pro-ar'); if(ar&&ex&&!$('ar-acc')){ const a=document.createElement('details'); a.className='acc'; a.id='ar-acc'; a.innerHTML='<summary><h2>Take it outside in AR</h2></summary><div class="sec"></div>'; a.lastChild.appendChild(ar); ex.appendChild(a); }
+
+// ---- expert tools: one closed drawer at the end of Explore and Layers, instead of a long list of sections
+function drawer(tab,id,title,keep){ const s=document.querySelector(`section.tabp[data-tab="${tab}"]`); if(!s) return; let d=$(id);
+  if(!d){ d=document.createElement('details'); d.className='acc moretools'; d.id=id; d.innerHTML=`<summary><h2>${title}</h2></summary><div class="mt-b"></div>`; }
+  const b=d.lastElementChild; [...s.children].forEach(c=>{ if(c!==d&&c.matches('.sec,details.acc')&&!keep(c)) b.appendChild(c); });
+  if(b.children.length&&!d.parentNode){ const tip=s.querySelector(':scope>.tip'); tip?tip.before(d):s.appendChild(d); } }
+const drawers=()=>{ drawer('explore','more-tools','More tools',c=>c.id==='start'||c.id==='floors-sec'||!!c.querySelector('.views'));
+  let k=0; drawer('layers','more-layers','More layers',c=>c.matches('.sec')&&k++<3); };
+drawers(); [2500,7000].forEach(t=>setTimeout(drawers,t));   // some add-ons add their sections late
+
+// ---- places: the closest ones, then the rest on request
+const near=$('near'); if(near){ const N=8, b=document.createElement('button'); b.type='button'; b.className='areabtn near-all'; near.after(b);
+  const say=()=>{ const all=near.classList.contains('all'); b.hidden=near.children.length<=N; b.textContent=all?'Show the closest 8':`Show all ${near.children.length} places`; };
+  b.addEventListener('click',()=>{ near.classList.toggle('all'); say(); }); new MutationObserver(say).observe(near,{childList:true}); say(); }
+
+// ---- who is looking: only someone who can write the records is household
+const own=(async()=>{ try{ const u=await claude.use('user'); return !!u&&(await u.can('data.write'))===true; }catch(e){ return false; } })();
+own.then(y=>{ document.body.classList.toggle('visitor',!y); });
+window.RPVisitor=()=>document.body.classList.contains('visitor');
+window.RPWelcome=()=>{ if($('hello')||RP.WALKING||document.querySelector('.sr-film,.ls-on')) return;
+  const c=document.createElement('section'); c.id='hello'; c.className='today hello'; c.setAttribute('aria-label','Welcome');
+  c.innerHTML='<header><b>Look around</b><button type="button" class="tx" aria-label="Close">×</button></header><p>A real house in Hampden, rebuilt in 3D<span class="more"> from its plans, aerial photos and laser-scanned ground</span>. Tap anything to see what it is.</p><nav><button type="button" data-t="film">Watch the film</button><button type="button" data-t="walk">Walk around</button></nav>';
+  document.body.appendChild(c); let gone=false; const bye=()=>{ if(gone) return; gone=true; c.classList.add('out'); setTimeout(()=>c.remove(),500); };
+  c.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; bye(); if(b.dataset.t==='film'&&window.RPShowcase) window.RPShowcase.start(); if(b.dataset.t==='walk') RP.walkEnter(); });
+  let t=setTimeout(bye,20000); c.addEventListener('pointerenter',()=>clearTimeout(t)); c.addEventListener('focusin',()=>clearTimeout(t)); document.getElementById('panel').addEventListener('click',bye,{once:true}); RP.stage.addEventListener('pointerdown',bye,{once:true,passive:true}); };
+
+// ---- phone map buttons: the main ones, then More
+const mc=$('mapctl'); if(mc&&!$('mc-more')){ const b=document.createElement('button'); b.id='mc-more'; b.title='More map buttons'; b.setAttribute('aria-label','More map buttons'); b.setAttribute('aria-expanded','false');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+  b.addEventListener('click',()=>{ const v=mc.classList.toggle('all'); b.setAttribute('aria-expanded',String(v)); }); mc.appendChild(b); }
+});
+
+})();
+/* ===== x/batch.js ===== */
+;(function(){
+/* 12/26/26 Fewer draw calls. The house is about 400 small boxes, and a phone pays for each one separately, two or three times a
+   frame. This joins the still, solid pieces that share a paint into one mesh per level. The originals stay in the scene
+   exactly where they were, moved to layer 1, which the camera does not draw: taps, walking and collisions still use them
+   (their raycasters see every layer) and any other code can keep changing them. Each frame a cheap check compares every
+   original with how it was joined; when one is hidden, moved, repainted or removed, its joined mesh goes away at once, the
+   originals draw again, and the group is joined again after things have been still for a moment.
+   Patterns drawn from a piece's own coordinates (brick, siding, boards: userData.xmat) are only joined when the piece sits at
+   its level's origin, so they do not shift.
+   It also stops drawing the rooms when the roof is on and the camera is too far away to see through a window. */
+RPX.ready(RP=>{
+const THREE=RP.THREE, LS=RPX.LS;
+if(LS.get('rp-batch','1')==='0') return;
+const LEVELS=[RP.f1,RP.f2,RP.roof,RP.base,RP.local], tops=new Set(LEVELS), WAIT=1200;
+const box=new THREE.Group(); box.userData.noFade=true; RP.house.add(box);     // beside the levels, so code that walks a level never meets a joined mesh
+const live=new Map(), moody=new WeakMap(); let due=performance.now()+2500;
+const m4=new THREE.Matrix4(), inv=new THREE.Matrix4(), n3=new THREE.Matrix3(), v=new THREE.Vector3();
+
+function chain(o,g){ const a=[]; for(let p=o;p&&p!==g;p=p.parent) a.push(p); return a; }
+const flat=x=>{ const e=x.elements; return Math.abs(e[0]-1)+Math.abs(e[5]-1)+Math.abs(e[10]-1)+Math.abs(e[12])+Math.abs(e[13])+Math.abs(e[14])+Math.abs(e[1])+Math.abs(e[2])+Math.abs(e[6])<1e-6; };
+function ok(o){ const m=o.material, G=o.geometry;
+  if(o.isLineSegments) return !!m&&m.isLineBasicMaterial&&!m.isLineDashedMaterial&&!m.vertexColors&&!!G&&!!G.attributes.position&&!o.userData.noBatch&&o.layers.mask===1&&(moody.get(o)||0)<=3&&G.drawRange.count===Infinity;
+  if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(m)||!m||!G||!G.attributes.position||!G.attributes.normal) return false;
+  if(m.transparent||m.userData.xmat&&!flat(m4.multiplyMatrices(inv,o.matrixWorld))||m.isShaderMaterial||m.wireframe||o.userData.noBatch||o.layers.mask!==1||(moody.get(o)||0)>3) return false;
+  if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||G.drawRange.count!==Infinity||G.morphAttributes.position||G.attributes.position.count>4000) return false;
+  return Object.keys(G.attributes).every(k=>k==='position'||k==='normal'||k==='uv'); }
+function scan(g){ const by=new Map(); g.updateWorldMatrix(true,true); inv.copy(g.matrixWorld).invert(); (function walk(o){ for(const c of o.children){ if(tops.has(c)||c===box||!c.visible||c.userData.interior) continue;   // the rooms are built one mesh per finish already
+    if(ok(c)){ const uv=!c.isLine&&!!c.geometry.attributes.uv&&!!(c.material.map||c.material.alphaMap||c.material.normalMap||c.material.bumpMap||c.material.roughnessMap||c.material.customProgramCacheKey!==THREE.Material.prototype.customProgramCacheKey);
+      const k=[g.id,c.material.uuid,+c.castShadow,+c.receiveShadow,c.renderOrder,+!!c.isLine,c.customDepthMaterial?c.customDepthMaterial.uuid:'',+uv,+!!c.userData.noAO].join('|'); let b=by.get(k); if(!b) by.set(k,b={g,k,uv,list:[]}); b.list.push(c); }
+    walk(c); } })(g); return by; }
+
+function join(b){ const line=b.list[0].isLine; let nv=0, ni=0; b.list.forEach(o=>{ const G=o.geometry; nv+=G.attributes.position.count; ni+=G.index?G.index.count:G.attributes.position.count; });
+  const P=new Float32Array(nv*3), N=line?null:new Float32Array(nv*3), U=b.uv?new Float32Array(nv*2):null, I=nv>65535?new Uint32Array(ni):new Uint16Array(ni); let vo=0, io=0;
+  b.g.updateWorldMatrix(true,true); inv.copy(b.g.matrixWorld).invert();
+  b.list.forEach(o=>{ const G=o.geometry, p=G.attributes.position, n=G.attributes.normal, u=G.attributes.uv; m4.multiplyMatrices(inv,o.matrixWorld); n3.getNormalMatrix(m4); const flip=m4.determinant()<0;
+    for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(m4).toArray(P,(vo+i)*3); if(N) v.fromBufferAttribute(n,i).applyMatrix3(n3).normalize().toArray(N,(vo+i)*3); if(U&&u){ U[(vo+i)*2]=u.getX(i); U[(vo+i)*2+1]=u.getY(i); } }
+    const c=G.index?G.index.count:p.count, at=G.index?i=>G.index.getX(i):i=>i;
+    if(line) for(let i=0;i<c;i++) I[io++]=vo+at(i); else for(let i=0;i<c;i+=3){ I[io++]=vo+at(i); I[io++]=vo+at(i+(flip?2:1)); I[io++]=vo+at(i+(flip?1:2)); }
+    vo+=p.count; });
+  const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(P,3)); if(N) G.setAttribute('normal',new THREE.BufferAttribute(N,3)); if(U) G.setAttribute('uv',new THREE.BufferAttribute(U,2)); G.setIndex(new THREE.BufferAttribute(I,1));
+  const o0=b.list[0], M=new (line?THREE.LineSegments:THREE.Mesh)(G,o0.material); M.castShadow=o0.castShadow; M.receiveShadow=o0.receiveShadow; M.renderOrder=o0.renderOrder; if(o0.customDepthMaterial) M.customDepthMaterial=o0.customDepthMaterial; M.raycast=()=>{}; M.matrixAutoUpdate=false;
+  Object.assign(M.userData,{rpBatch:true,noEdge:true,noWalk:true,noAO:!!o0.userData.noAO});
+  b.M=M; b.mat=o0.material; b.snap=b.list.map(o=>({o,G:o.geometry,pv:o.geometry.attributes.position.version,cs:o.castShadow,c:chain(o,b.g).map(x=>({x,p:x.parent,a:[...x.position.toArray(),x.quaternion.x,x.quaternion.y,x.quaternion.z,x.quaternion.w,...x.scale.toArray()]}))}));
+  b.list.forEach(o=>o.layers.set(1)); box.add(M); live.set(b.k,b); }
+function same(s,mat){ const o=s.o; if(o.material!==mat||o.geometry!==s.G||o.castShadow!==s.cs||s.G.attributes.position.version!==s.pv) return false;
+  for(const {x,p,a} of s.c){ const P=x.position, Q=x.quaternion, S=x.scale; if(!x.visible||x.parent!==p||P.x!==a[0]||P.y!==a[1]||P.z!==a[2]||Q.x!==a[3]||Q.y!==a[4]||Q.z!==a[5]||Q.w!==a[6]||S.x!==a[7]||S.y!==a[8]||S.z!==a[9]) return false; }
+  return true; }
+function split(b){ b.list.forEach(o=>o.layers.set(0)); box.remove(b.M); b.M.geometry.dispose(); live.delete(b.k); due=performance.now()+WAIT; setTimeout(RP.requestRender,WAIT+30); }
+function joinAll(){ LEVELS.forEach(g=>{ if(!g||!shown(g)) return; const by=scan(g); by.forEach((b,k)=>{ const old=live.get(k); if(old){ b.list=b.list.concat(old.list); if(b.list.length===old.list.length) return; split(old); } if(b.list.length>1) join(b); }); }); due=0;
+  window.__shadowDirty&&window.__shadowDirty(); }
+function shown(g){ for(let p=g;p&&p!==RP.house;p=p.parent) if(!p.visible) return false; return true; }
+
+// rooms can't be made out through a window past this distance
+const FAR=130, hp=new THREE.Vector3(), rooms=[RP.f1,RP.f2].flatMap(f=>f.children.filter(c=>c.userData.interior)); let roomsOff=false;
+RPX.onFrame(()=>{ const now=performance.now();
+  RP.house.getWorldPosition(hp); const far=!RP.WALKING&&RP.roof.visible&&RP.f2.visible&&RP.f1.visible&&RP.f2.position.y<9.2&&RP.camera.position.distanceTo(hp)>FAR;
+  if(far!==roomsOff){ roomsOff=far; rooms.forEach(r=>r.traverse(o=>o.layers.set(far?1:0))); }
+  for(const b of [...live.values()]){ let bad=null; for(const s of b.snap) if(!same(s,b.mat)){ bad=s.o; break; } if(bad){ if(!bad.userData.fadeOrig) moody.set(bad,(moody.get(bad)||0)+1); split(b); } }
+  if(due&&now>due&&!document.hidden&&!document.body.classList.contains('arriving')) joinAll();
+  RP.house.updateWorldMatrix(true,false); inv.copy(RP.house.matrixWorld).invert();
+  live.forEach(b=>{ b.g.updateWorldMatrix(true,false); b.M.matrix.multiplyMatrices(inv,b.g.matrixWorld); b.M.matrixWorldNeedsUpdate=true; b.M.visible=shown(b.g); });
+});
+window.__batch={live,ok,scan,moody,joinAll,splitAll:()=>[...live.values()].forEach(split)};
+setTimeout(RP.requestRender,2600);
+});
+
 })();

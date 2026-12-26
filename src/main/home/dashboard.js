@@ -16,7 +16,7 @@ function dueList(){ const D=(typeof BOOK==='object'&&BOOK.data&&BOOK.data.maint)
 function sunToday(){ if(typeof sunPos!=='function') return null; const d=new Date(), base=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); let rise=null,set=null;
   for(let m=180;m<=1320;m+=2){ const e=sunPos(base+m*60000).el; if(rise==null&&e>-0.833) rise=m; if(rise!=null&&e>-0.833) set=m; }
   return rise==null?null:{rise:new Date(base+rise*60000),set:new Date(base+set*60000)}; }
-function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
+function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=document.body.classList.contains('visitor')?'About this house':`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
 function homeRender(){ const box=$('hos'); if(!box) return; homeHello();
   $('hos-date').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   const s=sunToday(); $('hos-sun').textContent=s?`${fmtT(s.rise)} – ${fmtT(s.set)}`:'—';
@@ -71,17 +71,17 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
     <div class="wx" id="hos-wx" hidden aria-live="polite"></div>
     <div class="hos-grid">
       <div class="hos-c"><b id="hos-sun">—</b><span>Sunrise · sunset today</span></div>
-      <div class="hos-c"><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
-      <div class="hos-c"><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
+      <div class="hos-c" data-own><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
+      <div class="hos-c" data-own><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
       <div class="hos-c"><b>Zone X</b><span>100-yr water 4.9 ft below the house</span></div>
     </div>
     <form class="ask" id="ask" autocomplete="off"><input id="ask-q" type="text" placeholder="Ask the house: when is the septic due? where's the water shutoff?" aria-label="Ask the house"><button type="submit" id="ask-go">Ask</button></form>
     <div class="ask-out" id="ask-out" hidden aria-live="polite"></div>
-    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" id="hos-exp">Save house data (.json)</button></div>
+    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" data-own id="hos-exp">Save house data (.json)</button></div>
     <p class="small" id="hos-msg" aria-live="polite"></p>
   </div>`;
   hp.insertBefore(d.firstElementChild,hp.firstChild);
-  const plan=document.createElement('div'); plan.className='sec'; plan.innerHTML=`<h2>Smart home plan</h2>
+  const plan=document.createElement('div'); plan.className='sec'; plan.dataset.own=''; plan.innerHTML=`<h2>Smart home plan</h2>
     <div class="sh-sum" id="sh-sum"></div><div id="sh-plan"></div>
     <p class="small">Prices are typical retail ranges (my estimates, late 2026), not quotes. Status comes from the gear list in Plan &gt; Network: set a device to Bought, Installed or Connected as you go.</p>
     <details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">

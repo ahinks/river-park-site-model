@@ -48,7 +48,7 @@ function setLotGround(k){ if(k==='none') return; const y=GMAP[k]||k; GYR.y=y;
   document.querySelectorAll('#gyears button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.y===y)));
   const L=T3D.layers.find(l=>l[0]===k); $('sat-yr').innerHTML=GYR.notes[y]||(L?L[1]:y);
   if(P2.ready&&$('l-sat').checked) p2Sat(true); }
-async function setTown(k,lot){ tk=k; const s=++townSeq; try{ localStorage.setItem('rp-t3',k); }catch(_){}
+async function setTown(k,lot){ tk=k; const s=++townSeq;
   document.querySelectorAll('#t3-bg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
   const L=T3D.layers.find(l=>l[0]===k); $('t3-cred').innerHTML=L&&L[2]?L[2]:'';
   if(lot!==false) setLotGround(k);

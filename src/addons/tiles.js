@@ -33,6 +33,7 @@ function TileSet(dir){
 const G=new THREE.Group(); G.visible=false; RP.scene.add(G);   // no group renderOrder: it would sort the tiles ahead of the sky dome, which then paints over them
 const have=new Map(), SH=new Map(), cache=new Map();   // cache: key -> {mesh, tex, ready, used, kV, L, i, j}
 // image sheets: one per level for 0-3, then 4x4 (aerial) or 8x8 (topo) blocks of 512 px tiles; recent decoded sheets stay cached
+const DETAIL=coarse?2.2:1.25;   // screen pixels per map pixel before finer tiles are fetched; phones pack 2.6 or more real pixels into each, so a step coarser looks the same
 const BUDGET=(coarse?16:48)*1048576;   // decoded sheet pixels kept for reuse (a 4096 px sheet is 16 M)
 const sheet=n=>{ let e=SH.get(n); if(!e){ e={px:0,p:null}; e.p=fetch(dir+'/s/'+n+'.webp').then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>createImageBitmap(b)).then(bm=>{ e.px=bm.width*bm.height; trim(); return bm; }).catch(x=>{ SH.delete(n); throw x; }); }
   SH.delete(n); SH.set(n,e); return e.p; };
@@ -61,11 +62,12 @@ function update(){ frame++; const C=RP.camera; C.updateMatrixWorld(); pm.multipl
     const dx=Math.max(x0-cam.x,0,cam.x-(x0+S)), dz=Math.max(z0-cam.z,0,cam.z-(z0+S)), dist=Math.max(1,Math.hypot(dx,dz,cam.y-(k?hgt(cam.x,cam.z)*k:0)));
     const texel=S/PX, onScreen=texel/(2*dist*Math.tan(fov/2)/hpx);   // screen pixels per texel
     const kids=[[2*i,2*j],[2*i+1,2*j],[2*i,2*j+1],[2*i+1,2*j+1]].filter(([a,b])=>have.has((L+1)+'/'+b+'/'+a));
-    if(onScreen>1.25&&kids.length===4){ kids.forEach(([a,b])=>walk(L+1,a,b)); return; }
+    if(onScreen>DETAIL&&kids.length===4){ kids.forEach(([a,b])=>walk(L+1,a,b)); return; }
     want.push([L,i,j]); })(0,0,0);
   const show=new Set();
   for(const [L,i,j] of want){ let l=L, a=i, b=j, c=tile(l,a,b); c.used=frame;
-    while(!c.ready&&l>0){ l--; a>>=1; b>>=1; c=tile(l,a,b); c.used=frame; }
+    // while it loads, show the closest parent we already have; ask only for the small top sheets, not every level in between
+    while(!c.ready&&l>0){ l--; a>>=1; b>>=1; const p=cache.get(l+'/'+b+'/'+a); if(p||l<2||c.failed){ c=p||tile(l,a,b); c.used=frame; } }
     if(c.ready) show.add(c); }
   for(const c of cache.values()){ const on=show.has(c); if(on&&c.kV!==k){ c.mesh.geometry.dispose(); c.mesh.geometry=geo(c.L,c.i,c.j,k).g; c.kV=k; } c.mesh.visible=on; }
   drop(); }

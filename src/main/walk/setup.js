@@ -8,7 +8,8 @@ const WK={h:6,fov:58,yaw:0,pitch:-0.05,pos:new THREE.Vector3(),eye:0,vy:0,floor:
 const W_SPEED=4.4, W_RUN=11, W_TURN=1.9, W_R=0.8, W_STEP=1.6, W_G=32.2;      // 3 mph walk, 7.5 mph jog, 19 in. max step
 try{ const h=parseFloat(localStorage.getItem('rp-walk-h')); if(h>=2.5&&h<=7.5) WK.h=h; }catch(e){}
 const eyeH=()=>WK.h*0.936;
-const _wv=new THREE.Vector3(), _wd=new THREE.Vector3(), _wl=new THREE.Vector3(), DOWN=new THREE.Vector3(0,-1,0), wRay=new THREE.Raycaster();
+const _wv=new THREE.Vector3(), _wd=new THREE.Vector3(), _wl=new THREE.Vector3(), DOWN=new THREE.Vector3(0,-1,0), wRay=new THREE.Raycaster(); wRay.layers.enableAll();   // pieces joined by addons/batch.js sit on layer 1
+
 const toL=(x,y,z)=>local.worldToLocal(_wl.set(x,y,z));
 const toW=(u,y,v)=>local.localToWorld(new THREE.Vector3(u,y,v));
 const yawOfLocal=(du,dv)=>{ const d=new THREE.Vector3(du,0,dv).transformDirection(local.matrixWorld); return Math.atan2(-d.x,-d.z); };

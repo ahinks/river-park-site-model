@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>
 /* 12/9/26 engine switch. Default = three.js r170 (n/boot.js). Previous = r128, chosen in
    Layers > Display or with #next-engine in the link (#current-engine forces the old one). The main script below is stored as
@@ -8,10 +8,27 @@
 (function(){ var h=location.hash, v=null; try{ v=localStorage.getItem('rp-engine'); }catch(e){}
   window.__NEXT=/^#next-engine/.test(h)||(!/^#current-engine/.test(h)&&v!=='classic');   // 12/9/26 new engine is the default
   window.RPRUN=function(){ if(window.__ran) return; window.__ran=true; document.querySelectorAll('script[type="text/rp-main"]').forEach(function(o){ var s=document.createElement('script'); s.text=o.textContent; o.after(s); }); };
-  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=2ca62ef18b'; document.head.appendChild(m); }
+  if(window.__NEXT){ var m=document.createElement('script'); m.type='module'; m.src='n/boot.js?b=87f41070cb'; document.head.appendChild(m); }
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/GTAOPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/GTAOShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/PoissonDenoiseShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js">
+<link rel="preload" as="fetch" crossorigin href="p2/meta.json">
+<link rel="preload" as="fetch" crossorigin href="p2/grids.json">
+<link rel="preload" as="image" crossorigin href="p5/near-m.jpg" media="(pointer: coarse)">
 <title>28 River Park Site Model</title>
 <meta name="claude:search" content="An interactive 3D model of a house and its lot built from aerial photos and LiDAR, with historic maps, a first-person walk mode, planning tools and a shared home book. You fly around the yard, check what fits where, find buried lines and well caps with tape measurements, track repairs pinned on the model, and export a PDF house report. It looks like a map app with a side panel of tools.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1046,6 +1063,83 @@ details.acc[open]>summary h2{color:var(--accent)}
   .search>svg{top:16px}
   .keys{display:none!important}
 }
+
+/* 12/22/26 opening flight: only the land and the title until it lands, then the controls ease in */
+.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d{transition:opacity .7s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+body.arriving :is(.panel,.mapctl,.compass,.hint,#tech-hud,.popen,.pins3d){opacity:0!important;pointer-events:none!important}
+body.arriving .panel{transform:translateX(-24px)}
+.arrive::before{content:"";position:absolute;z-index:-1;inset:-90px -22vw;background:radial-gradient(closest-side,rgb(6 14 18 / .5),transparent);pointer-events:none}
+.hint{left:auto;max-width:calc(100vw - 392px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.pmin .hint{max-width:calc(100vw - 210px)}
+
+/* Start here */
+.start{border-top:0!important;padding-top:0!important}
+.start>summary{padding-top:0}
+.st-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:4px}
+.st-t{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}
+.st-t i{display:block;width:100%;aspect-ratio:8/5;border-radius:var(--r-md);background:var(--chip) url(d/start.webp?b=2) calc((var(--i) - 1) * 20%) 100% / 600% auto no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08);transition:filter .2s}
+.st-then i{position:relative;overflow:hidden}
+.st-then i::before{content:"";position:absolute;inset:0;background:url(p3/near_1952.jpg) 50% 50% / 277% auto no-repeat;clip-path:inset(0 50% 0 0)}
+.st-then i::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:#fff}
+.st-t b{font:600 12.5px/1.2 var(--f-ui)}
+.st-t:hover i{filter:brightness(1.1)}
+.st-t:active i{filter:brightness(.92)}
+.st-t[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--accent)}
+.st-t[aria-pressed="true"] b{color:var(--accent)}
+.st-film{grid-column:1/-1;position:relative;border-radius:var(--r-lg);overflow:hidden;color:#fff}
+.st-film i{aspect-ratio:12/5;border-radius:0;background-position:0 0;background-size:100% auto}
+.st-film span{position:absolute;inset:auto 0 0 0;display:grid;gap:2px;padding:26px 14px 12px 54px;background:linear-gradient(to top,rgb(5 10 14 / .84),rgb(5 10 14 / .5) 55%,transparent)}
+.st-film span::before{content:"";position:absolute;left:14px;bottom:14px;width:28px;height:28px;border-radius:50%;background:#fff}
+.st-film span::after{content:"";position:absolute;left:25px;bottom:22px;border:6px solid transparent;border-left:10px solid #14211d;border-right:0}
+.st-film b{font:700 16px/1.15 var(--f-ui)}
+.st-film small{font:500 12.5px/1.3 var(--f-ui);color:rgb(255 255 255 / .86)}
+.walkbtn#v-walk{display:none}
+.hello p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+
+@media (max-width:640px){.hello{padding:10px 8px 11px 14px!important}.hello nav,.hello .more{display:none}.hello p{margin-top:0;font-size:13.5px}.hello .tx{width:28px;height:28px}.hello header b{font-size:15px}}
+
+/* what only the household can fill in stays out of a visitor's way */
+body.visitor [data-own],body.visitor #hos-wx:not(:has(.wx-now)),body.visitor #hos-watch:has(.wt-list),body:not(.visitor) .not-own{display:none!important}
+
+/* Home tab actions: the films moved to Start here, the rest wrap instead of squeezing into one row */
+.hos-acts{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+#ls-open2,#sr-open2,#tn-open2{display:none}
+
+/* phone map buttons */
+#mc-more{display:none}
+@media (max-width:640px){
+  #mc-more{display:grid;order:9}
+  .mapctl:not(.all) :is(#mc-in,#mc-out,#mc-town,#mc-fly,#mc-home){display:none}
+  .mapctl.all{display:grid;grid-template-columns:1fr 1fr}
+  .mapctl.all button{border-top:1px solid var(--line)}
+}
+@media (max-width:640px) and (max-height:740px){ .mapctl:not(.all) :is(#mc-trees,#mc-photo){display:none} }
+/* 12/26/26 Fingers, not a mouse: every control in the panel is at least 44 px tall, text boxes are 16 px so phones don't
+   zoom the page when one is tapped, and scrolling stays inside the panel. */
+@media (pointer:coarse){
+  #panel button,#panel select,#panel summary,#panel .areabtn,#panel a.dir,#panel a.rs-a,#panel label.opt,#panel label.layer,#panel input[type=number],#panel input[type=text],#panel input[type=search],#panel input[type=date]{min-height:44px}
+  #panel a.dir,#panel a.rs-a{display:inline-flex;align-items:center}
+  #panel summary{display:flex;align-items:center}
+  #panel input[type=range]{height:44px}
+  #panel input:not([type=range]):not([type=checkbox]):not([type=radio]),#panel select,#panel textarea,.insp input,.insp select,.insp textarea{font-size:16px}
+  #pbody,.insp,.area{overscroll-behavior:contain}
+  .stage,.mapctl,.tabbar,.compass,.wk-bar,.wk-joy{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .mapctl,.tabbar,.compass,.wk-bar{touch-action:manipulation}
+}
+@media (max-width:700px){ #wk-sub{display:none} }
+/* a phone that is struggling (addons/perf.js) stops blurring the live view behind the panels */
+:root.slow :is(.panel,.insp,.area,.popen,.mapctl,.compass,.hint,.wk-bar,.placebar,.tour){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root.slow{--glass:rgb(240 244 242 / .95)!important}
+:root.slow[data-theme="dark"]{--glass:rgb(14 20 18 / .95)!important}
+@media (prefers-color-scheme:dark){:root.slow:not([data-theme="light"]){--glass:rgb(14 20 18 / .95)!important}}
+@media (pointer:coarse){ #panel .search svg{top:50%;transform:translateY(-50%);margin-top:0} }
+/* a phone held sideways: a slimmer panel, and the map buttons keep to the space beside it */
+@media (pointer:coarse) and (max-height:500px) and (min-width:641px){
+  #tech-hud{display:none}
+  .panel{width:300px!important} .panel .head .tag,.panel .head .sub{display:none} .panel .head h1{font-size:18px!important} .panel .head{padding-top:8px!important;padding-bottom:4px!important}
+  .panel .search{padding-top:4px!important}
+  body:not(.pmin) .mapctl{max-width:calc(100vw - 420px);overflow-x:auto;scrollbar-width:none} .mapctl>*{flex-shrink:0}
+}
 </style>
 </head><body>
 <div id="rp-load" role="status" aria-live="polite" aria-label="Loading the 3D model"><style>
@@ -1139,7 +1233,7 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
       </div>
       <div class="range">
         <label for="stime">Time <b id="stime-v">3:00 pm</b></label>
-        <input type="range" id="stime" min="300" max="1260" step="15" value="900">
+        <input type="range" id="stime" min="300" max="1380" step="15" value="900">
       </div>
       <p class="small" id="sun-note">Turn on to cast shadows for a real date and time, trees included.</p>
     </div>
@@ -1177,7 +1271,6 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
         <input type="range" id="terrx" min="1" max="5" step="0.5" value="1">
       </div>
       <label class="layer"><input type="checkbox" id="l-trees"><span class="sw" style="background:#6e8b46"></span><span class="n">Trees</span><span class="d"><span id="trees-n">…</span> · LiDAR</span></label>
-      <label class="layer"><input type="checkbox" id="l-ftrees"><span class="sw" style="background:#a9b98a"></span><span class="n">Front-yard trees</span><span class="d">removed</span></label>
       <label class="layer"><input type="checkbox" id="l-nbr" checked><span class="sw" style="background:#cfc9bf"></span><span class="n">Neighbors' houses</span><span class="d"><span id="nbr-n">…</span> · LiDAR</span></label>
       <label class="layer"><input type="checkbox" id="l-cir"><span class="sw" style="background:#d2453a"></span><span class="n">Infrared photo</span><span class="d">evergreens show red</span></label>
       <p class="small" id="terr-note" hidden></p>
@@ -1367,7 +1460,7 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
       <div class="rel" id="tr-list"></div>
       <p class="small">Red: can reach a building. Orange: can reach the yard. Yellow: within 1.5 times its height of the house. Tap a row or a tree for details.</p>
       <details class="more"><summary>How reach is worked out</summary><ul class="rules">
-        <li>Every tree in the 2015 USGS LiDAR flight within about half a mile, minus the ones gone in the 2025 photos (and the front-yard trees while they're switched off in Terrain &amp; trees).</li>
+        <li>Every tree in the 2015 USGS LiDAR flight within about half a mile, minus the ones gone in the 2025 photos (and the front-yard trees, which are gone in Terrain &amp; trees).</li>
         <li>A tree can only hit what's closer than its height, measured from the trunk to the nearest edge of the house, porch, rear deck, pool and deck, shed, driveway and a planned garage.</li>
         <li>Arborists often look out to about 1.5 times the height for a falling tree's target zone, so trees that close to the house are flagged too.</li>
         <li>Trees keep growing. The growth setting adds height to every tree; mature trees here often add a few inches to a foot a year. This is an assumption, not a measurement.</li>
@@ -1445,10 +1538,10 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
     <section class="tabp" data-tab="home" hidden>
       <button class="areabtn sos" id="open-sos">Emergency card &middot; shutoffs &amp; contacts</button>
       <button class="areabtn" id="open-emerg">Show the shutoffs on the map</button>
-      <div class="sec"><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
-      <div class="sec"><h2>Home book</h2><div class="hgrid" id="h-book"></div>
+      <div class="sec" data-own><h2>Coming up</h2><div class="rel" id="h-due"></div><div class="btnrow"><button class="areabtn" id="open-maint">All maintenance</button></div></div>
+      <div class="sec"><h2>Home book</h2><p class="small not-own">The records inside are private to the household.</p><div class="hgrid" data-own id="h-book"></div>
         <div class="btnrow"><button class="areabtn" id="open-book">Open home book</button><button class="areabtn" id="open-file">Property file</button></div></div>
-      <div class="sec"><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
+      <div class="sec" data-own><h2>Backup</h2><p class="small" id="bk-last" style="font-family:var(--f-ui);font-size:13px"></p>
         <div class="btnrow"><button class="areabtn" id="bk-zip">Full backup (.zip)</button><button class="areabtn" id="bk-json">Records only (.json)</button></div>
         <p class="small" id="bk-msg" aria-live="polite"></p></div>
       <div class="sec"><h2>Property</h2>
@@ -1518,8 +1611,8 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
   <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"><button role="tab" data-tab="explore" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span>Explore</span></button><button role="tab" data-tab="layers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg><span>Layers</span></button><button role="tab" data-tab="around" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Places</span></button><button role="tab" data-tab="plan" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20V4h4v12h12v4Z"/><path d="M8 8h2M8 12h2M12 16v2M16 16v2"/></svg><span>Plan</span></button><button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Home</span><b class="tb-n" id="tb-maint" hidden></b></button></nav>
 </aside>
 
-<button class="compass" id="compass" aria-label="Turn north up" title="North up"><svg viewBox="-20 -20 40 40" aria-hidden="true"><g id="needle"><path d="M0 -15 L5 2 L0 -1 L-5 2Z" fill="#d23b2a"/><path d="M0 15 L5 2 L0 -1 L-5 2Z" fill="currentColor" opacity=".35"/><text class="nt" x="0" y="-5" text-anchor="middle" dy="-11">N</text></g></svg></button>
-<div class="hint" id="hint">Drag to move &middot; right-drag or <kbd>Shift</kbd>-drag to tilt and turn &middot; scroll zooms where you point &middot; double-click to fly in &middot; click anything for details &middot; <kbd>/</kbd> search &middot; <kbd>1</kbd>&ndash;<kbd>5</kbd> sections &middot; <kbd>F</kbd> floors &middot; <kbd>?</kbd> keys</div>
+<button class="compass" id="compass" aria-label="Turn north up" title="North up"><svg viewBox="-26 -26 52 52" aria-hidden="true"><g id="needle"><path d="M0 -15 L5 2 L0 -1 L-5 2Z" fill="#d23b2a"/><path d="M0 15 L5 2 L0 -1 L-5 2Z" fill="currentColor" opacity=".35"/><text class="nt" x="0" y="-5" text-anchor="middle" dy="-11">N</text></g></svg></button>
+<div class="hint" id="hint">Drag to move &middot; right-drag to turn &middot; scroll to zoom &middot; click anything &middot; <kbd>/</kbd> search &middot; <kbd>?</kbd> keys</div>
 <button class="popen" id="popen" aria-label="Show panel" title="Show panel ( \ )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>28 River Park</span></button>
 <div class="mapctl" id="mapctl" role="group" aria-label="Map controls">
   <button id="mc-in" aria-label="Zoom in" title="Zoom in ( + )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1830,7 +1923,7 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
    This keeps them in the page's database too (doc prefs/design), so they survive a cleared browser
    or a new phone and match on every signed-in device. View toggles (tabs, layers) stay per device. */
 (function(){
-  var KEYS=['rp-paint','rp-garden','rp-solar','rp-garage','rp-ftrees','rp-trgrow'];
+  var KEYS=['rp-paint','rp-garden','rp-solar','rp-garage','rp-trgrow'];
   var PATH='prefs/design', STAMP='rp-sync-at', DEV='rp-dev', PREV='rp-sync-prev', RL='rp-sync-rl';
   var ls=null; try{ ls=window.localStorage; ls.getItem(STAMP); }catch(e){ ls=null; }
   var P=window.Storage&&Storage.prototype, oSet=P&&P.setItem, oRem=P&&P.removeItem;
@@ -1900,8 +1993,11 @@ setTimeout(function(){window.__rpLoad.done();},40000);})();</script></div>
   try{ var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) show('This browser has WebGL turned off, so the 3D view cannot draw.'); }catch(_){}
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// the previous engine (r128) is only fetched when it is the one in use; n/boot.js fetches it if the new one can't load
+window.RP128=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'];
+if(!window.__NEXT) RP128.forEach(function(u){ document.write('<script src="'+u+'"><\/script>'); });
+</script>
 <script type="text/rp-main">
 const DATA = {"site": {"ftpx": 1.477, "row": [[47.26, -117.72], [92.68, 185.07], [92.68, 185.07], [93.31, 190.64], [93.47, 195.94], [93.17, 200.97], [92.41, 205.73], [91.18, 210.21], [89.49, 214.42], [87.34, 218.36], [84.73, 222.02], [81.65, 225.41], [78.11, 228.52], [74.11, 231.37], [69.64, 233.94], [64.71, 236.24], [59.32, 238.26], [53.47, 240.01], [-835.24, 475.59], [-817.96, 532.16], [-803.19, 546.93], [-783.99, 550.92], [-754.45, 543.98], [-739.68, 532.16], [-729.34, 512.52], [-714.57, 497.75], [-695.37, 490.36], [-596.41, 461.56], [90.39, 278.87], [90.39, 278.87], [98.63, 276.39], [106.22, 273.5], [113.16, 270.22], [119.44, 266.55], [125.07, 262.47], [130.05, 258.0], [134.37, 253.12], [138.05, 247.86], [141.07, 242.19], [143.44, 236.12], [145.15, 229.66], [146.22, 222.8], [146.63, 215.55], [146.39, 207.89], [145.49, 199.84], [98.81, -117.72]], "lot59": [[-143.12, -33.53], [55.54, -63.07], [78.13, 87.59], [-120.52, 117.13]], "lines": [[[-155.68, -117.72], [-143.12, -33.53], [55.54, -63.07]], [[-120.52, 117.13], [78.13, 87.59]], [[-143.12, -33.53], [-120.52, 117.13], [-98.66, 280.33]], [[-581.64, -117.72], [-510.75, 389.53]], [[-847.5, -117.72], [-835.24, 475.59]], [[105.61, -71.93], [307.22, -99.99]], [[128.35, 83.6], [331.14, 59.52]], [[146.96, 210.18], [351.82, 198.36]], [[304.56, -117.72], [351.82, 198.36]], [[316.08, -40.91], [449.3, -64.54]], [[-607.64, 464.52], [-568.35, 626.69]], [[-460.97, 425.52], [-411.2, 626.69]], [[-306.63, 384.46], [-245.03, 626.69]], [[-157.01, 344.73], [-83.89, 626.69]], [[-0.15, 302.93], [81.09, 626.69]]], "labels": {"56": [-729.34, -73.41], "57": [-360.09, 0.44], "60": [-57.31, -102.95], "58": [-10.04, 159.96], "48": [230.71, -11.37], "49": [242.52, 152.57], "50": [168.67, 347.54], "51": [-45.49, 455.36], "52": [-203.53, 487.85], "53": [-363.05, 536.59], "54": [-493.02, 598.63]}, "lot59label": [-38.11, 27.03], "dims": [{"t": "200'", "p": [-43.79, -61.59]}, {"t": "200'", "p": [-21.19, 115.65]}, {"t": "150'", "p": [-148.07, 41.8]}], "sat": {"src": "d/sat.jpg", "w": 2100.2940000000003, "h": 1199.324, "cx": 109.298, "cz": 124.06800000000001}, "plat": {"src": "d/plat.jpg", "w": 1341.116, "h": 744.408, "cx": -221.25460000000004, "cz": 254.48710000000003}, "roadX": 90.6}, "house": {"fp1": {"walls": [{"outer": [[20.423, 23.862], [20.423, 24.339], [25.45, 24.339], [25.45, 23.862]], "holes": []}, {"outer": [[12.011, 23.862], [12.011, 24.339], [17.249, 24.339], [17.249, 23.862]], "holes": []}, {"outer": [[38.042, 20.952], [37.566, 20.952], [37.566, 23.81], [35.132, 23.862], [35.132, 24.339], [38.042, 24.339]], "holes": []}, {"outer": [[0.053, 19.259], [0.053, 24.339], [2.804, 24.339], [2.804, 23.862], [0.476, 23.81], [0.476, 19.259]], "holes": []}, {"outer": [[23.333, 12.011], [23.333, 12.275], [23.545, 12.381], [23.545, 20.423], [23.81, 20.423], [23.81, 12.011]], "holes": []}, {"outer": [[12.275, 12.011], [12.275, 12.275], [12.434, 12.381], [12.434, 17.037], [12.857, 17.037], [12.857, 16.772], [12.698, 16.667], [12.698, 14.762], [12.804, 14.656], [20.053, 14.656], [20.159, 14.762], [20.159, 16.667], [20.053, 16.772], [16.667, 16.772], [16.667, 17.037], [20.423, 17.037], [20.423, 12.381], [20.529, 12.275], [20.529, 12.011], [19.259, 12.011], [19.259, 12.275], [20.053, 12.275], [20.159, 12.381], [20.053, 14.392], [12.751, 14.392], [12.698, 12.381], [12.804, 12.275], [13.704, 12.275], [13.704, 12.011]], "holes": []}, {"outer": [[0.053, 15.979], [0.476, 15.979], [0.476, 12.381], [0.582, 12.275], [8.889, 12.275], [8.889, 12.011], [0.529, 12.011], [0.476, 10.106], [0.053, 10.106], [-0.053, 12.487], [0.053, 12.54]], "holes": []}, {"outer": [[37.566, 7.037], [37.566, 10.159], [39.418, 10.212], [39.418, 14.392], [37.566, 14.444], [37.566, 17.725], [38.042, 17.725], [38.042, 14.974], [39.841, 14.921], [39.841, 9.683], [38.042, 9.63], [38.042, 7.037]], "holes": []}, {"outer": [[32.487, 0.0], [32.487, 0.423], [37.513, 0.423], [37.566, 3.81], [38.042, 3.81], [38.042, 0.0]], "holes": []}, {"outer": [[28.677, 0.0], [21.64, 0.0], [21.64, 0.423], [23.439, 0.423], [23.545, 0.529], [23.545, 8.571], [21.376, 8.624], [21.376, 8.942], [23.81, 8.942], [23.81, 0.529], [23.915, 0.423], [28.624, 0.423]], "holes": []}, {"outer": [[11.005, 0.0], [11.005, 0.476], [15.608, 0.529], [15.608, 8.942], [19.048, 8.942], [19.048, 8.624], [18.624, 8.624], [18.571, 8.519], [18.307, 8.519], [18.254, 8.624], [15.873, 8.571], [15.926, 5.82], [18.254, 5.82], [18.307, 5.979], [18.571, 5.979], [18.571, 5.503], [15.873, 5.45], [15.873, 0.529], [18.36, 0.476], [18.36, 0.0]], "holes": []}, {"outer": [[0.0, 3.915], [0.476, 3.915], [0.476, 0.529], [0.582, 0.423], [7.302, 0.476], [7.302, 0.0], [-0.053, -0.053]], "holes": []}], "footprint": [[0.0, 0.0], [0.0, 24.339], [38.042, 24.339], [38.042, 15.026], [39.894, 14.974], [39.894, 9.683], [38.042, 9.63], [38.042, 0.0]], "openings": [{"a": [7.354, 0.0], "b": [11.005, 0.529], "kind": "window", "dark": 0.225}, {"a": [18.413, 0.0], "b": [21.64, 0.529], "kind": "window", "dark": 0.244}, {"a": [28.677, 0.0], "b": [32.487, 0.529], "kind": "window", "dark": 0.233}, {"a": [37.566, 3.862], "b": [38.095, 7.037], "kind": "window", "dark": 0.337}, {"a": [0.0, 3.968], "b": [0.529, 10.106], "kind": "door", "dark": 0.221}, {"a": [0.0, 16.032], "b": [0.529, 19.259], "kind": "window", "dark": 0.23}, {"a": [37.566, 17.778], "b": [38.095, 20.952], "kind": "window", "dark": 0.325}, {"a": [2.857, 23.862], "b": [12.011, 24.392], "kind": "window", "dark": 0.223}, {"a": [17.302, 23.862], "b": [20.423, 24.392], "kind": "door", "dark": 0.125}, {"a": [25.503, 23.862], "b": [35.132, 24.392], "kind": "window", "dark": 0.235}], "tex": "d/facade1.png", "texA": [-16.19, -3.122], "texB": [40.265, 24.709]}, "fp2": {"walls": [{"outer": [[37.95, 20.683], [37.482, 20.683], [37.446, 20.755], [25.755, 20.755], [25.719, 19.245], [25.396, 19.245], [25.36, 20.072], [23.777, 20.072], [23.741, 12.122], [23.813, 12.05], [25.36, 12.05], [25.396, 13.993], [25.719, 14.029], [25.719, 12.086], [26.115, 12.05], [26.115, 11.439], [25.827, 11.439], [25.791, 11.727], [23.453, 11.763], [23.417, 20.072], [20.396, 20.036], [20.396, 11.763], [19.928, 11.763], [19.928, 12.05], [20.072, 12.086], [20.036, 14.209], [17.986, 14.209], [17.95, 12.086], [18.129, 12.05], [18.129, 11.763], [17.41, 11.763], [17.41, 12.05], [17.626, 12.086], [17.626, 14.964], [17.95, 14.964], [17.95, 14.568], [18.022, 14.496], [20.0, 14.496], [20.072, 14.568], [20.036, 20.755], [17.986, 20.755], [17.95, 20.18], [17.626, 20.216], [17.59, 20.755], [0.504, 20.755], [0.468, 15.755], [0.0, 15.755], [0.0, 21.223], [20.54, 21.223], [20.576, 20.576], [25.216, 20.576], [25.252, 21.223], [37.95, 21.223]], "holes": []}, {"outer": [[15.0, 8.201], [14.209, 8.201], [14.209, 11.691], [14.137, 11.763], [0.54, 11.763], [0.468, 11.583], [0.0, 11.583], [0.0, 12.482], [0.468, 12.482], [0.504, 12.05], [14.784, 12.05], [14.784, 11.763], [14.568, 11.763], [14.496, 11.691], [14.496, 8.561], [15.0, 8.525]], "holes": []}, {"outer": [[37.482, 7.158], [37.482, 17.662], [37.95, 17.662], [37.95, 7.158]], "holes": []}, {"outer": [[32.338, 0.0], [32.338, 0.468], [35.108, 0.468], [35.144, 3.237], [37.446, 3.237], [37.482, 4.64], [37.95, 4.64], [37.95, 2.734], [35.612, 2.698], [35.612, 0.0]], "holes": []}, {"outer": [[27.086, 0.0], [27.086, 0.468], [27.626, 0.468], [27.662, 0.719], [27.95, 0.719], [27.986, 0.468], [29.065, 0.468], [29.065, 0.0]], "holes": []}, {"outer": [[20.755, 0.0], [20.755, 0.468], [20.863, 0.504], [20.863, 2.086], [21.151, 2.086], [21.151, 0.54], [21.223, 0.468], [23.669, 0.504], [23.669, 5.18], [24.496, 5.252], [24.496, 8.165], [21.223, 8.201], [21.151, 8.129], [21.151, 7.302], [20.863, 7.302], [20.827, 8.201], [17.662, 8.201], [17.662, 8.525], [25.791, 8.525], [25.827, 8.669], [26.115, 8.669], [26.151, 8.525], [27.95, 8.525], [27.95, 3.022], [27.662, 3.022], [27.662, 8.094], [27.554, 8.201], [24.892, 8.201], [24.82, 8.129], [24.82, 4.892], [23.993, 4.856], [23.993, 0.504], [24.065, 0.468], [24.065, 0.0]], "holes": []}, {"outer": [[10.755, 0.0], [10.755, 0.468], [16.978, 0.468], [16.978, 0.0]], "holes": []}, {"outer": [[6.978, 0.0], [2.374, 0.0], [2.374, 2.698], [0.0, 2.734], [0.0, 8.525], [0.468, 8.525], [0.468, 3.273], [2.842, 3.237], [2.878, 0.468], [6.978, 0.468]], "holes": []}], "footprint": [[0.0, 2.734], [0.0, 21.223], [37.95, 21.223], [37.95, 2.734], [35.612, 2.698], [35.612, 0.0], [2.374, 0.0], [2.374, 2.698]], "openings": [{"a": [7.014, 0.0], "b": [10.755, 0.504], "kind": "window", "dark": 0.179}, {"a": [17.014, 0.0], "b": [20.755, 0.504], "kind": "window", "dark": 0.183}, {"a": [24.101, 0.0], "b": [27.086, 0.504], "kind": "window", "dark": 0.17}, {"a": [29.101, 0.0], "b": [32.338, 0.504], "kind": "window", "dark": 0.179}, {"a": [37.482, 4.676], "b": [37.986, 7.158], "kind": "window", "dark": 0.316}, {"a": [0.0, 8.561], "b": [0.504, 11.583], "kind": "window", "dark": 0.319}, {"a": [0.0, 12.518], "b": [0.504, 15.755], "kind": "window", "dark": 0.318}, {"a": [37.482, 17.698], "b": [37.986, 20.683], "kind": "window", "dark": 0.297}, {"a": [20.576, 20.755], "b": [25.252, 21.259], "kind": "solid", "dark": 0.015}], "tex": "d/facade2.png", "texA": [-0.144, -0.144], "texB": [38.129, 21.403]}, "porch": {"a": [-15.97883597883598, -2.857142857142857], "b": [0.0, 12.486772486772487]}}, "zoning": {"lot": [[73.19, -124.48], [73.23, 76.37], [-79.12, 76.59], [-79.16, -124.26]], "wet": [[202.45, -120.07], [158.62, -126.58], [70.3, -135.21], [-2.1, -150.44], [-36.02, -173.4], [-49.59, -212.75], [-46.75, -272.06]], "wetBuf": [[[-58.15, -67.63], [-49.88, -62.59], [-41.15, -58.38], [-32.06, -55.03], [-22.69, -52.58], [49.71, -37.35], [60.58, -35.68], [73.21, -34.45], [73.19, -124.48], [-79.16, -124.26], [-79.15, -81.84], [-58.15, -67.63]]], "drive": [[-16.0, -2.0], [-16.0, 13.0], [-13.8, 14.5], [-13.8, 88.0], [-33.1, 88.0], [-33.1, -2.0]]}};
 const GEO = {"xf":{"th":1.718222718511568,"c":[0.30226345715854963,-0.002961378333958908],"ma":[-32.4925,-27.03],"mb":[121152.37434993125,867658.8840503488]},"elev":{"e0":121095.0,"n0":867615.0,"step":3.0,"nx":35,"ny":29,"z":[225.3,225.3,225.3,225.3,225.4,225.5,225.6,225.7,225.8,226.0,226.2,226.4,226.6,226.8,227.1,227.4,227.6,227.9,228.2,228.5,228.7,229.0,229.2,229.4,229.6,229.7,229.8,229.8,229.9,229.8,229.7,229.6,229.3,229.1,228.7,225.0,225.2,225.2,225.3,225.4,225.4,225.5,225.6,225.6,225.7,225.8,226.0,226.1,226.3,226.6,226.8,227.1,227.4,227.6,227.9,228.2,228.5,228.7,229.0,229.2,229.4,229.5,229.6,229.7,229.7,229.7,229.6,229.4,229.2,228.8,225.0,225.1,225.3,225.4,225.4,225.4,225.5,225.5,225.5,225.5,225.6,225.7,225.8,226.0,226.2,226.4,226.7,227.0,227.3,227.6,227.9,228.2,228.5,228.7,229.0,229.2,229.4,229.5,229.6,229.7,229.7,229.6,229.5,229.3,229.0,225.0,225.2,225.4,225.4,225.5,225.5,225.5,225.4,225.4,225.4,225.4,225.5,225.6,225.8,226.0,226.2,226.5,226.8,227.1,227.4,227.7,228.1,228.4,228.7,228.9,229.2,229.4,229.6,229.7,229.8,229.8,229.7,229.6,229.4,229.1,225.2,225.4,225.5,225.5,225.6,225.5,225.5,225.5,225.4,225.4,225.4,225.4,225.5,225.7,225.9,226.1,226.4,226.7,227.1,227.4,227.7,228.1,228.4,228.7,229.0,229.3,229.5,229.7,229.8,229.9,229.9,229.9,229.7,229.5,229.2,225.4,225.5,225.6,225.7,225.7,225.6,225.6,225.5,225.5,225.4,225.4,225.5,225.6,225.7,225.9,226.2,226.5,226.8,227.2,227.5,227.9,228.2,228.6,228.9,229.2,229.5,229.7,229.9,230.1,230.1,230.1,230.1,229.9,229.7,229.3,225.6,225.7,225.8,225.8,225.8,225.8,225.7,225.6,225.6,225.6,225.6,225.6,225.7,225.9,226.1,226.4,226.7,227.0,227.4,227.7,228.1,228.5,228.8,229.2,229.5,229.8,230.0,230.2,230.3,230.4,230.4,230.3,230.1,229.8,229.4,225.8,225.9,226.0,226.0,226.0,225.9,225.9,225.8,225.8,225.8,225.8,225.8,226.0,226.2,226.4,226.7,227.0,227.3,227.7,228.1,228.5,228.8,229.2,229.5,229.8,230.1,230.3,230.5,230.6,230.7,230.6,230.5,230.3,230.0,229.5,226.0,226.1,226.1,226.2,226.2,226.1,226.1,226.1,226.1,226.1,226.1,226.2,226.3,226.5,226.8,227.1,227.4,227.8,228.1,228.5,228.9,229.3,229.6,229.9,230.2,230.5,230.7,230.9,230.9,230.9,230.9,230.7,230.5,230.1,229.6,226.0,226.2,226.3,226.3,226.4,226.4,226.4,226.4,226.4,226.4,226.5,226.6,226.8,227.0,227.3,227.6,227.9,228.3,228.6,229.0,229.4,229.7,230.1,230.4,230.6,230.9,231.1,231.2,231.2,231.2,231.1,230.9,230.6,230.2,229.7,226.0,226.2,226.4,226.5,226.6,226.6,226.7,226.8,226.8,226.9,227.0,227.1,227.3,227.6,227.8,228.2,228.5,228.8,229.2,229.5,229.9,230.2,230.5,230.8,231.0,231.2,231.4,231.5,231.5,231.5,231.3,231.1,230.8,230.4,229.8,225.8,226.2,226.4,226.6,226.8,227.0,227.1,227.2,227.3,227.4,227.6,227.8,228.0,228.2,228.5,228.8,229.1,229.4,229.8,230.1,230.4,230.7,231.0,231.2,231.4,231.6,231.7,231.7,231.7,231.7,231.5,231.3,230.9,230.5,230.0,225.5,226.0,226.4,226.7,227.0,227.3,227.5,227.7,227.9,228.1,228.3,228.5,228.7,229.0,229.2,229.5,229.8,230.1,230.4,230.7,230.9,231.2,231.4,231.6,231.7,231.9,231.9,231.9,231.9,231.8,231.6,231.4,231.0,230.6,230.1,225.0,225.7,226.3,226.8,227.3,227.7,228.0,228.3,228.6,228.8,229.0,229.3,229.5,229.7,230.0,230.3,230.5,230.8,231.0,231.2,231.4,231.6,231.8,231.9,232.0,232.1,232.1,232.1,232.0,231.9,231.7,231.4,231.1,230.7,230.2,224.5,225.4,226.2,226.9,227.5,228.1,228.5,228.9,229.2,229.5,229.8,230.1,230.3,230.5,230.8,231.0,231.2,231.4,231.6,231.8,231.9,232.1,232.2,232.2,232.3,232.3,232.2,232.2,232.1,231.9,231.7,231.4,231.1,230.8,230.4,224.0,225.2,226.2,227.1,227.9,228.5,229.1,229.5,229.9,230.3,230.6,230.8,231.1,231.3,231.5,231.7,231.9,232.0,232.2,232.3,232.4,232.4,232.5,232.5,232.5,232.4,232.3,232.2,232.1,231.9,231.7,231.5,231.2,230.9,230.5,223.7,225.1,226.3,227.3,228.2,229.0,229.6,230.1,230.6,231.0,231.3,231.6,231.8,232.0,232.2,232.4,232.5,232.6,232.7,232.7,232.8,232.8,232.8,232.7,232.6,232.6,232.4,232.3,232.1,231.9,231.7,231.5,231.2,230.9,230.6,223.7,225.2,226.5,227.7,228.6,229.5,230.2,230.7,231.2,231.6,231.9,232.2,232.4,232.6,232.8,232.9,233.0,233.1,233.1,233.1,233.1,233.1,233.0,232.9,232.8,232.7,232.5,232.4,232.2,232.0,231.7,231.5,231.2,231.0,230.7,224.0,225.6,226.9,228.1,229.1,230.0,230.7,231.3,231.8,232.1,232.5,232.7,232.9,233.1,233.2,233.3,233.4,233.4,233.5,233.4,233.4,233.3,233.2,233.1,233.0,232.8,232.6,232.4,232.2,232.0,231.8,231.5,231.3,231.0,230.7,224.6,226.2,227.5,228.7,229.7,230.5,231.2,231.8,232.2,232.6,232.9,233.1,233.3,233.4,233.6,233.6,233.7,233.7,233.7,233.7,233.6,233.5,233.4,233.3,233.1,232.9,232.7,232.5,232.3,232.1,231.8,231.6,231.3,231.0,230.8,225.5,227.0,228.2,229.3,230.3,231.0,231.7,232.2,232.6,232.9,233.2,233.4,233.6,233.7,233.8,233.8,233.9,233.9,233.9,233.8,233.8,233.7,233.5,233.4,233.2,233.1,232.9,232.6,232.4,232.2,231.9,231.6,231.4,231.1,230.8,226.5,227.9,229.0,230.0,230.8,231.5,232.1,232.6,232.9,233.2,233.4,233.6,233.7,233.8,233.9,234.0,234.0,234.0,234.0,233.9,233.9,233.8,233.6,233.5,233.3,233.2,233.0,232.7,232.5,232.3,232.0,231.7,231.4,231.1,230.8,227.7,228.9,229.9,230.7,231.4,232.0,232.5,232.9,233.2,233.4,233.6,233.8,233.9,234.0,234.0,234.1,234.1,234.1,234.0,234.0,233.9,233.8,233.7,233.6,233.4,233.2,233.1,232.8,232.6,232.3,232.1,231.8,231.5,231.1,230.8,228.9,229.9,230.7,231.4,232.0,232.5,232.9,233.2,233.4,233.6,233.8,233.9,234.0,234.0,234.1,234.1,234.1,234.1,234.1,234.0,233.9,233.9,233.8,233.6,233.5,233.3,233.1,232.9,232.7,232.4,232.2,231.9,231.5,231.2,230.8,230.2,230.9,231.6,232.1,232.5,232.9,233.2,233.4,233.6,233.8,233.9,234.0,234.0,234.1,234.1,234.1,234.1,234.1,234.1,234.0,234.0,233.9,233.8,233.6,233.5,233.3,233.2,233.0,232.7,232.5,232.2,231.9,231.6,231.3,230.9,231.4,231.9,232.3,232.7,233.0,233.3,233.5,233.6,233.8,233.9,234.0,234.0,234.1,234.1,234.1,234.1,234.1,234.1,234.1,234.0,233.9,233.8,233.7,233.6,233.5,233.3,233.2,233.0,232.7,232.5,232.3,232.0,231.7,231.4,231.1,232.6,232.8,233.0,233.2,233.4,233.5,233.7,233.8,233.9,234.0,234.1,234.1,234.2,234.2,234.2,234.2,234.2,234.1,234.1,234.0,233.9,233.8,233.7,233.6,233.4,233.3,233.1,232.9,232.7,232.5,232.3,232.1,231.8,231.6,231.3,233.6,233.5,233.5,233.6,233.7,233.7,233.8,233.9,234.0,234.1,234.2,234.2,234.3,234.3,234.3,234.3,234.2,234.2,234.1,234.0,233.9,233.7,233.6,233.5,233.3,233.2,233.0,232.8,232.6,232.5,232.3,232.1,231.9,231.8,231.6,234.4,234.1,233.9,233.8,233.8,233.8,233.9,234.0,234.1,234.2,234.3,234.4,234.5,234.5,234.5,234.4,234.3,234.2,234.1,234.0,233.8,233.7,233.5,233.3,233.2,233.0,232.8,232.6,232.5,232.4,232.2,232.1,232.1,232.0,232.0]},"wetEdge":[[[488.85,-184.14],[463.46,-201.19],[446.21,-203.21],[378.41,-257.69],[363.09,-279.98],[278.91,-314.08],[245.11,-320.1],[217.11,-315.46],[149.17,-236.3],[125.2,-220.22],[100.77,-215.49],[80.02,-217.83],[66.24,-228.28],[54.73,-246.21],[56.01,-268.98],[68.62,-318.03],[78.33,-333.88],[123.61,-372.93],[174.72,-440.5],[203.64,-453.29],[229.49,-490.69],[245.99,-498.36],[267.96,-528.95],[270.58,-553.93],[258.91,-554.08],[241.74,-543.17],[217.28,-512.72],[178.38,-492.53],[142.44,-460.63],[121.49,-454.05],[103.95,-464.39],[103.57,-491.8],[157.43,-546.23],[11.82,-593.48],[2.41,-572.37],[-26.16,-548.34],[-48.03,-515.64],[-55.36,-471.83],[-45.44,-445.34],[-44.65,-426.93],[-60.35,-396.51],[-74.08,-390.96],[-129.66,-391.85],[-148.9,-379.58],[-162.32,-361.07],[-177.34,-361.11],[-188.16,-400.65],[-174.95,-500.62],[-179.3,-518.89],[-193.57,-522.9],[-210.01,-517.03],[-221.9,-524.79],[-219.52,-550.91]],[[-282.38,478.56],[-328.48,451.13]],[[-328.48,451.13],[-374.59,442.14]],[[-374.59,442.14],[-416.2,475.82]],[[-416.2,475.82],[-442.73,477.39]],[[-442.73,477.39],[-524.56,460.81]],[[-524.56,460.81],[-534.19,462.59]],[[-489.62,140.73],[-486.32,145.65],[-483.4,172.78],[-493.21,231.54],[-486.15,240.86],[-428.07,255.59],[-318.12,257.46],[-305.69,264.19],[-287.8,291.71],[-278.27,331.44],[-287.64,374.96],[-282.38,478.56]],[[-282.38,478.56],[-268.1,509.49],[-242.63,515.62]]],"wetBuf":[[[-501.54,575.38],[-504.04,581.49],[-506.93,587.42],[-510.2,593.16],[-513.84,598.66],[-513.88,598.72],[-552.31,593.4],[-464.51,-40.51],[-461.46,-36.97],[-457.47,-31.68],[-453.83,-26.14],[-450.57,-20.37],[-447.7,-14.4],[-445.22,-8.25],[-417.89,66.57],[-402.48,89.64],[-398.83,95.53],[-395.59,101.67],[-392.78,108.01],[-390.41,114.53],[-388.5,121.2],[-387.05,127.98],[-386.07,134.85],[-383.85,155.49],[-316.41,156.64],[-309.51,156.99],[-302.66,157.82],[-295.87,159.11],[-289.19,160.86],[-282.65,163.07],[-276.28,165.71],[-270.1,168.79],[-257.67,175.52],[-252.25,178.68],[-247.03,182.17],[-242.04,185.98],[-237.3,190.09],[-232.83,194.49],[-228.63,199.16],[-224.74,204.07],[-221.15,209.23],[-203.26,236.75],[-199.71,242.64],[-196.57,248.76],[-193.85,255.08],[-191.57,261.57],[-189.74,268.2],[-180.22,307.93],[-178.91,314.24],[-178.02,320.62],[-177.53,327.04],[-177.46,333.49],[-177.79,339.92],[-178.54,346.32],[-179.69,352.66],[-186.26,383.16],[-183.69,433.83],[-183.31,434.09],[-178.1,438.14],[-173.17,442.53],[-168.54,447.23],[-164.22,452.22],[-160.24,457.48],[-156.62,463.0],[-153.36,468.74],[-150.48,474.67],[-148.0,480.79],[-145.93,487.05],[-144.27,493.44],[-143.03,499.92],[-142.21,506.47],[-141.83,513.05],[-141.88,519.65],[-142.35,526.23],[-143.26,532.77],[-144.6,539.23],[-146.35,545.59],[-148.52,551.82],[-151.09,557.9],[-154.05,563.8],[-157.39,569.49],[-161.09,574.95],[-165.15,580.15],[-169.53,585.08],[-174.23,589.72],[-179.22,594.03],[-184.49,598.01],[-190.0,601.64],[-195.74,604.89],[-201.68,607.77],[-207.79,610.25],[-214.06,612.33],[-220.44,613.99],[-226.92,615.23],[-233.47,616.04],[-240.06,616.43],[-246.66,616.38],[-253.24,615.9],[-259.77,614.99],[-266.23,613.66],[-291.7,607.52],[-297.96,605.8],[-304.1,603.68],[-310.09,601.17],[-315.91,598.27],[-321.52,595.01],[-326.92,591.39],[-332.07,587.44],[-336.95,583.16],[-341.55,578.57],[-345.85,573.7],[-349.82,568.56],[-353.45,563.18],[-356.73,557.57],[-356.86,557.31],[-358.01,558.17],[-359.38,559.07],[-360.71,560.02],[-362.13,560.89],[-363.52,561.8],[-364.94,562.61],[-366.34,563.47],[-367.81,564.24],[-369.26,565.06],[-370.73,565.78],[-372.18,566.54],[-373.7,567.22],[-375.19,567.94],[-376.71,568.56],[-378.21,569.23],[-379.77,569.8],[-381.31,570.43],[-382.86,570.94],[-384.4,571.51],[-385.99,571.98],[-387.57,572.51],[-389.15,572.92],[-390.72,573.39],[-392.35,573.75],[-393.95,574.17],[-395.56,574.48],[-397.16,574.84],[-398.8,575.1],[-400.43,575.42],[-402.06,575.62],[-403.68,575.88],[-405.33,576.03],[-406.98,576.23],[-408.62,576.33],[-410.25,576.48],[-436.78,578.05],[-439.93,578.13],[-443.09,578.22],[-443.23,578.22],[-443.38,578.22],[-446.53,578.1],[-449.68,577.98],[-449.83,577.97],[-449.97,577.96],[-453.11,577.63],[-456.24,577.31],[-456.39,577.29],[-456.53,577.27],[-459.64,576.74],[-462.75,576.22],[-499.37,568.8],[-499.46,569.12],[-501.54,575.38]],[[352.24,-613.09],[355.99,-607.53],[359.36,-601.74],[362.35,-595.73],[364.92,-589.54],[367.08,-583.19],[368.81,-576.71],[370.11,-570.13],[370.96,-563.48],[371.38,-556.79],[371.34,-550.08],[370.87,-543.39],[368.24,-518.41],[367.35,-511.94],[366.04,-505.54],[364.32,-499.24],[362.19,-493.07],[359.67,-487.04],[356.77,-481.2],[353.49,-475.55],[349.85,-470.12],[327.88,-439.53],[323.95,-434.41],[319.69,-429.55],[315.14,-424.97],[310.29,-420.69],[305.19,-416.73],[299.84,-413.11],[299.28,-412.78],[303.44,-411.89],[310.18,-409.95],[316.77,-407.54],[400.95,-373.44],[406.93,-370.79],[412.73,-367.75],[418.31,-364.35],[423.67,-360.59],[428.77,-356.49],[433.59,-352.07],[438.12,-347.35],[442.33,-342.34],[446.2,-337.08],[453.12,-327.0],[488.02,-298.97],[488.63,-298.83],[495.18,-296.9],[501.59,-294.53],[505.57,-292.75],[476.66,-84.08],[475.49,-84.2],[468.98,-85.29],[462.55,-86.8],[456.24,-88.73],[450.07,-91.07],[444.07,-93.8],[438.26,-96.92],[432.66,-100.42],[426.92,-104.27],[422.12,-105.29],[416.08,-106.98],[410.15,-109.04],[404.36,-111.47],[398.74,-114.25],[393.3,-117.37],[388.06,-120.83],[383.05,-124.61],[315.25,-179.08],[309.68,-183.9],[304.48,-189.11],[299.68,-194.68],[297.35,-197.82],[261.49,-212.35],[225.69,-170.63],[221.08,-165.61],[216.14,-160.91],[210.89,-156.56],[205.36,-152.57],[181.39,-136.49],[175.69,-132.93],[169.77,-129.76],[163.65,-127.0],[157.35,-124.65],[150.92,-122.72],[144.37,-121.22],[119.94,-116.49],[113.9,-115.51],[107.81,-114.9],[101.69,-114.66],[95.57,-114.79],[89.47,-115.29],[68.72,-117.63],[62.03,-118.61],[55.41,-120.04],[48.91,-121.91],[42.55,-124.21],[36.35,-126.94],[30.36,-130.07],[24.58,-133.6],[19.06,-137.5],[5.28,-147.96],[-0.2,-152.43],[-5.35,-157.28],[-10.16,-162.47],[-14.58,-167.99],[-18.61,-173.8],[-30.12,-191.73],[-33.37,-197.15],[-36.27,-202.77],[-38.81,-208.56],[-40.99,-214.49],[-42.79,-220.55],[-44.21,-226.72],[-45.23,-232.95],[-45.87,-239.24],[-46.11,-245.56],[-45.95,-251.88],[-44.66,-274.65],[-44.08,-281.19],[-43.08,-287.67],[-41.65,-294.07],[-41.24,-295.66],[-42.61,-295.16],[-49.06,-293.28],[-55.63,-291.83],[-62.27,-290.82],[-68.97,-290.26],[-75.69,-290.14],[-90.47,-290.38],[-94.26,-286.66],[-99.45,-282.23],[-104.92,-278.17],[-110.65,-274.48],[-116.62,-271.19],[-122.79,-268.3],[-129.15,-265.84],[-135.66,-263.82],[-142.29,-262.24],[-149.01,-261.12],[-155.79,-260.45],[-162.61,-260.23],[-177.63,-260.28],[-184.18,-260.51],[-190.71,-261.17],[-197.17,-262.25],[-203.56,-263.75],[-209.83,-265.66],[-215.97,-267.97],[-221.94,-270.68],[-227.72,-273.77],[-233.29,-277.23],[-238.62,-281.04],[-243.7,-285.19],[-248.49,-289.67],[-252.99,-294.44],[-257.16,-299.5],[-260.99,-304.82],[-264.48,-310.37],[-267.59,-316.14],[-270.32,-322.1],[-272.66,-328.23],[-274.6,-334.49],[-285.42,-374.03],[-286.97,-380.55],[-288.09,-387.15],[-288.76,-393.81],[-288.99,-400.5],[-288.78,-407.2],[-288.13,-413.86],[-283.96,-445.37],[-287.3,-448.04],[-292.06,-452.37],[-296.53,-456.98],[-300.7,-461.87],[-304.54,-467.02],[-308.05,-472.4],[-311.22,-477.99],[-314.01,-483.77],[-316.44,-489.72],[-318.48,-495.82],[-320.13,-502.03],[-321.38,-508.33],[-322.23,-514.7],[-322.67,-521.11],[-322.7,-527.53],[-322.32,-533.95],[-319.93,-560.07],[-319.12,-566.62],[-317.88,-573.1],[-316.22,-579.48],[-314.14,-585.75],[-311.66,-591.86],[-308.79,-597.8],[-305.53,-603.54],[-301.9,-609.05],[-297.92,-614.31],[-293.61,-619.31],[-288.98,-624.01],[-284.05,-628.39],[-278.84,-632.45],[-273.38,-636.15],[-267.69,-639.49],[-261.79,-642.45],[-255.72,-645.02],[-249.48,-647.19],[-243.12,-648.94],[-236.66,-650.28],[-230.12,-651.18],[-223.54,-651.66],[-216.95,-651.71],[-210.36,-651.33],[-203.81,-650.51],[-197.33,-649.27],[-190.94,-647.61],[-184.68,-645.54],[-178.57,-643.05],[-172.63,-640.18],[-166.89,-636.92],[-161.38,-633.3],[-156.11,-629.32],[-151.12,-625.0],[-146.42,-620.37],[-142.03,-615.44],[-138.71,-611.17],[-133.32,-608.63],[-127.47,-605.38],[-121.84,-601.75],[-116.46,-597.75],[-115.16,-596.64],[-109.99,-604.38],[-105.83,-610.15],[-101.27,-615.62],[-96.34,-620.75],[-91.06,-625.52],[-80.24,-634.61],[-77.36,-640.55],[-74.03,-646.38],[-70.31,-651.98],[-66.24,-657.32],[-61.82,-662.37],[-57.07,-667.12],[-52.01,-671.54],[-50.15,-672.97],[197.61,-638.65],[200.86,-637.23],[201.35,-636.97],[202.85,-637.92],[348.64,-617.73],[352.24,-613.09]]],"swamp":[[[-328.48,451.13],[-374.59,442.14],[-416.2,475.82],[-442.73,477.39],[-524.56,460.81],[-534.19,462.59],[-489.62,140.73],[-486.32,145.65],[-483.4,172.78],[-493.21,231.54],[-486.15,240.86],[-428.07,255.59],[-318.12,257.46],[-305.69,264.19],[-287.8,291.71],[-278.27,331.44],[-287.64,374.96],[-282.38,478.56],[-328.48,451.13]]],"stream":[[[-192.82,1060.26],[-229.68,1003.96],[-260.82,961.91],[-270.5,955.12],[-294.59,954.19],[-310.85,957.08],[-318.92,967.09],[-324.26,973.79],[-338.43,979.65],[-367.61,977.94],[-382.63,970.38],[-408.16,945.17],[-445.98,894.11],[-443.85,862.38],[-431.41,850.91],[-408.19,838.33],[-358.65,844.02],[-329.29,847.39],[-306.42,837.53],[-283.81,811.47],[-271.2,693.19],[-285.19,661.62],[-302.31,651.1],[-306.87,645.03],[-322.06,640.12],[-334.79,635.55],[-354.57,624.56],[-374.6,597.47],[-384.31,555.95],[-390.68,523.54],[-401.09,470.67],[-397.35,428.5],[-387.2,421.52],[-343.51,391.11],[-338.21,391.87],[-323.31,380.78],[-296.05,342.11],[-289.54,316.32],[-301.62,290.5],[-330.36,267.45],[-362.65,251.99],[-389.1,231.99],[-412.19,207.19],[-441.65,189.38],[-473.89,189.93],[-495.25,199.52],[-513.95,207.92],[-543.14,206.25],[-562.21,190.08],[-575.89,105.09],[-593.15,75.85],[-619.66,39.85],[-642.37,12.39],[-664.45,-36.32],[-670.95,-82.71],[-661.7,-161.48],[-639.38,-203.58],[-600.66,-254.02],[-586.13,-273.12],[-564.61,-291.25],[-547.14,-318.05],[-538.99,-354.19],[-544.24,-373.72],[-568.38,-425.39],[-612.32,-525.49],[-635.23,-657.15],[-648.14,-838.15],[-663.42,-896.58],[-679.08,-917.58],[-703.98,-929.28]]],"riverfront":[[[-463.88,-930.66],[-453.04,-889.2],[-450.27,-877.09],[-448.24,-864.84],[-446.98,-852.49],[-434.8,-681.67],[-417.83,-584.17],[-384.66,-508.62],[-361.52,-459.08],[-356.87,-448.3],[-352.84,-437.27],[-349.47,-426.02],[-344.22,-406.49],[-341.08,-392.91],[-338.88,-379.14],[-337.63,-365.26],[-337.35,-351.32],[-338.03,-337.4],[-339.67,-323.55],[-342.26,-309.86],[-350.41,-273.71],[-354.06,-259.83],[-358.69,-246.24],[-364.28,-233.01],[-370.79,-220.22],[-378.2,-207.92],[-395.67,-181.12],[-404.18,-169.05],[-413.55,-157.64],[-423.73,-146.95],[-434.67,-137.02],[-439.15,-133.25],[-440.19,-131.88],[-440.68,-131.24],[-466.08,-98.14],[-466.83,-91.79],[-464.26,-88.69],[-457.26,-79.72],[-430.75,-43.72],[-424.89,-35.33],[-419.47,-26.65],[-409.44,-9.65],[-407.54,-9.38],[-395.23,-6.87],[-383.11,-3.6],[-371.21,0.41],[-359.58,5.17],[-348.28,10.63],[-337.33,16.79],[-307.87,34.6],[-296.15,42.25],[-284.99,50.7],[-274.44,59.9],[-264.55,69.81],[-255.22,79.83],[-243.27,85.55],[-232.98,90.85],[-223.02,96.72],[-213.4,103.16],[-204.17,110.14],[-175.44,133.19],[-165.44,141.75],[-156.03,150.95],[-147.24,160.75],[-139.1,171.1],[-131.66,181.95],[-124.94,193.27],[-118.98,205.0],[-106.89,230.82],[-101.46,243.53],[-96.92,256.57],[-93.28,269.9],[-90.56,283.44],[-88.78,297.14],[-87.94,310.93],[-88.04,324.75],[-89.09,338.52],[-91.08,352.19],[-94.0,365.69],[-100.51,391.48],[-103.89,403.33],[-107.99,414.95],[-112.8,426.31],[-118.28,437.34],[-124.43,448.02],[-131.22,458.31],[-158.49,496.98],[-162.22,501.93],[-157.6,505.45],[-147.45,514.33],[-137.91,523.87],[-129.03,534.02],[-120.84,544.75],[-113.4,556.0],[-106.72,567.72],[-100.84,579.87],[-86.84,611.43],[-81.89,623.66],[-77.75,636.19],[-74.44,648.97],[-71.96,661.93],[-70.35,675.03],[-69.59,688.2],[-69.7,701.4],[-70.66,714.56],[-83.27,832.85],[-85.18,846.35],[-87.45,857.15],[-67.62,883.93],[-60.94,893.51],[-24.09,949.81],[-17.22,961.09],[-11.11,972.78],[-5.78,984.86],[-1.25,997.25],[2.46,1009.91],[5.34,1022.79],[7.36,1035.83],[8.53,1048.98],[8.84,1062.17],[8.28,1075.36],[6.86,1088.48],[4.59,1101.48],[1.47,1114.3],[-2.48,1126.89],[-6.24,1136.6]],[[-575.76,1057.72],[-608.04,1014.14],[-615.39,1003.52],[-622.04,992.46],[-627.97,980.99],[-633.16,969.17],[-637.58,957.04],[-641.21,944.65],[-644.04,932.06],[-646.07,919.3],[-647.27,906.45],[-647.64,893.55],[-647.2,880.64],[-645.07,848.91],[-643.82,836.21],[-641.76,823.62],[-638.92,811.19],[-635.29,798.95],[-630.89,786.98],[-625.75,775.3],[-619.88,763.97],[-613.31,753.04],[-606.06,742.54],[-598.15,732.53],[-589.63,723.03],[-580.53,714.09],[-568.09,702.62],[-558.64,694.44],[-553.43,690.47],[-557.64,682.13],[-562.95,669.53],[-567.4,656.6],[-570.97,643.4],[-580.68,601.88],[-582.2,594.82],[-588.56,562.45],[-598.96,509.63],[-601.21,495.55],[-602.47,481.35],[-602.72,467.1],[-601.97,452.87],[-598.23,410.7],[-596.98,400.51],[-605.74,397.96],[-617.99,393.52],[-629.92,388.29],[-641.49,382.31],[-652.65,375.6],[-663.36,368.17],[-673.56,360.07],[-692.63,343.91],[-702.25,335.2],[-711.3,325.89],[-719.72,316.02],[-727.5,305.63],[-734.59,294.76],[-740.96,283.46],[-746.6,271.77],[-751.47,259.74],[-755.56,247.42],[-758.85,234.87],[-761.32,222.13],[-768.43,177.92],[-778.68,164.01],[-797.76,140.93],[-805.95,130.34],[-813.42,119.23],[-820.13,107.64],[-826.06,95.64],[-848.13,46.92],[-853.61,33.57],[-858.13,19.87],[-861.65,5.87],[-864.16,-8.34],[-870.66,-54.72],[-872.04,-67.55],[-872.6,-80.45],[-872.33,-93.35],[-871.24,-106.2],[-862.0,-184.98],[-860.17,-197.31],[-857.57,-209.5],[-854.23,-221.51],[-850.16,-233.29],[-845.36,-244.8],[-839.86,-255.99],[-817.53,-298.08],[-812.0,-307.84],[-805.94,-317.28],[-799.36,-326.36],[-764.87,-371.3],[-796.98,-444.43],[-801.53,-455.71],[-805.4,-467.25],[-808.56,-479.0],[-811.01,-490.92],[-833.92,-622.57],[-835.41,-632.66],[-836.39,-642.81],[-840.56,-701.3]]],"contours":[{"z":224,"p":[[55.5,-207.46],[46.14,-206.89],[36.31,-208.26],[27.91,-211.28],[27.91,-211.28]]},{"z":225,"p":[[-95.39,-228.36],[-101.29,-227.55],[-104.63,-229.64],[-104.63,-229.64]]},{"z":225,"p":[[70.41,-205.4],[55.37,-201.21],[35.31,-201.04],[16.15,-207.37],[7.0,-214.18],[7.0,-214.18]]},{"z":226,"p":[[-36.63,-220.22],[-48.3,-211.82],[-55.58,-195.86],[-56.41,-189.85],[-55.95,-172.8],[-54.6,-152.58],[-56.26,-132.77],[-62.48,-113.59],[-68.43,-103.09],[-80.09,-91.27],[-90.9,-85.5],[-110.38,-89.55],[-118.79,-101.15],[-122.9,-111.94],[-126.62,-122.47],[-133.15,-142.16],[-133.15,-142.16]]},{"z":226,"p":[[80.9,-203.94],[64.85,-197.3],[54.45,-194.54],[34.18,-192.88],[14.57,-195.96],[-4.23,-204.88],[-13.31,-211.7],[-21.95,-218.19]]},{"z":227,"p":[[89.86,-202.7],[75.06,-194.73],[63.86,-190.17],[53.44,-187.26],[32.91,-183.72],[16.63,-182.79],[2.47,-180.93],[-9.69,-176.41],[-19.89,-164.16],[-26.55,-148.69],[-32.8,-129.52],[-36.06,-119.95],[-44.76,-101.12],[-50.09,-91.83],[-62.13,-76.26],[-73.7,-65.06],[-84.79,-57.34],[-95.46,-52.62],[-115.34,-53.76],[-124.48,-62.06],[-132.23,-76.45],[-138.03,-94.0],[-139.3,-97.75]]},{"z":228,"p":[[98.1,-201.56],[85.76,-193.25],[73.41,-186.74],[62.78,-182.31],[49.54,-178.23],[31.45,-173.14],[20.99,-169.95],[8.37,-163.89],[-1.11,-155.19],[-12.21,-136.68],[-16.35,-127.24],[-24.34,-108.31],[-29.05,-98.02],[-39.17,-80.3],[-45.42,-71.15],[-54.4,-59.7],[-66.11,-47.5],[-77.47,-37.81],[-88.53,-30.27],[-99.3,-24.91],[-119.6,-23.0],[-131.8,-33.02],[-138.06,-43.9],[-144.27,-61.9],[-144.27,-61.9]]},{"z":229,"p":[[-165.86,93.98],[-156.51,98.78],[-147.27,104.41],[-145.73,105.33],[-145.73,105.33]]},{"z":229,"p":[[105.98,-200.47],[95.58,-191.89],[83.02,-183.79],[72.21,-178.05],[61.54,-173.36],[48.27,-168.39],[30.35,-160.85],[18.71,-153.55],[8.85,-143.79],[2.56,-134.64],[-6.4,-116.9],[-11.12,-106.47],[-19.91,-87.65],[-24.88,-78.32],[-33.88,-63.16],[-42.74,-50.74],[-50.04,-41.73],[-58.14,-32.67],[-69.74,-21.31],[-81.11,-11.5],[-92.3,-3.06],[-103.28,3.85],[-116.92,9.12],[-133.85,7.56],[-142.41,-2.99],[-146.6,-15.03],[-149.53,-23.95]]},{"z":230,"p":[[113.75,-199.39],[103.84,-189.42],[92.61,-180.68],[81.46,-173.81],[66.19,-165.9],[49.9,-158.14],[38.53,-151.95],[27.41,-144.0],[16.83,-132.66],[10.82,-123.48],[2.21,-106.76],[-3.07,-95.34],[-11.94,-76.53],[-16.71,-67.17],[-25.47,-51.53],[-33.38,-39.42],[-40.04,-30.33],[-50.17,-17.9],[-61.99,-4.93],[-71.97,5.33],[-80.73,14.13],[-89.43,22.95],[-97.75,31.82],[-109.07,45.66],[-117.43,59.15],[-117.54,79.17],[-110.58,90.16],[-96.67,100.78],[-87.3,105.51],[-68.31,113.04],[-56.12,117.74],[-56.12,117.74]]},{"z":231,"p":[[121.68,-198.29],[113.68,-188.16],[102.11,-176.96],[90.94,-168.6],[79.97,-161.79],[68.58,-155.55],[54.2,-147.53],[41.71,-139.24],[32.06,-130.55],[24.21,-120.91],[13.94,-103.0],[9.36,-93.62],[0.8,-74.77],[-3.55,-65.35],[-12.55,-46.56],[-17.51,-37.23],[-28.67,-18.73],[-35.02,-9.59],[-42.7,0.52],[-54.86,15.96],[-62.94,26.62],[-69.19,35.77],[-78.1,54.58],[-77.92,74.64],[-70.44,85.7],[-55.85,95.42],[-46.41,99.63],[-27.23,105.83],[-8.0,111.7],[10.07,116.89],[20.97,119.53],[40.41,123.85],[59.71,129.2],[73.89,135.74],[73.89,135.74]]},{"z":232,"p":[[130.03,-197.14],[123.38,-185.81],[111.35,-171.3],[99.95,-161.37],[88.82,-153.33],[77.81,-146.21],[66.85,-139.36],[55.8,-131.92],[44.46,-122.44],[34.06,-110.24],[28.3,-101.02],[18.99,-83.18],[14.54,-72.86],[6.7,-53.91],[2.86,-44.42],[-4.72,-25.43],[-11.11,-10.59],[-17.24,2.89],[-25.25,19.21],[-30.72,31.08],[-35.2,50.5],[-30.58,61.16],[-12.1,68.96],[7.22,74.12],[16.72,77.87],[35.54,86.68],[46.23,91.84],[63.83,99.42],[82.84,106.89],[92.34,110.64],[106.62,120.24],[109.35,132.51],[109.35,132.51]]},{"z":233,"p":[[139.2,-195.87],[132.18,-177.04],[126.95,-167.51],[119.57,-158.35],[107.96,-146.81],[96.7,-137.86],[85.59,-130.02],[74.51,-122.33],[63.28,-113.61],[51.67,-102.12],[42.04,-89.09],[36.59,-79.83],[28.01,-60.98],[24.4,-51.46],[19.18,-32.14],[15.83,-12.57],[16.08,7.51],[19.37,17.98],[26.03,28.92],[37.42,40.52],[50.57,50.5],[59.81,56.15],[78.76,64.0],[98.74,64.38],[109.41,59.73],[120.63,51.03],[120.63,51.03]]},{"z":234,"p":[[150.18,-194.35],[151.54,-184.14],[152.43,-178.53],[152.43,-178.53]]},{"z":234,"p":[[145.0,-124.89],[132.56,-116.63],[122.51,-107.18],[110.73,-94.51],[99.2,-83.56],[88.03,-75.27],[76.8,-66.56],[68.08,-55.43],[63.61,-46.03],[62.38,-34.78],[69.96,-17.16],[79.18,-11.38],[99.05,-10.14],[109.18,-10.95],[128.77,-7.72],[128.77,-7.72]]}],"roofHouse":[[-15.64,15.99],[-15.97,-1.06],[0.21,-1.38],[0.3,3.19],[38.23,2.44],[38.71,26.46],[0.99,27.21],[0.76,15.67],[-15.64,15.99]],"roofShed":[[31.22,-64.51],[32.4,-80.77],[42.25,-80.06],[41.07,-63.79],[31.22,-64.51]],"vpools":[[-85.9,1058.5],[258.9,1069.1],[101.9,1220.6],[348.1,1230.0]]};
@@ -1971,14 +2067,22 @@ function ribbon(pts, width, y, color, opacity){
 }
 const lineGroup = new THREE.Group(); site.add(lineGroup);
 const lineW = ()=>WALKING?0.6:Math.max(1.6, camera.position.distanceTo(controls.target)/260);
-function buildLines(){
-  lineGroup.children.slice().forEach(m=>{m.geometry.dispose();m.material.dispose();lineGroup.remove(m);});
-  const w=lineW();
-  S.lines.forEach(l=>{ lineGroup.add(ribbon(l,w*1.5,0.2,0x111111,0.3)); lineGroup.add(ribbon(l,w*0.75,0.25,0xf2c400,0.85)); });
-  lineGroup.add(ribbon(S.row,w*1.5,0.2,0x111111,0.3)); lineGroup.add(ribbon(S.row,w*0.75,0.25,0xf5f5f0,0.85));
-  const l59=S.lot59.concat([S.lot59[0]]);
-  lineGroup.add(ribbon(l59,w*2.0,0.22,0x111111,0.4)); lineGroup.add(ribbon(l59,w*1.1,0.28,0xffd400,1));
-}
+// Lot and street lines. They get wider as you zoom out, so the width is a number the graphics chip applies to each corner: the
+// shapes are built and laid on the ground once. (They used to be rebuilt every few frames of a zoom, which stalled phones.)
+const LINEW={value:2};
+function groundLine(paths,k,y,color,opacity){ const pos=[], off=[], idx=[];
+  paths.forEach(P=>{ for(let i=0;i<P.length-1;i++){ const [x1,z1]=P[i],[x2,z2]=P[i+1], L=Math.hypot(x2-x1,z2-z1); if(!L) continue; const dx=(x2-x1)/L/2, dz=(z2-z1)/L/2, n=Math.max(1,Math.ceil(L/12));
+    for(let s=0;s<=n;s++){ const f=s/n, b=pos.length/3, e=s===0?-1:s===n?1:0; pos.push(x1+(x2-x1)*f,y,z1+(z2-z1)*f, x1+(x2-x1)*f,y,z1+(z2-z1)*f); off.push(dx*e-dz,dz*e+dx, dx*e+dz,dz*e-dx); if(s) idx.push(b-2,b,b-1, b-1,b,b+1); } } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('aOff',new THREE.Float32BufferAttribute(off,2)); g.setIndex(idx);
+  const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}); m.onBeforeCompile=sh=>{ sh.uniforms.uLineW=LINEW; sh.uniforms.uLineK={value:k};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aOff; uniform float uLineW, uLineK;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.xz+=aOff*uLineW*uLineK; transformed.y+=max(0.0,uLineW-2.0)*0.12;'); };   // wide lines ride a little higher so a slope can't cut into them
+  m.customProgramCacheKey=()=>'groundline';
+  const o=new THREE.Mesh(g,m); o.renderOrder=opacity<0.5?7:opacity<1?7.5:8; o.frustumCulled=false; o.raycast=()=>{}; o.userData.line=y; o.userData.noAO=true; return o; }
+function buildLines(){ LINEW.value=lineW(); if(lineGroup.children.length) return;
+  const all=[...S.lines,S.row], l59=S.lot59.concat([S.lot59[0]]);
+  lineGroup.add(groundLine(all,1.5,0.2,0x111111,0.3),groundLine(S.lines,0.75,0.25,0xf2c400,0.85),groundLine([S.row],0.75,0.25,0xf5f5f0,0.85),
+    groundLine([l59],2.0,0.22,0x111111,0.4),groundLine([l59],1.1,0.28,0xffd400,1)); }
 const fillShape = new THREE.Shape(S.lot59.map(p=>new THREE.Vector2(p[0],-p[1])));
 const fill = new THREE.Mesh(new THREE.ShapeGeometry(fillShape), new THREE.MeshBasicMaterial({color:0xffd400, transparent:true, opacity:0.07, depthWrite:false}));
 fill.rotation.x=-Math.PI/2; fill.position.y=0.16; fill.renderOrder=2; lineGroup.parent.add(fill);
@@ -1992,8 +2096,8 @@ function sprite(text, opts){
   x.lineWidth=o.size*0.18; x.strokeStyle=o.stroke; x.strokeText(text,tw/2,c.height/2);
   x.fillStyle=o.color; x.fillText(text,tw/2,c.height/2);
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
-  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10){ s.material.depthTest=false; s.renderOrder=12; }
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthTest:false, depthWrite:false}));
+  s.userData.aspect=c.width/c.height; s.userData.h=o.h; s.userData.pri=o.pri||1; s.renderOrder=10; if(s.userData.pri>=10) s.renderOrder=12;
   s.scale.set(o.h*s.userData.aspect,o.h,1); return s;
 }
 const labels = new THREE.Group(); site.add(labels);
@@ -2014,7 +2118,8 @@ const trimMat  = new THREE.MeshLambertMaterial({color:0xfbfaf6});
 const glassMat = new THREE.MeshLambertMaterial({color:0x8fb8cf, transparent:true, opacity:0.45, depthWrite:false});
 const screenMat= new THREE.MeshLambertMaterial({color:0x2c3330, transparent:true, opacity:0.28, depthWrite:false, side:THREE.DoubleSide});
 const roofMat  = new THREE.MeshLambertMaterial({color:0x6b635b});
-const brickMat = new THREE.MeshLambertMaterial({color:0x8e4b3a});
+const brickMat = new THREE.MeshLambertMaterial({color:0xffffff})   /* colored brick by brick in addons/materials.js */;
+const brickOldMat=new THREE.MeshLambertMaterial({color:0x6b5a50}), crownMat=new THREE.MeshLambertMaterial({color:0x6f6b63}), stepMat=new THREE.MeshLambertMaterial({color:0x9a958a});
 const slabMat  = new THREE.MeshLambertMaterial({color:0xcfccc4});
 const shutterMat=new THREE.MeshLambertMaterial({color:0x6e2c36});
 const doorMat  = new THREE.MeshLambertMaterial({color:0x4a2128});
@@ -2054,18 +2159,29 @@ function shapeOf(outer,holes){
   (holes||[]).forEach(h=>s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1])))));
   return s;
 }
+// The walls are drawn in pieces between the openings. An outline along the join of two pieces reads as a crack in the siding, so
+// outline segments lying flat on an outside wall face are dropped. a and b are in house coordinates; corners of the house stay.
+const FACES=[['x',-0.1],['x',0],['x',37.97],['x',38.04],['x',38.14],['z',0],['z',21.24],['z',24.34]];
+function onSeam(a,b){ let n=0; for(const [k,c] of FACES) if(Math.abs(a[k]-c)<0.065&&Math.abs(b[k]-c)<0.065) n++; return n>0; }
+function wallEdges(g){ const e=new THREE.EdgesGeometry(g,30), P=e.attributes.position, out=[], a=new THREE.Vector3(), b=new THREE.Vector3();
+  for(let i=0;i<P.count;i+=2){ a.fromBufferAttribute(P,i); b.fromBufferAttribute(P,i+1); if(!onSeam(a,b)) out.push(a.x,a.y,a.z,b.x,b.y,b.z); }
+  const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); return o; }
 function extrudePoly(outer,holes,y0,h,mat,edge){
   const g=new THREE.ExtrudeGeometry(shapeOf(outer,holes),{depth:h,bevelEnabled:false});
   g.rotateX(Math.PI/2); g.translate(0,y0+h,0);
   const m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth;
   const grp=new THREE.Group(); grp.add(m);
-  if(edge){ grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,30),edge)); }
+  if(edge){ grp.add(new THREE.LineSegments(wallEdges(g),edge)); }
   return grp;
 }
 function box(u0,u1,v0,v1,y0,y1,mat){
   const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0));
   const m=new THREE.Mesh(g,mat); m.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2); m.castShadow=!mat.transparent; m.receiveShadow=true; if(mat.userData.clip) m.customDepthMaterial=clipDepth; return m;
 }
+// many small boxes [u0,u1,v0,v1,y0,y1] as one mesh: railings, trim, steps
+function boxes(list,mat){ const p=[], n=[]; list.forEach(([u0,u1,v0,v1,y0,y1])=>{ const g=new THREE.BoxGeometry(Math.abs(u1-u0),y1-y0,Math.abs(v1-v0)).toNonIndexed(), P=g.attributes.position, N=g.attributes.normal;
+    for(let i=0;i<P.count;i++){ p.push(P.getX(i)+(u0+u1)/2,P.getY(i)+(y0+y1)/2,P.getZ(i)+(v0+v1)/2); n.push(N.getX(i),N.getY(i),N.getZ(i)); } g.dispose(); });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; return m; }
 // profile in (v,y), extruded along u from u0 to u1
 function prism(pts,u0,u1,mat){
   const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));
@@ -2080,13 +2196,16 @@ function planPlane(F,y){
 }
 function openings(F,grp,M,sill,uMax,vMax,shutterSides){
   F.openings.forEach(o=>{
-    const [u0,v0]=o.a,[u1,v1]=o.b;
+    // the traced openings run up to 0.05 ft past the wall face; trim them flush so the panels above and below a window meet the siding
+    const u0=Math.max(0,o.a[0]), v0=Math.max(0,o.a[1]), u1=Math.min(uMax,o.b[0]), v1=Math.min(F.walls[0].outer.reduce((m,p)=>Math.max(m,p[1]),0),o.b[1]);
     if(o.kind==='solid'){ grp.add(box(u0,u1,v0,v1,0,8,M.wall)); return; }
-    grp.add(box(u0,u1,v0,v1,6.8,8,M.wall));
-    const front=v0>vMax-1, south=u1<1, north=u0>uMax-1;
+    // the panels above and below reach a little into the wall on each side, so the tracing's hairline gaps don't show as cracks
+    const ov=0.08, along=(u1-u0)>(v1-v0), pu=along?ov:0, pv=along?0:ov, panel=(y0,y1)=>grp.add(box(u0-pu,u1+pu,v0-pv,v1+pv,y0,y1,M.wall));
+    panel(6.8,8);
+    const front=o.a[1]>vMax-1, south=u1<1, north=u0>uMax-1;
     const alongU=(u1-u0)>(v1-v0);                 // wall runs along u (front/back walls)
     if(o.kind==='window'){
-      grp.add(box(u0,u1,v0,v1,0,sill,M.wall));
+      panel(0,sill);
       // solid glass set back in the wall, white casing proud of the outside face
       if(alongU){
         const out = v0<1 ? -1 : 1, face = out<0 ? v0 : v1, f0=face+out*0.02, f1=face+out*0.16;
@@ -2122,6 +2241,8 @@ f1.add(extrudePoly(H1.footprint,[],-0.9,0.9,slabMat,null));
 f1.add(planPlane(H1,0.03));
 H1.walls.forEach(p=>f1.add(extrudePoly(p.outer,p.holes,0,8,wallMat1,edgeMat)));
 openings(H1,f1,M1,3,38.04,24.34,{front:true,ends:true});
+// white corner posts, as on any vinyl-sided house (their exact width is an estimate)
+[[0,24.34],[38.04,24.34],[38.04,0]].forEach(([u,v])=>{ const x=u<1?[-0.09,0.36]:[37.68,38.13], z=v<1?[-0.09,0.36]:[23.98,24.43]; f1.add(box(x[0],x[1],z[0],z[1],-0.1,7.98,trimMat)); });
 // porch
 const P=HS.porch; const pu0=P.a[0],pu1=P.b[0],pv0=P.a[1],pv1=P.b[1];
 f1.add(box(pu0,pu1,pv0,pv1,-0.9,0.0,slabMat));
@@ -2142,12 +2263,23 @@ f1.add(box(pu0,pu1,pv1-0.4,pv1,0,2.4,trimMat));
 // exterior chimney on the fireplace bump, north gable end
 const chim = new THREE.Group(); f1.add(chim);
 chim.add(box(38.05,40.6,10.0,14.7,0,8,brickMat));
-chim.add(box(38.05,40.1,10.6,14.1,8,24.2,brickMat));
+chim.add(box(38.04,39.96,9.56,15.06,7.97,8.1,roofMat));   // shingled cap on the fireplace bump, which was open at the top
+chim.add(box(38.05,40.1,10.6,14.1,8,22.9,brickMat));
+// from the inspection photo: two weathered courses stepping out at the top, then a cracked cement crown
+chim.add(box(37.95,40.2,10.5,14.2,22.9,23.35,brickOldMat)); chim.add(box(37.99,40.16,10.54,14.16,23.35,23.8,brickOldMat)); chim.add(box(38.05,40.1,10.6,14.1,23.8,24.15,crownMat));
+// front stoop (rough concrete) and the front door's casing, shutters and knob: street and inspection photos; stoop size by eye
+f1.add(boxes([[16.2,21.5,24.36,28.0,-1.3,-0.22],[16.7,21.0,28.0,29.0,-1.3,-0.65]],stepMat));
+f1.add(boxes([[16.95,17.4,24.3,24.5,-0.05,7.1],[20.3,20.75,24.3,24.5,-0.05,7.1],[16.95,20.75,24.3,24.5,6.8,7.15]],trimMat)); f1.add(boxes([[15.55,16.8,24.36,24.54,0,6.9],[20.9,22.15,24.36,24.54,0,6.9]],shutterMat));
+f1.add(boxes([17.75,18.95].flatMap(u=>[[0.5,2.4],[2.9,4.9],[5.3,6.1]].map(([a,b])=>[u,u+0.95,24.1,24.24,a,b])),doorMat));
+// porch, road side: the street photo shows siding at the far end and a white door with a barred lower half on two concrete steps
+{ const z=pv1, d0=-13.7, d1=-11.0; f1.add(box(pu0-0.02,d0-0.2,z-0.1,z+0.06,0,8,wallMat1));
+  f1.add(boxes([[d0-0.2,d0,z,z+0.12,0,7.0],[d1,d1+0.2,z,z+0.12,0,7.0],[d0-0.2,d1+0.2,z,z+0.12,6.8,7.1],[d0,d0+0.35,z-0.02,z+0.08,0.05,6.8],[d1-0.35,d1,z-0.02,z+0.08,0.05,6.8],[d0,d1,z-0.02,z+0.08,0.05,0.7],[d0,d1,z-0.02,z+0.08,3.0,3.35],[d0,d1,z-0.02,z+0.08,6.4,6.8],...[0.75,1.2,1.65].map(x=>[d0+x,d0+x+0.12,z-0.01,z+0.07,0.7,3.0]),[d0,d1,z-0.01,z+0.07,1.75,1.87]],trimMat));
+  f1.add(box(d0+0.3,d1-0.3,z+0.005,z+0.02,0.6,6.5,glassSolid)); f1.add(boxes([[d0-0.7,d1+0.7,z+0.05,z+2.2,-1.3,-0.25],[d0-0.7,d1+0.7,z+2.2,z+3.2,-1.3,-0.65]],stepMat)); }
 
 // 2nd floor (back wall flush with the 1st-floor back wall: full rear shed dormer)
 const f2 = new THREE.Group(); local.add(f2); f2.position.y=9;
 const H2=HS.fp2;
-f2.add(extrudePoly(H2.footprint,[],-1,1,slabMat,edgeMat));
+f2.add(extrudePoly(H2.footprint,[[[20.45,12.1],[23.42,12.1],[23.42,20.05],[20.45,20.05]]],-1,1,slabMat,edgeMat));   // the hole is the stairwell
 f2.add(planPlane(H2,0.03));
 H2.walls.forEach(p=>f2.add(extrudePoly(p.outer,p.holes,0,8,M2.wall,M2.edge)));
 openings(H2,f2,M2,2.6,37.95,21.22,{front:false,ends:true});
@@ -2169,6 +2301,9 @@ const roof = new THREE.Group(); local.add(roof);
   // the strip in front of the 2nd floor walls (v 21.2 to the eave) still needs the full-height infill under the lower slope
   const gFront=[[21.05,8],[24.34,8],[24.34,yAt(24.34)-0.3],[G.bF,G.bY-0.3],[21.05,16.47]];
   roof.add(prism(gFront,-0.1,0.4,wallMat1)); roof.add(prism(gFront,37.64,38.14,wallMat1));
+  // and the strip behind them, under the back slope at the two end notches: it was open, so the bedrooms showed through from the yard
+  const gBack=[[0,8],[3.1,8],[3.1,16.4],[G.bB,G.bY-0.3],[0,yAt(0)-0.3]];
+  roof.add(prism(gBack,-0.1,0.4,wallMat1)); roof.add(prism(gBack,37.64,38.14,wallMat1));
   // gable-end windows sit on the 2nd floor walls; dormer pieces:
   const cheek=[[0,yAt(0)],[0,dormerY(0)],[G.rV,G.rY-0.1],[G.bB,G.bY]];
   roof.add(prism(cheek,G.DU0,G.DU0+0.4,wallMat2)); roof.add(prism(cheek,G.DU1-0.4,G.DU1,wallMat2));
@@ -2216,10 +2351,13 @@ const PAINT_MATS={side:[sideMat,sideMatC],trim:[trimMat,M2.trim],shutter:[shutte
 const Z = DATA.zoning;
 const GY=-1; // ground level in the house frame (house sits on a 1 ft foundation)
 const yard = new THREE.Group(); local.add(yard);
-const poolWall=new THREE.MeshLambertMaterial({color:0xb9c2c4});
+const poolWall=new THREE.MeshLambertMaterial({color:0xe9ebe8});
 const poolWater=new THREE.MeshLambertMaterial({color:0x4aa3c8});
 const deckMat=new THREE.MeshLambertMaterial({color:0x8b8a86});
-const railMat=new THREE.MeshLambertMaterial({color:0x1f2321});
+// from the inspection photos: gray painted pool deck with a strip of newer bare boards, dark framing and rails, lattice skirt, green winter cover
+const poolDeckMat=new THREE.MeshLambertMaterial({color:0xaeaba8}), latticeMat=new THREE.MeshLambertMaterial({color:0x4b4038,side:THREE.DoubleSide}), shedMat=new THREE.MeshLambertMaterial({color:0xb39f84}), bareWood=new THREE.MeshLambertMaterial({color:0xa98350}), deckRail=new THREE.MeshLambertMaterial({color:0xc9c8c2});
+const poolCover=new THREE.Group();
+const railMat=new THREE.MeshLambertMaterial({color:0x2e2c2d});
 (function(){
   // Re-measured 10/19/26 on the MassGIS 2019, 2021, 2023 and 2025 flights (15 cm) plus 2011 and 2013: circle fit to the top ledge
   // gives a center within about 1 ft across years. Water about 26' across, ledge about 29', so the wall is taken as 27'.
@@ -2230,45 +2368,53 @@ const railMat=new THREE.MeshLambertMaterial({color:0x1f2321});
   const ledge=new THREE.Mesh(new THREE.RingGeometry(r-0.5,RL,64,1),new THREE.MeshLambertMaterial({color:0xd9dedf,side:THREE.DoubleSide}));
   ledge.rotation.x=-Math.PI/2; ledge.position.set(pc[0],GY+4,pc[1]); yard.add(ledge);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(RL,0.2,6,64),poolWall); rim.rotation.x=Math.PI/2; rim.position.set(pc[0],GY+3.9,pc[1]); yard.add(rim);
+  // winter cover: sags a little toward the middle, its edge hangs over the wall. Shown October to April unless a season is picked.
+  { const N=64, R=RL+0.12, pos=[], idx=[]; const rings=[[0,3.76],[0.35,3.8],[0.7,3.95],[0.88,4.12],[1,4.16],[1.014,3.8]]; rings.forEach(([k,y],i)=>{ for(let j=0;j<=N;j++){ const a=j/N*Math.PI*2, w=i<4?0.05*Math.sin(a*7+k*9)*k:0; pos.push(Math.cos(a)*R*k,GY+y+w-(i===5?0.3*Math.abs(Math.sin(a*9))+0.2:0),Math.sin(a)*R*k); } });
+    for(let i=0;i<rings.length-1;i++) for(let j=0;j<N;j++){ const a=i*(N+1)+j, b=a+N+1; idx.push(a,a+1,b,b,a+1,b+1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x1f8a62,side:THREE.DoubleSide})); m.position.set(pc[0],0,pc[1]); m.receiveShadow=true; poolCover.add(m); yard.add(poolCover); }
   // pool deck: about 19' wide on the house side, from 9.5' behind the house to the pool ledge; stairs off the south end
   (function(){
     const top=GY+3.85, R=RL+0.1, U0=40.5, U1=59.5, VE=-9.5, arcV=u=>pc[1]+Math.sqrt(R*R-(u-pc[0])**2);
     const pts=[[U0,VE],[U1,VE]];
     for(let i=0;i<=24;i++){ const u=U1-(U1-U0)*i/24; pts.push([u,arcV(u)]); }
-    const lattice=new THREE.MeshLambertMaterial({color:0x6d5a47,transparent:true,opacity:0.55});
-    yard.add(extrudePoly(pts,[],GY,top-0.35-GY,lattice,null));                   // lattice skirt
-    yard.add(extrudePoly(pts,[],top-0.35,0.35,deckMat,edgeMat));                  // deck boards
+    yard.add(extrudePoly(pts,[],GY,top-0.75-GY,latticeMat,null));                   // lattice skirt
+    yard.add(extrudePoly(pts,[],top-0.75,0.65,railMat,null)); yard.add(extrudePoly(pts,[],top-0.1,0.1,poolDeckMat,null));                  // deck boards
     const rh=3, rt=0.25, y1=top+rh, vN=arcV(U1), vS=arcV(U0), s0=-12.5, s1=-15.5;
     yard.add(box(U1-rt,U1,vN,VE,y1-0.25,y1,railMat));                             // north rail (dark in every flight)
     yard.add(box(U0,U1,VE-rt,VE,y1-0.25,y1,railMat));                             // house-side rail
     yard.add(box(U0,U0+rt,s0,VE,y1-0.25,y1,railMat)); yard.add(box(U0,U0+rt,vS,s1,y1-0.25,y1,railMat));   // south rail, opening for the stairs
-    [[U0+0.2,VE-0.25],[(U0+U1)/2,VE-0.25],[U1-0.25,VE-0.25],[U1-0.25,vN+0.3],[U0+0.2,vS+0.3],[U0+0.2,s0],[U0+0.2,s1]].forEach(([u,v])=>yard.add(box(u-0.2,u+0.2,v-0.2,v+0.2,GY,y1,railMat)));
+    [[U0+0.2,VE-0.25],[U1-0.25,VE-0.25],[U1-0.25,vN+0.3],[U0+0.2,vS+0.3],[U0+0.2,s0],[U0+0.2,s1]].forEach(([u,v])=>yard.add(box(u-0.2,u+0.2,v-0.2,v+0.2,GY,y1,railMat)));
+    // a second rail at knee height, balusters on the stair side and one bare new post in the middle of the house side
+    const bal=[]; for(let v=vS+0.5;v<s1;v+=0.42) bal.push([U0+0.05,U0+0.17,v,v+0.12,top,y1-0.25]); for(let v=s0+0.3;v<VE-0.3;v+=0.42) bal.push([U0+0.05,U0+0.17,v,v+0.12,top,y1-0.25]);
+    yard.add(boxes([[U1-rt,U1,vN,VE,top+1.2,top+1.45],[U0,U1,VE-rt,VE,top+1.2,top+1.45],...bal],railMat)); yard.add(box((U0+U1)/2-0.17,(U0+U1)/2+0.17,VE-0.02,VE+0.3,top-0.7,y1,bareWood));
     for(let s=0;s<6;s++){ const h=top-(s+1)*(top-GY)/6.5; yard.add(box(U0-(s+1)*0.95,U0-s*0.95,s1+0.1,s0-0.1,GY,h,deckMat)); }   // stairs down toward the south
   })();
   // back deck off the rear wall, wrapping behind the porch corner: about 13' x 12' from the 2019-2023 aerials and the 8/22/26 septic plan
   yard.add(box(-3,9.8,-12.2,-2.86,GY,GY+2.2,deckMat)); yard.add(box(0.2,9.8,-2.86,-0.1,GY,GY+2.2,deckMat));
-  yard.add(box(-3,9.8,-12.2,-11.9,GY+2.2,GY+5.2,railMat)); yard.add(box(9.5,9.8,-12.2,-0.1,GY+2.2,GY+5.2,railMat)); yard.add(box(-3,-2.7,-12.2,-2.86,GY+2.2,GY+5.2,railMat));
+  // its rail, seen through the kitchen window: light gray caps, square balusters, posts with caps
+  { const L=[], y=GY+2.2, rail=(ax,a,b,c)=>{ const q=(x0,x1,w,y0,y1)=>L.push(ax==='u'?[x0,x1,c-w,c+w,y0,y1]:[c-w,c+w,x0,x1,y0,y1]); q(a,b,0.23,y+2.85,y+3.0); q(a,b,0.08,y+2.6,y+2.85); q(a,b,0.08,y+0.25,y+0.45); const n=Math.round((b-a)/0.42); for(let i=1;i<n;i++){ const x=a+(b-a)*i/n; q(x-0.06,x+0.06,0.06,y+0.45,y+2.6); } const k=Math.max(1,Math.round((b-a)/6)); for(let i=0;i<=k;i++){ const x=Math.min(b-0.17,Math.max(a+0.17,a+(b-a)*i/k)); q(x-0.17,x+0.17,0.17,y,y+3.25); q(x-0.22,x+0.22,0.22,y+3.25,y+3.35); } };
+    rail('u',-3,9.8,-12.03); rail('v',-12.2,-0.1,9.63); rail('v',-12.2,-2.9,-2.83); yard.add(boxes(L,deckRail)); }
   // the one shed on the lot: 10' x 16', ridge east-west, at the back of the yard just past the new leach field.
   // Same spot as the 2011 MassGIS roof outline; still there in 2021, 2023 and 2025. No shed shows near the north line on any flight (2011-2025).
   function shed(u,v,w,d,col,roofCol,rot){ const g=new THREE.Group(); g.position.set(u,GY,v); g.rotation.y=rot||0; yard.add(g);
-    g.add(box(-d/2,d/2,-w/2,w/2,0,7,new THREE.MeshLambertMaterial({color:col})));
+    g.add(box(-d/2,d/2,-w/2,w/2,0,7,shedMat));
     const s=[[-w/2-0.4,7],[0,7+w/2*7/12],[w/2+0.4,7]]; const rm=new THREE.MeshLambertMaterial({color:roofCol});
     g.add(prism(s.concat(s.slice().reverse().map(p=>[p[0],p[1]-0.35])),-d/2-0.4,d/2+0.4,rm));
-    g.add(prism([[-w/2,7],[0,7+w/2*7/12-0.3],[w/2,7]],-d/2,-d/2+0.2,new THREE.MeshLambertMaterial({color:col})));
-    g.add(box(-d/2-0.05,-d/2+0.05,-1.6,1.6,0,6.3,trimMat));
-    // 12/11/26 detail: double doors with Z-braces, corner boards, skid band, side window, fascia (style is an estimate from the aerials)
+    g.add(prism([[-w/2,7],[0,7+w/2*7/12-0.3],[w/2,7]],-d/2,-d/2+0.2,shedMat));
+    // tan doors to match, white rake boards and a white gable vent (inspection photos, taken from the house)
+    g.add(box(-d/2-0.05,-d/2+0.05,-1.6,1.6,0,6.3,shedMat)); g.add(box(-d/2-0.12,-d/2,-0.55,0.55,8.55,8.95,trimMat));
+    [-1,1].forEach(sd=>{ const len=Math.hypot(w/2+0.4,(w/2)*7/12+0.2), r=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.34,len),trimMat); r.position.set(-d/2-0.42,7+w/4*7/12-0.12,sd*(w/4+0.2)); r.rotation.x=sd*Math.atan2(7,12); g.add(r); });
+    // 12/11/26 detail: double doors, corner boards, skid band, side window, fascia (style is an estimate from the aerials)
     const dk=new THREE.MeshLambertMaterial({color:0x3a2a20}), gl=new THREE.MeshLambertMaterial({color:0x3d5666}), X=-d/2-0.1;
     g.add(box(X-0.02,X+0.06,-0.04,0.04,0,6.3,dk));
-    [-1,1].forEach(sd=>{ [[0.3],[3.15],[6.0]].forEach(([y])=>g.add(box(X-0.04,X+0.02,sd>0?0.12:-1.5,sd>0?1.5:-0.12,y,y+0.28,trimMat)));
-      const br=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.24,Math.hypot(1.3,2.6)),trimMat); br.position.set(X-0.04,1.87,sd*0.81); br.rotation.x=sd*Math.atan2(2.57,1.38); g.add(br);
-      const br2=br.clone(); br2.position.y=4.72; g.add(br2);
+    [-1,1].forEach(sd=>{
       g.add(box(X-0.16,X-0.04,sd*0.22-0.05,sd*0.22+0.05,3.0,3.7,dk)); });
     [[-d/2,-w/2],[-d/2,w/2],[d/2,-w/2],[d/2,w/2]].forEach(([x,z])=>g.add(box(x-0.2,x+0.2,z-0.2,z+0.2,0,7.05,trimMat)));
     g.add(box(-d/2-0.04,d/2+0.04,-w/2-0.04,w/2+0.04,0,0.35,dk));
     g.add(box(1.0,3.6,w/2-0.02,w/2+0.06,3.6,5.6,gl)); g.add(box(0.85,3.75,w/2+0.04,w/2+0.12,3.45,3.6,trimMat)); g.add(box(0.85,3.75,w/2+0.04,w/2+0.12,5.6,5.75,trimMat));
     g.add(box(0.85,1.0,w/2+0.04,w/2+0.12,3.45,5.75,trimMat)); g.add(box(3.6,3.75,w/2+0.04,w/2+0.12,3.45,5.75,trimMat)); g.add(box(2.25,2.35,w/2+0.06,w/2+0.1,3.6,5.6,trimMat));
     [-1,1].forEach(sd=>g.add(box(-d/2-0.4,d/2+0.4,sd*(w/2+0.35)-0.1,sd*(w/2+0.35)+0.1,6.75,7.05,trimMat))); }
-  shed(38.8,-74.4,10,16,0x6b4a3a,0x5d5752,Math.PI/2);   // gable end with the door faces the house
+  shed(38.8,-74.4,10,16,null,0x8d857a,Math.PI/2);   // gable end with the door faces the house
 })();
 const yardLabels=new THREE.Group(); local.add(yardLabels);
 // ---------- SEPTIC: proposed system, plan by L. McCool dated Aug 22, 2026 (sheets 1-4) ----------
@@ -2574,9 +2720,9 @@ sizeTag("Driveway ≈19' wide · ≈90' to the road (≈1,700 sf)",-23.5,30,6,dr
 const base=new THREE.Group(); local.add(base); base.visible=false;
 const BF=-8, BC=-0.95;                                   // basement floor and underside of the 1st-floor framing
 const concMat=new THREE.MeshLambertMaterial({color:0xa9a59c,side:THREE.DoubleSide});
-const carpetMat=new THREE.MeshLambertMaterial({color:0x5d6372});
-const slabMatB=new THREE.MeshLambertMaterial({color:0x8f8b83});
-const finMat=new THREE.MeshLambertMaterial({color:0xe7e1e6});
+const carpetMat=new THREE.MeshLambertMaterial({color:0x4b4947});
+const slabMatB=new THREE.MeshLambertMaterial({color:0xa8a298});
+const finMat=new THREE.MeshLambertMaterial({color:0xe6e1df});
 const oakMat=new THREE.MeshLambertMaterial({color:0xb27a35});
 const whiteApp=new THREE.MeshLambertMaterial({color:0xf3f3ef});
 const blueMat=new THREE.MeshLambertMaterial({color:0x1f8fb4});
@@ -2599,13 +2745,11 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   base.add(box(14.85,16.6,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall west of the door (thermostat)
   base.add(box(19.4,20.35,DW,DW+0.35,BF,BC-0.6,finMat));       // cross wall east of the door, meets the stair
   base.add(box(16.6,19.4,DW,DW+0.35,BF+6.8,BC-0.6,finMat));    // over the door
-  base.add(box(16.6,19.4,DW+0.1,DW+0.25,BF,BF+6.7,new THREE.MeshLambertMaterial({color:0xdfe6e2,transparent:true,opacity:0.55})));   // bifold, half open
   base.add(box(23.4,23.75,DW,V-W,BF,BC-0.6,finMat));           // stair's east wall (handrail side); bare studs face the utility side
   // stair down from the kitchen hall, landing near the front wall
   const n=12, v0=12.3, run=0.85, rise=(0-BF)/n;
   for(let i=0;i<n;i++){ const y=0-(i+1)*rise; base.add(box(20.35,23.4,v0+i*run,v0+(i+1)*run,y-0.12,y+0.05,darkMat));
     if(y>BF+0.3&&v0+i*run>=DW+0.35) base.add(box(20.35,20.5,v0+i*run,v0+(i+1)*run,BF,Math.min(y-0.12,BC-0.6),finMat)); }   // sawtooth skirt on the family side
-  base.add(ribbon([[23.2,v0],[23.2,v0+n*run]],0.15,BF+3.2,0x6b4a2a,1));
   // lally columns on the centre beam: white in the family room, gray steel on the utility side
   const steelM=new THREE.MeshLambertMaterial({color:0x8d9399});
   [[9.6,DW+0.2,whiteApp],[20.9,11.8,steelM],[30.5,12.2,steelM]].forEach(([u,v,m])=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,BC-BF,12),m); c.position.set(u,(BF+BC)/2,v); base.add(c); });
@@ -2626,7 +2770,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
   // mechanicals along the east wall, then the front-east corner
   const cyl=(u,v,r,h,m)=>{ const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),m); c.position.set(u,BF+h/2,v); base.add(c); };
   cyl(35.9,9.6,1.0,4.6,whiteApp);                                                                   // water heater
-  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,blueMat));                                             // boiler
+  base.add(box(34.2,36.8,11.2,14.2,BF,BF+3.4,new THREE.MeshLambertMaterial({color:0x5d6c7a})));                                             // boiler
   base.add(ribbon([[35.5,12.7],[37.3,12.7]],0.5,BF+5.2,0x8a8f94,1));                                // flue to the chimney
   const grayM=new THREE.MeshLambertMaterial({color:0x7c8288});
   base.add(box(U-W-0.25,U-W,15.4,17.0,BF+3.3,BF+5.4,new THREE.MeshLambertMaterial({color:0xd9dbd6})));   // Generac transfer switch
@@ -2650,7 +2794,7 @@ const studMat=new THREE.MeshLambertMaterial({color:0xc8a26a});
       base.add(box(u0+0.15,u1-0.15,3.5,3.55,BF+0.05,BF+0.3,new THREE.MeshLambertMaterial({color:0xd8d8d2}))); // kick plate
     });
     vc(17.0,0.6,0.2,BF+2.0,BF+2.3,chrome);                                                            // dryer vent collar
-    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x1a7c9c}))); // boiler jacket panel
+    base.add(box(34.12,34.2,11.5,13.9,BF+0.4,BF+3.0,new THREE.MeshLambertMaterial({color:0x4e5c69}))); // boiler jacket panel
     disc(34.08,BF+2.6,11.9,0.22,0.1,whiteApp,'u'); disc(34.02,BF+2.6,11.9,0.16,0.04,smoke,'u');        // pressure / temp gauge
     base.add(box(34.1,34.16,13.0,13.6,BF+1.4,BF+1.8,darkMat));                                       // burner sight panel
     vc(35.0,11.55,0.12,BF+3.4,BC-0.25,cu); vc(35.9,13.85,0.12,BF+3.4,BC-0.25,cu);                    // supply and return
@@ -2761,10 +2905,19 @@ const VIEWS={
   house:{pos:[70,48,78],tgt:[0,9,0]},
   street:{pos:[RX,5.5,26],tgt:[0,10,-4]},
   base:{pos:[38,46,58],tgt:[0,-6,0]},
+  split:{pos:[116,88,96],tgt:[0,16,4]},
+  xray:{pos:[128,104,92],tgt:[-4,0,10]},
+  porchlight:{pos:[92,17,58],tgt:[-2,8,6]},
+  hero:{pos:[104,27,90],tgt:[-2,8,6]},     // where the opening flight lands: the front and the porch, with the horizon behind
 };
+// The views above are framed for a wide window. On a narrow or short one, step back along the same line until the subject fits.
+function fitView(name){ const v=VIEWS[name], W=stage.clientWidth, H=stage.clientHeight; if(!W||!H||name[0]==='_') return v;
+  const phone=PHONE.matches, w=phone?W:document.body.classList.contains('pmin')?W:W-350; let k=Math.min(2.4,Math.max(1,1.06*H/Math.max(1,w)));
+  if(k<=1) return v; if(name==='street') k=Math.min(k,1.65);   // any further back is the neighbor's yard
+  const p=v.pos.map((c,i)=>v.tgt[i]+(c-v.tgt[i])*k); if(name==='street'||name==='hero') p[1]=v.pos[1]+(name==='hero'?10*(k-1):0); return {pos:p,tgt:v.tgt}; }
 let anim=null;
 function go(name,instant){
-  const v=VIEWS[name]; document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
+  const v=fitView(name); document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='v-'+name)));
   const p0=camera.position.clone(), t0=controls.target.clone(), p1=new THREE.Vector3(...v.pos), t1=new THREE.Vector3(...v.tgt);
   if(instant||reduce){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); requestRender(); return; }
   // 12/11/26 spring easing: critically damped curve, time scales with distance, a slight lift mid-flight
@@ -3383,7 +3536,7 @@ function updateSun(){
 }
 
 // ---------- POINTER: drag the garage, measure distances ----------
-const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); ray.layers.enableAll();
 function setNdc(e){ const r=renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); }
 function groundHit(e){ setNdc(e); const p=new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane,p)?p:null; }
 function garageHit(e){ if(!GAR||!garGrp.visible) return false; setNdc(e); const ms=garGrp.children.filter(c=>c.userData.garage); return ray.intersectObjects(ms,false).length>0; }
@@ -3445,9 +3598,14 @@ renderer.domElement.addEventListener('pointerup',e=>{
 
 // keep labels from piling up: draw the most important ones first, hide any that would overlap
 const _wp=new THREE.Vector3(), _sp=new THREE.Vector3();
+// a yard label on the far side of the house is hidden: does the line from the camera to it pass through the house?
+const _hb=new THREE.Box3(new THREE.Vector3(-14,0,0.5),new THREE.Vector3(37.5,17,23.8)), _hr=new THREE.Ray(), _hp=new THREE.Vector3();
+function behindHouse(p){ if(explode>0||!roof.visible) return false; local.worldToLocal(_hr.origin.copy(camera.position)); local.worldToLocal(_hp.copy(p)); if(_hb.containsPoint(_hp)) return false;
+  const L=_hp.distanceTo(_hr.origin); _hr.direction.copy(_hp).sub(_hr.origin).normalize(); const h=_hr.intersectBox(_hb,_hs); return !!h&&h.distanceTo(_hr.origin)<L; }
+const _hs=new THREE.Vector3();
 function shown(o){ for(let x=o.parent;x;x=x.parent){ if(!x.visible) return false; } return true; }
 function declutter(d){
-  if(WALKING){ labelSprites.forEach(s=>s.visible=false); return; }
+  if(WALKING||window.__noLabels){ labelSprites.forEach(s=>s.visible=false); return; }
   const W=renderer.domElement.clientWidth, H=renderer.domElement.clientHeight, tf=Math.tan(camera.fov*Math.PI/360);
   const cand=[];
   labelSprites.forEach(s=>{
@@ -3456,6 +3614,7 @@ function declutter(d){
     if(!want||!shown(s)){ s.visible=false; return; }
     s.getWorldPosition(_wp); _sp.copy(_wp).project(camera);
     if(_sp.z>1||_sp.x<-1.2||_sp.x>1.2||_sp.y<-1.2||_sp.y>1.2){ s.visible=false; return; }
+    if(s.userData.small&&d<650&&behindHouse(_wp)){ s.visible=false; return; }
     const dist=camera.position.distanceTo(_wp), hp=s.scale.y/(2*dist*tf)*H, wp=hp*s.userData.aspect;
     cand.push({s,dist,x:(_sp.x+1)/2*W,y:(1-_sp.y)/2*H,hw:wp*0.42,hh:hp*0.4});
   });
@@ -3480,7 +3639,7 @@ function frame(t){
   if(stepViewOffset()) need=true;
   if(!need) return; need=false;
   const d=WALKING?60:camera.position.distanceTo(controls.target);
-  const w=lineW(); if(Math.abs(w-lastW)/w>0.15){ lastW=w; buildLines(); if(measures.length) drawMeasures(); }
+  const w=lineW(); LINEW.value=w; if(Math.abs(w-lastW)/w>0.15){ lastW=w; if(measures.length) drawMeasures(); }
   const ls=Math.max(0.3, d/320);
   labelSprites.forEach(s=>{ s.scale.set(s.userData.h*s.userData.aspect*ls, s.userData.h*ls, 1); });
   if(typeof P2==='object'&&P2.ready) p2Drape();
@@ -3643,8 +3802,7 @@ function setPresetView(p){ const P=PRESETS[p]; if(!P) return; preset=p; const wa
   Object.entries(want).forEach(([id,v])=>{ const el=$(id); if(el&&el.checked!==!!v){ el.checked=!!v; el.dispatchEvent(new Event('change')); } });
   if(explode){ const x=$('explode'); x.value=0; x.dispatchEvent(new Event('input')); }
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
-  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate();
-  try{ localStorage.setItem('rp-preset',p); }catch(e){} requestRender(); }
+  $('preset-note').textContent=P.note; syncGarageVis(); INSPECT.revalidate(); requestRender(); }
 $('presets').addEventListener('click',e=>{ const b=e.target.closest('button[data-p]'); if(b) setPresetView(b.dataset.p); });
 panel.addEventListener('change',e=>{ const t=e.target; if(e.isTrusted&&t.type==='checkbox'&&/^l-/.test(t.id)&&t.id!=='l-sun'&&t.id!=='l-pins'){ preset='custom';
   $('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')); $('preset-note').textContent='Custom mix. Tap a preset to reset.'; INSPECT.revalidate(); } });
@@ -3676,20 +3834,26 @@ document.querySelectorAll('input[name="sday"]').forEach(r=>r.addEventListener('c
 new MutationObserver(accStatus).observe($('mlist'),{childList:true});
 
 // ---- tabs ----
-let curTab='explore';
+let curTab='explore', townTrip=false;   // townTrip: the Places tab zoomed out to the town, so leaving it comes home
+// The Plan tab brings its own map layers. Remember what was on, and put it back when you leave, unless you picked a different map meanwhile.
+let planBack=null;
+const layState=()=>Object.keys(BASE).filter(id=>$(id)).map(id=>[id,$(id).checked]);
+function planLeave(){ const b=planBack; planBack=null; if(!b||preset!=='plan') return;
+  setPresetView(PRESETS[b.preset]?b.preset:'clean'); b.lay.forEach(([id,v])=>{ const el=$(id); if(el.checked!==v){ el.checked=v; el.dispatchEvent(new Event('change')); } }); }
 function setTab(t,tool){
   if(tool) setPlanTool(tool);
+  if(curTab==='plan'&&t!=='plan') planLeave();
+  if(curTab==='around'&&townTrip&&/^(explore|plan|home)$/.test(t)){ townTrip=false; if(!WALKING&&camera.position.distanceTo(controls.target)>3000) go('lot'); }
   curTab=t; tabbar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   document.querySelectorAll('.tabp').forEach(s=>s.hidden=s.dataset.tab!==t);
   clearSearch(); $('hbook').hidden=true; $('pfile').hidden=true;
   if(t==='around'){ renderNear(); } else $('area').hidden=true;
   if(t==='home') renderHome();
-  if(t==='plan'&&(preset==='clean'||preset==='util')) setPresetView('plan');
+  if(t==='plan'&&(preset==='clean'||preset==='util')){ planBack={preset,lay:layState()}; setPresetView('plan'); }
   if(t==='plan'&&camera.position.distanceTo(controls.target)<160) go('lot');
   if(PHONE.matches) hide();
   syncGarageVis(); $('pbody').scrollTop=0;
   if(PHONE.matches&&sheet==='peek'&&t!=='around') setSheet('half');
-  try{ localStorage.setItem('rp-tab1',t); }catch(e){}
 }
 tabbar.addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(!b) return;
   if(PHONE.matches&&b.dataset.tab===curTab&&curTab!=='around'&&!document.body.classList.contains('ovl')){ setSheet(sheet==='peek'?'half':'peek'); return; }
@@ -3859,8 +4023,8 @@ addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const
   else if(e.key==='\\'&&!PHONE.matches){ e.preventDefault(); setPanelMin(!document.body.classList.contains('pmin')); } });
 
 const P1={
-  init(){ let p='clean'; try{ p=localStorage.getItem('rp-preset')||'clean'; }catch(e){} if(!PRESETS[p]) p='clean'; setPresetView(p);
-    let t='explore'; try{ t=localStorage.getItem('rp-tab1')||'explore'; }catch(e){} if(t==='around'||!['explore','plan','home'].includes(t)) t='explore'; setTab(t);
+  // every visit starts the same way: Explore with Start here on top, and a clean map
+  init(){ setPresetView('clean'); setTab('explore');
     const tip=document.querySelector('.tip'); if(tip) tip.textContent=PHONE.matches?'Tap anything for details. One finger moves, two fingers zoom, turn and tilt.':'Click anything in the model for details. Press / to search.';
     setPlanTool(planTool); gDesc(); accStatus();
     setSheet(PHONE.matches?'half':sheet); viewOff={...viewOffT}; applyViewOffset(); },
@@ -4155,8 +4319,9 @@ function placeTrees(){ if(!iDec) return; const m=new THREE.Matrix4(), q=new THRE
   evIdx.forEach((t,k)=>{ if(t.cut){ iEv.setMatrixAt(k,Z0); t.base=TH(t.x,t.z); return; } const g=TH(t.x,t.z), ch=Math.max(6,t.h*0.78), r=Math.max(2.5,Math.min(t.r,t.h*0.32)); p.set(t.x,g+t.h-ch/2,t.z); sc.set(r,ch,r); m.compose(p,q,sc); iEv.setMatrixAt(k,m); t.base=g; });
   TREES.forEach((t,k)=>{ if(t.cut){ iTrunk.setMatrixAt(k,Z0); return; } const g=TH(t.x,t.z), top=t.h*(t.ev?0.35:0.5), w=Math.max(0.35,Math.min(1.4,t.h/70)); p.set(t.x,g+top/2-0.1,t.z); sc.set(w,top+0.2,w); m.compose(p,q,sc); iTrunk.setMatrixAt(k,m); });
   [iDec,iEv,iTrunk].forEach(x=>{ x.instanceMatrix.needsUpdate=true; if(x.instanceColor) x.instanceColor.needsUpdate=true; }); requestRender(); }
-// front-yard trees: everything on lot 59 in front of the house's front wall can be taken out of the model and out of the solar shade
-let FTREE_CUT=true; try{ FTREE_CUT=localStorage.getItem('rp-ftrees')!=='show'; }catch(e){}
+// 12/26/26 the owner says there are no trees in front of the house. The 2015 LiDAR still has two there, so everything on lot 59 in
+// front of the front wall always stays out of the model and out of the solar shade (this used to be a switch).
+const FTREE_CUT=true; try{ localStorage.removeItem('rp-ftrees'); }catch(e){}
 function markFrontTrees(){ scene.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(local.matrixWorld).invert(), q=new THREE.Vector3();
   TREES.forEach(t=>{ q.set(t.x,0,t.z).applyMatrix4(inv); t.front=q.z>HOUSE_R[3]&&inPoly(q.x,q.z,Z.lot); t.cut=FTREE_CUT&&t.front; });
   const tn=$('trees-n'); if(tn) tn.textContent=TREES.filter(t=>!t.cut).length.toLocaleString(); }
@@ -4186,6 +4351,7 @@ function densify(g,maxLen){ g=g.index?g.toNonIndexed():g; const P=g.attributes.p
 const _v=new THREE.Vector3(), _m=new THREE.Matrix4(), _b=new THREE.Box3(), _c=new THREE.Vector3();
 function isOverlay(o){ return (o.isMesh&&!o.isInstancedMesh&&o.material&&!Array.isArray(o.material)&&o.material.depthWrite===false&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position); }
 function drapeOne(o){ if(o.userData.drV===P2.ver) return; const first=o.userData.drV===undefined; o.userData.drV=P2.ver;
+  if(o.geometry&&o.geometry.attributes.aOff){ const p=o.geometry.attributes.position, f=o.geometry.attributes.aOff; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,o.userData.line+Math.max(TH(x,z),TH(x+f.getX(i)*4,z+f.getY(i)*4))+(P2.on?0.12:0)); } p.needsUpdate=true; return; }
   if(o.isSprite){ if(first) o.userData.py0=o.position.y; o.updateMatrixWorld(true); o.getWorldPosition(_v); o.position.y=o.userData.py0+TH(_v.x,_v.z); return; }
   if(isOverlay(o)){ o.updateMatrixWorld(true);
     if(first){ const g=o.geometry; let bb=(g.computeBoundingBox(),g.boundingBox), span=Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z);
@@ -4231,6 +4397,7 @@ function skyView(pl,pw,nn,B,coarse){ let s0=0,s1=0,sw=0; (coarse?ENV.dirsC:ENV.d
     if(rayHits(pl,d.l,B)) return; s0+=w*envT(pw,d.w,false); s1+=w*envT(pw,d.w,true); }); return sw>0?[s0/sw,s1/sw]:[1,1]; }
 
 // ---- loading ----
+const LITE=(PHONE.matches||matchMedia('(pointer: coarse)').matches)&&(()=>{ try{ return localStorage.getItem('rp-q')!=='high'; }catch(e){ return true; } })();   // phones and tablets, unless set to High
 function p2Load(){
   const get=(u,t)=>fetch(u).then(r=>{ if(!r.ok) throw new Error(u+' '+r.status); return t==='json'?r.json():r.arrayBuffer(); });
   return Promise.all([get('p2/meta.json','json'),get('p2/grids.json','json')]).then(([meta,gj])=>{ const bs=atob(gj.b), u8=new Uint8Array(bs.length); for(let i=0;i<bs.length;i++) u8[i]=bs.charCodeAt(i); const buf=u8.buffer;
@@ -4238,9 +4405,9 @@ function p2Load(){
     GN=new Int16Array(buf.slice(o,o+nn*2)); o+=nn*2; GF=new Int16Array(buf.slice(o,o+nf*2)); o+=nf*2; OBS=new Uint8Array(buf,o,nn); o+=nn; CLS=new Uint8Array(buf,o,nn);
     HM=new Float32Array(MN.n*MN.n); for(let j=0;j<MN.n;j++) for(let i=0;i<MN.n;i++) HM[j*MN.n+i]=G1(-MN.hw+i*MN.cell,-MN.hw+j*MN.cell);
     HMF=new Float32Array(MF.n*MF.n); for(let j=0;j<MF.n;j++) for(let i=0;i<MF.n;i++){ const x=-MF.hw+i*MF.cell, z=-MF.hw+j*MF.cell; const b=bil(GF,F.n,(x+F.hw)/F.cell,(z+F.hw)/F.cell); HMF[j*MF.n+i]=(b||0)/10; }
-    texNear=tex((PHONE.matches||matchMedia('(pointer: coarse)').matches)&&(()=>{ try{ return localStorage.getItem('rp-q')!=='high'; }catch(e){ return true; } })()?'p5/near-m.jpg':'p2/near.jpg');   // 12/8/26 phones: 2048 px copy (about 13 MB less GPU memory)
-     texFar=tex('p2/far.jpg'); texCir=tex('p2/cir.jpg');
-    [texNear,texCir,texFar].forEach(t=>{ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
+    texNear=tex(LITE?'p5/near-m.jpg':'p2/near.jpg');   // 12/8/26 phones: 2048 px copy (about 13 MB less GPU memory)
+     texFar=tex('p2/far.jpg'); setTimeout(cirTex,LITE?15000:0);   // phones: the infrared photo (lawn mask for walking) waits until the model is up
+    [texNear,texFar].forEach(t=>{ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
     const gN=gridGeom(MN,HM,610); tNear=new THREE.Mesh(gN,terrMat(texNear)); tNear.renderOrder=-2;
     const gF=gridGeom(MF,HMF,2900,(x,z,c)=>x>=-580&&x+c<=580&&z>=-580&&z+c<=580); tFar=new THREE.Mesh(gF,terrMat(texFar)); tFar.renderOrder=-3;
     const MC={hw:300,cell:4}; MC.n=Math.round(2*MC.hw/MC.cell)+1; const HC=new Float32Array(MC.n*MC.n); for(let j=0;j<MC.n;j++) for(let i=0;i<MC.n;i++) HC[j*MC.n+i]=bil(HM,MN.n,(-MC.hw+i*MC.cell+MN.hw)/MN.cell,(-MC.hw+j*MC.cell+MN.hw)/MN.cell);
@@ -4248,7 +4415,7 @@ function p2Load(){
     p2Grp.add(tFar); p2Grp.add(tNear);
     shadowCatcher.geometry.dispose(); shadowCatcher.geometry=tCatch; shadowCatcher.rotation.x=0; shadowCatcher.position.y=0;
     shadowCatcher.renderOrder=-1; shadowCatcher.material.depthWrite=false;
-    const big=Math.min(4096,renderer.capabilities.maxTextureSize); if(!PHONE.matches&&big>=4096){ sun.shadow.map&&sun.shadow.map.dispose(); sun.shadow.map=null; sun.shadow.mapSize.set(4096,4096); }
+    const big=Math.min(4096,renderer.capabilities.maxTextureSize); if(!LITE&&big>=4096){ sun.shadow.map&&sun.shadow.map.dispose(); sun.shadow.map=null; sun.shadow.mapSize.set(4096,4096); }
     Object.assign(sun.shadow.camera,{left:-260,right:260,top:260,bottom:-260,near:20,far:1100}); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias=-0.0006;
     DEFAULT_SUN.multiplyScalar(2); if(!$('l-sun').checked) sun.position.copy(DEFAULT_SUN);
     satMesh.visible=false; ground.visible=false;
@@ -4261,10 +4428,11 @@ function p2Load(){
     requestRender(); return true;
   }).catch(e=>{ P2.err=String(e&&e.message||e); console.warn('Phase 2 data did not load',e); const n=$('terr-note'); if(n){ n.hidden=false; n.textContent='The 2025 imagery, terrain and LiDAR files did not load, so this is the older flat aerial.'; } return false; });
 }
+function cirTex(){ if(!texCir){ texCir=tex('p2/cir.jpg'); texCir.wrapS=texCir.wrapT=THREE.ClampToEdgeWrapping; } return texCir; }
 function applyTerrain(){ if(!P2.ready) return; shadeGeom(tNear.geometry); shadeGeom(tFar.geometry,-0.6); shadeGeom(tCatch,0.1); P2.ver++; placeTrees(); placeNbrs(); p2Drape(); requestRender(); }
 const GYR={y:'2025',tex:{}, notes:{"1952": "July 1, 1952 \u00b7 UMass MacConnell", "1990s": "1990s B&amp;W \u00b7 MassGIS", "2001": "spring 2001 \u00b7 MassGIS", "2025": "spring 2025"}};
 function gyTex(y){ if(y==='2025') return [texNear,texFar]; if(!GYR.tex[y]){ const a=tex('p3/near_'+y+'.jpg'), b=tex('p3/far_'+y+'.jpg'); [a,b].forEach(t=>{ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; }); GYR.tex[y]=[a,b]; } return GYR.tex[y]; }
-function p2Sat(on){ if(!P2.ready) return; const cir=$('l-cir').checked&&GYR.y==='2025', yt=gyTex(GYR.y); [tNear,tFar].forEach(m=>{ m.material.map=on?(m===tNear&&cir?texCir:(m===tNear?yt[0]:yt[1])):null; m.material.color.copy(on?new THREE.Color(1,1,1):plainCol); m.material.needsUpdate=true; }); requestRender(); }
+function p2Sat(on){ if(!P2.ready) return; const cir=$('l-cir').checked&&GYR.y==='2025', yt=gyTex(GYR.y); [tNear,tFar].forEach(m=>{ m.material.map=on?(m===tNear&&cir?cirTex():(m===tNear?yt[0]:yt[1])):null; m.material.color.copy(on?new THREE.Color(1,1,1):plainCol); m.material.needsUpdate=true; }); requestRender(); }
 function p2Layers(){ treeGrp.visible=$('l-trees').checked; nbrGrp.visible=$('l-nbr').checked; requestRender(); }
 function p2Hole(on){ if(!P2.ready) return; const m=tNear.material;
   if(on&&!holeNear){ scene.updateMatrixWorld(true); const C=document.createElement('canvas'); C.width=C.height=1024; const x=C.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,1024,1024); x.fillStyle='#000'; x.beginPath();
@@ -4283,10 +4451,7 @@ $('l-cir').addEventListener('change',()=>{ if(P2.ready){ const s=$('l-sat'); if(
 $('l-terr').addEventListener('change',e=>{ P2.on=e.target.checked; applyTerrain(); });
 $('terrx').addEventListener('input',e=>{ P2.k=+e.target.value; $('terrx-v').textContent=P2.k+'×'; if(!P2.on){ P2.on=true; $('l-terr').checked=true; } applyTerrain(); });
 $('l-trees').addEventListener('change',p2Layers);
-$('l-ftrees').checked=!FTREE_CUT;
-$('l-ftrees').addEventListener('change',e=>{ FTREE_CUT=!e.target.checked; try{ localStorage.setItem('rp-ftrees',FTREE_CUT?'cut':'show'); }catch(_){}
-  e.target.closest('label').querySelector('.d').textContent=FTREE_CUT?'removed':'shown';
-  if(!P2.ready) return; placeTrees(); envInit(); window.__solarRefresh&&window.__solarRefresh(); if(INSPECT.key==='tree') INSPECT.hide(); requestRender(); }); $('l-nbr').addEventListener('change',p2Layers);
+$('l-nbr').addEventListener('change',p2Layers);
 // leaves follow the date picked for sun and shade (off for Dec 21 and Mar 20)
 function syncLeaves(){ const md=document.querySelector('input[name="sday"]:checked').value; setLeaves($('l-sun').checked&&(md==='12-21'||md==='3-20')); }
 const _updateSun=updateSun; updateSun=function(){ _updateSun(); syncLeaves(); const n=$('sun-note'); if(n&&P2.ready) n.textContent=n.textContent.replace(" Trees aren't modeled.",P2.leafOff?' Bare trees let about half the sun through.':''); };
@@ -4405,7 +4570,6 @@ $('g-best').addEventListener('click',()=>{ const b=$('g-best'); b.disabled=true;
 $('g-heat').addEventListener('change',e=>{ GARD.heat=e.target.checked; saveGard(); $('g-legend').hidden=!GARD.heat;
   if(GARD.heat){ $('g-legend').querySelector('.gl-note').textContent='Working out the sun map…'; setTimeout(()=>whenEnv(()=>{ buildHeat(); $('g-legend').querySelector('.gl-note').textContent='Hours of direct sun a day, May to September, with leaves on.'; }),30); }
   else if(heatMesh){ heatMesh.visible=false; requestRender(); } });
-$('l-ftrees')&&$('l-ftrees').addEventListener('change',()=>{ HEAT=null; gardenDirty(); });
 // drag the beds in the view
 let gdrag=null;
 stage.addEventListener('pointerdown',e=>{ if(e.button!==0||measuring||pinMode||drag||sdrag||!window.__gardenHit(e)) return; const p=groundHit(e); if(!p) return; const lp=local.worldToLocal(p.clone());
@@ -4895,7 +5059,8 @@ const WK={h:6,fov:58,yaw:0,pitch:-0.05,pos:new THREE.Vector3(),eye:0,vy:0,floor:
 const W_SPEED=4.4, W_RUN=11, W_TURN=1.9, W_R=0.8, W_STEP=1.6, W_G=32.2;      // 3 mph walk, 7.5 mph jog, 19 in. max step
 try{ const h=parseFloat(localStorage.getItem('rp-walk-h')); if(h>=2.5&&h<=7.5) WK.h=h; }catch(e){}
 const eyeH=()=>WK.h*0.936;
-const _wv=new THREE.Vector3(), _wd=new THREE.Vector3(), _wl=new THREE.Vector3(), DOWN=new THREE.Vector3(0,-1,0), wRay=new THREE.Raycaster();
+const _wv=new THREE.Vector3(), _wd=new THREE.Vector3(), _wl=new THREE.Vector3(), DOWN=new THREE.Vector3(0,-1,0), wRay=new THREE.Raycaster(); wRay.layers.enableAll();   // pieces joined by addons/batch.js sit on layer 1
+
 const toL=(x,y,z)=>local.worldToLocal(_wl.set(x,y,z));
 const toW=(u,y,v)=>local.localToWorld(new THREE.Vector3(u,y,v));
 const yawOfLocal=(du,dv)=>{ const d=new THREE.Vector3(du,0,dv).transformDirection(local.matrixWorld); return Math.atan2(-d.x,-d.z); };
@@ -4912,7 +5077,7 @@ function wSolid(m){ if(!m||Array.isArray(m)||m===doorMat||m===poolWater) return 
   if(m===screenMat||m===glassSolid||m===M2.glassS) return true;
   return m.visible!==false&&m.depthWrite!==false&&!m.isShadowMaterial&&!m.isMeshDepthMaterial; }
 function walkCollect(){ scene.updateMatrixWorld(true); const out=[];
-  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
+  [f1,f2,roof,base,yard,well,garGrp,solarGrp,gardenGrp,nbrGrp].forEach(g=>g.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type==='PlaneGeometry'||o.userData.noWalk||!wSolid(o.material)) return;   // floor-plan images are see-through outside the walls; the slabs carry you
     if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); out.push({o,b:new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)}); }));
   WK.cands=out; WK.candT=performance.now(); walkTerrainDepth(true); }
 function live(o){ if(!o.visible) return false; let x=o; while(x.parent){ x=x.parent; if(!x.visible) return false; } return x===scene; }
@@ -4980,7 +5145,7 @@ const STAIRS=[{lv:'1',r:[17.6,23.4,18.2,20.6],d:[0,-1],to:'2'},{lv:'1',r:[20.6,2
 const ARRIVE={'2':[21.9,10.0,-1,0,'2'],'1':[19.5,21.5,0,1,'1'],B:[19.0,21.2,-0.5,-1,'B'],'1b':[21.9,10.4,0,-1,'1']};
 const SPOTS=[['Outside',[['front','Front yard',18.9,54,0,-1,'out'],['street','Driveway at the street',-23.5,80,0,-1,'out'],['drive','Driveway by the porch',-26,5,1,0,'out'],
     ['yard','Back yard',20,-46,0,1,'out'],['deck','Back deck',4.5,-8,0,-1,'out'],['pooldeck','Pool deck',50,-12.5,0,-1,'out'],['shed','By the shed',38.8,-60,0,-1,'out']]],
-  ['1st floor',[['entry','Front entry',19.5,21.6,0,-1,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
+  ['1st floor',[['entry','Front entry',23.0,22.9,-0.8,-0.45,'1'],['living','Living room',30.8,21,0,-1,'1'],['kitchen','Kitchen',8,9.5,0,-1,'1'],['dining','Dining area',6.5,14.5,0,1,'1'],['porch','Screened porch',-3,4.6,-1,0,'1']]],
   ['2nd floor',[['hall2','Upstairs hall',21.9,10.0,-1,0,'2'],['primary','Primary bedroom',31.6,18.4,0,-1,'2'],['bedback','Back bedroom',16,6,-1,0,'2'],['bedfront','Front bedroom',14,16.3,-1,0,'2']]],
   ['Basement',[['family','Family room',20,19.5,-0.5,-1,'B'],['utility','Utility room',27,13,1,0,'B']]]];
 const SPOT={}; SPOTS.forEach(([g,l])=>l.forEach(s=>SPOT[s[0]]=s));
@@ -5098,7 +5263,7 @@ function walkEnter(start){
   ['l-f1','l-f2','l-roof'].forEach(id=>setLayer(id,true));
   walkCollect();
   WALKING=true; document.body.classList.add('walking'); stage.classList.add('walk'); controls.enabled=false;
-  if(PHONE.matches||matchMedia('(pointer: coarse)').matches){ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); resize(); }
+  if(PHONE.matches||matchMedia('(pointer: coarse)').matches){ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)*window.__slow.k); resize(); }
   camera.near=0.25; setWalkFov(); skyMesh().visible=true; walkSkyFog(); walkTerrainDepth(true); walkGlass(true); walkLight(true); walkEdges(); walkRails(true);
   ['wk-bar','wk-hint'].forEach(id=>$(id).hidden=false); $('wk-joy').hidden=!(PHONE.matches||matchMedia('(pointer: coarse)').matches); joyLabel();
   $('wk-hint').classList.remove('gone'); WK.moved=0; clearTimeout(WK.hintT); WK.hintT=setTimeout(()=>$('wk-hint').classList.add('gone'),12000);
@@ -5113,7 +5278,7 @@ function walkExit(silent){ if(!WALKING) return; const S=WK.saved;
   Object.entries(S.lay).forEach(([id,v])=>setLayer(id,v));
   if(S.explode){ const x=$('explode'); x.value=S.explode; x.dispatchEvent(new Event('input')); }
   if(S.k!==1){ const x=$('terrx'); x.value=S.k; x.dispatchEvent(new Event('input')); }
-  if(renderer.getPixelRatio()!==Math.min(devicePixelRatio,2)){ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); resize(); }
+  window.__hos.applyQuality();
   camera.rotation.order='XYZ';
   const eye=camera.position.clone(), fwd=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   controls.target.copy(eye).addScaledVector(fwd,12);
@@ -5349,7 +5514,7 @@ function walkToRec(r,c){ if(!BOOK.hasSpot(r)) return; const u=+r.u, v=+r.v;
   const others=recRows().filter(x=>x.r.floor===r.floor&&x.r!==r).map(x=>[+x.r.u,+x.r.v]), a0=Math.atan2(dv,du), box=R||[0,0,0.7,37.3,0.7,23.6];
   let su=u+du/L*Math.min(4.5,L*0.7), sv=v+dv/L*Math.min(4.5,L*0.7), k=Math.hypot(su-u,sv-v);
   if(!WALKING) walkCollect(); local.updateMatrixWorld(true);
-  const FB=lv==='B'?BF:lv==='2'?f2.position.y:0, objs=(WK.cands||[]).map(c=>c.o), rc=new THREE.Raycaster();
+  const FB=lv==='B'?BF:lv==='2'?f2.position.y:0, objs=(WK.cands||[]).map(c=>c.o), rc=new THREE.Raycaster(); rc.layers.enableAll();
   const clear=(pu,pv)=>{ const a=toW(pu,FB+eyeH(),pv), b=toW(u,FB+3,v), d=b.clone().sub(a), Ld=d.length(); rc.set(a,d.normalize()); rc.near=0; rc.far=Math.max(0.1,Ld-2); if(rc.intersectObjects(objs,false).length) return false;
     for(const t of [0,Math.PI/2,Math.PI,-Math.PI/2]){ rc.set(toW(pu,FB+3,pv),toW(pu+Math.cos(t),FB+3,pv+Math.sin(t)).sub(toW(pu,FB+3,pv)).normalize()); rc.far=1.3; if(rc.intersectObjects(objs,false).length) return false; } return true; };
   search: for(const pass of [1,0]) for(const d of [5.5,4.5,3.5]) for(const da of [0,0.45,-0.45,0.9,-0.9,1.4,-1.4,2.1,-2.1,Math.PI]){ const a=a0+da, pu=u+Math.cos(a)*d, pv=v+Math.sin(a)*d;
@@ -5750,7 +5915,7 @@ function setLotGround(k){ if(k==='none') return; const y=GMAP[k]||k; GYR.y=y;
   document.querySelectorAll('#gyears button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.y===y)));
   const L=T3D.layers.find(l=>l[0]===k); $('sat-yr').innerHTML=GYR.notes[y]||(L?L[1]:y);
   if(P2.ready&&$('l-sat').checked) p2Sat(true); }
-async function setTown(k,lot){ tk=k; const s=++townSeq; try{ localStorage.setItem('rp-t3',k); }catch(_){}
+async function setTown(k,lot){ tk=k; const s=++townSeq;
   document.querySelectorAll('#t3-bg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
   const L=T3D.layers.find(l=>l[0]===k); $('t3-cred').innerHTML=L&&L[2]?L[2]:'';
   if(lot!==false) setLotGround(k);
@@ -5766,7 +5931,7 @@ function floodLot(on){ if(!P2.ready||!tNear||!tFar) return false;
       const o=new THREE.Mesh(m.geometry,mat); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale); o.renderOrder=-1; m.parent.add(o); return o; };
     FLM=[mk(tNear,'p3/near_fema.webp'),mk(tFar,'p3/far_fema.webp')]; }
   FLM.forEach(o=>{ o.visible=on; }); requestRender(); return true; }
-function setFlood(on){ try{ localStorage.setItem('rp-t3fl',on?'1':'0'); }catch(_){}
+function setFlood(on){
   if(!floodLot(on)){ const w=setInterval(()=>{ if(floodLot($('t3-flood').checked)) clearInterval(w); },700); }
   if(tk!=='none') setTown(tk,false); DP.key=''; }
 // ---------- sharper tiles near the view centre, streamed from the same bundles as the flat map ----------
@@ -5816,10 +5981,10 @@ function patchTick(d){ const t=controls.target, far=Math.hypot(t.x,t.z)>2400;
   if(DP.key!==key&&!DP.busy){ DP.key=key; buildPatch(tk,cx,cz,key); } }
 $('t3-bg').innerHTML=T3D.layers.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
 $('t3-bg').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) setTown(b.dataset.k); });
-let saved='aerial'; try{ saved=localStorage.getItem('rp-t3')||'aerial'; }catch(_){}
-let savedFl=false; try{ savedFl=localStorage.getItem('rp-t3fl')==='1'; }catch(_){}
-$('t3-flood').checked=savedFl; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
-setTimeout(()=>{ setTown(T3D.layers.some(l=>l[0]===saved)?saved:'aerial'); if(savedFl) setFlood(true); },1200);
+// Every visit opens on today's photo with no flood tint: the time slider and the story also call setTown, so a
+// remembered map would drop a returning visitor into a gray 1990s or 1952 view.
+$('t3-flood').checked=false; $('t3-flood').addEventListener('change',()=>setFlood($('t3-flood').checked));
+setTimeout(()=>setTown('aerial'),1200);
 $('t3-fly').addEventListener('click',()=>{ townView(); if(PHONE.matches) setSheet('peek'); });
 
 // ---------- places pins in 3D ----------
@@ -5843,7 +6008,7 @@ function focus(i){ const p=NBR.pois[i], P=pins[i]; if(!p) return; sel=i; pins.fo
   flyTo(P.x,P.z,clamp(d,2200,6000),Math.min(polar(),1.0));
   if(PHONE.matches) setSheet('peek'); requestRender(); }
 window.__t3focus=focus;
-window.__t3places=()=>{ if(!$('t3-pins').checked) $('t3-pins').checked=true; if(camera.position.distanceTo(controls.target)<5000) townView(); requestRender(); };
+window.__t3places=()=>{ if(!$('t3-pins').checked) $('t3-pins').checked=true; if(camera.position.distanceTo(controls.target)<5000){ townView(); townTrip=true; } requestRender(); };
 $('t3-pins').addEventListener('change',()=>{ if(!$('t3-pins').checked) closeCard(); requestRender(); });
 let rrLine=null;
 const RRP=[]; if(T3D.rr&&T3D.rr.length>1){ for(let i=0;i<T3D.rr.length-1;i++){ const a=T3D.rr[i], b=T3D.rr[i+1], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/120)); for(let k=0;k<n;k++) RRP.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]); } RRP.push(T3D.rr[T3D.rr.length-1]); }
@@ -5890,7 +6055,7 @@ function proxy(id){ const o=$(id); if(!o) return null; const c=o.closest('label'
   const inp=c.querySelector('input'); inp.id='px-'+id; inp.checked=o.checked;
   inp.addEventListener('change',()=>{ if(o.checked!==inp.checked){ o.checked=inp.checked; o.dispatchEvent(new Event('change',{bubbles:true})); } });
   o.addEventListener('change',()=>{ inp.checked=o.checked; }); PX.push([inp,o]); return c; }
-[['lay-terr',['l-terr','l-trees','l-ftrees','l-nbr','l-cir']],['lay-land',['l-cont','l-wet','l-river','l-roofp','l-env']]].forEach(([box,ids])=>{
+[['lay-terr',['l-terr','l-trees','l-nbr','l-cir']],['lay-land',['l-cont','l-wet','l-river','l-roofp','l-env']]].forEach(([box,ids])=>{
   const b=$(box); ids.forEach(id=>{ const c=proxy(id); if(c) b.appendChild(c); }); });
 const sync=()=>PX.forEach(([i,o])=>{ i.checked=o.checked; });
 tabbar.addEventListener('click',()=>setTimeout(sync,0)); sync();
@@ -5959,9 +6124,11 @@ function skyUpdate(){ const p=sunState(); const ch=Math.abs(p.el-skyEl)>0.05||Ma
 const QK={high:{pr:2,sm:4096,seg:544,anim:1},balanced:{pr:1.5,sm:2048,seg:300,anim:1},battery:{pr:1,sm:1024,seg:150,anim:0}};
 let QMODE=LS.get('rp-q','auto');
 const qRes=()=>QMODE!=='auto'?QMODE:(PHONE.matches||matchMedia('(pointer: coarse)').matches?'balanced':'high');
-function applyQuality(){ const q=QK[qRes()], pr=Math.min(devicePixelRatio,q.pr);
+// SLOW: what addons/perf.js learned about this phone (k scales the resolution, sm caps the shadow map)
+const SLOW=window.__slow={k:1,sm:4096};
+function applyQuality(){ const q=QK[qRes()], pr=Math.min(devicePixelRatio,q.pr)*SLOW.k, sm=Math.min(q.sm,SLOW.sm);
   if(!WALKING&&Math.abs(renderer.getPixelRatio()-pr)>0.01){ renderer.setPixelRatio(pr); if(typeof resize==='function') resize(); }
-  if(sun.shadow.mapSize.x!==q.sm){ sun.shadow.mapSize.set(q.sm,q.sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
   X.setSeg(q.seg); WATER.anim=!!q.anim; requestRender(); }
 
 // ======================= flood water (bathtub view of your stretch of the Scantic) =======================
@@ -6134,7 +6301,7 @@ let fc=0;
     if(scene.fog&&!WALKING&&X.DEM.ok&&d>2500){ scene.fog.near=Math.max(scene.fog.near,d*1.2); scene.fog.far=Math.min(scene.fog.far,Math.max(9000,d*4.2)); }
     if(WATER.on&&WATER.anim){ const t=NOW(); WATER.meshes.forEach(m=>{ m.material.uniforms.uTime.value=t; }); requestRender(); }
     precipTick(d); if(LIVE.fog&&scene.fog&&!WALKING){ scene.fog.near=Math.min(scene.fog.near,d*0.4+150); scene.fog.far=Math.min(scene.fog.far,d*1.6+900); }
-    if(fc%90===0) patchGrounds(); if(fc%15===0) seasonU(); { const n=clamp((1.5-skyEl)/9,0,1)*(($('l-sun')&&$('l-sun').checked)?0.85:0.6); if(Math.abs(n-X.U.night.value)>0.005){ X.U.night.value=n; requestRender(); } } audioTick(d); }; }
+    if(fc%10===0) patchGrounds(); if(fc%15===0) seasonU(); { const n=clamp((1.5-skyEl)/9,0,1)*(($('l-sun')&&$('l-sun').checked)?0.85:0.6); if(Math.abs(n-X.U.night.value)>0.005){ X.U.night.value=n; requestRender(); } } audioTick(d); }; }
 
 // ======================= UI: Layers tab additions =======================
 const lp=document.querySelector('section.tabp[data-tab="layers"]');
@@ -6223,14 +6390,40 @@ window.__tour=Tour;
 const HELLO={name:''};
 (async()=>{ try{ const u=await claude.use('user'); if(!u) return; const me=await u.me(); HELLO.name=(me.name||'').split(' ')[0]; HELLO.owner=me.isOwner; homeHello(); }catch(e){} })();
 function greet(){ const h=new Date().getHours(); return h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening'; }
+// the household sees a greeting by name; anyone else sees what this page is
 window.__hello={greet,HELLO};   // 12/15/26: the Today card lives in a later block and needs these
+// The opening flight: one continuous move from high over the valley down to eye level with the house, once per session.
+// It runs through `anim`, so any view button, drag or deep link takes over cleanly. The clock is capped per frame, so a slow
+// machine sees the whole flight, and a tap or key on the way down fast-forwards it. `window.__landed(fn)` runs fn when it is over.
+const LAND={done:false,q:[]};
+window.__landed=fn=>{ LAND.done?fn():LAND.q.push(fn); };
+function landed(){ window.__warm=true; if(LAND.done) return; LAND.done=true; document.body.classList.remove('arriving'); window.__noLabels=false; LAND.q.splice(0).forEach(f=>{ try{ f(); }catch(e){ console.warn('landed',e); } }); }
 function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr'); sessionStorage.setItem('rp-arr','1'); }catch(e){ seen=true; }
-  if(seen||reduce||location.hash||WALKING) return;
-  const t=controls.target, off=camera.position.clone().sub(t); controls.target.set(X.TC[0]*0.3,0,X.TC[1]*0.3); camera.position.set(controls.target.x+6000,14000,controls.target.z+16000); controls.update(); requestRender();
-  const o=document.createElement('div'); o.className='arrive'; o.innerHTML=`<small>Hampden, Massachusetts</small><b>28 River Park Drive</b><span id="arr-hi">${greet()}</span>`; stage.appendChild(o);
-  setTimeout(()=>{ if(typeof go==='function') go('lot'); else X.flyTo(0,0,off.length(),0.9,0); },700);
-  setTimeout(()=>o.classList.add('out'),3800); setTimeout(()=>o.remove(),4800); }
-
+  if(seen||reduce||location.hash||WALKING) return landed();
+  const T=controls.target, V=fitView('hero'), t1=new THREE.Vector3(...V.tgt), off=new THREE.Vector3(...V.pos).sub(t1);
+  const d1=off.length(), ph1=Math.acos(off.y/d1), a1=Math.atan2(off.x,off.z), d0=19000, ph0=0.86, a0=a1-1.5, t0=new THREE.Vector3(X.TC[0]*0.3,0,X.TC[1]*0.3);
+  const DUR=6200, DRIFT=9000; let clock=0, prev=0, rate=1;
+  const pose=(k,extra)=>{ // distance falls evenly in zoom levels; the camera only tips up to the horizon in the last stretch
+    const s=k*k*k*(k*(k*6-15)+10), d=Math.exp(Math.log(d0)*(1-s)+Math.log(d1)*s), tip=Math.pow(s,2.6), ph=ph0+(ph1-ph0)*tip, a=a0+(a1-a0)*s+extra, m=1-Math.pow(1-s,3);
+    T.lerpVectors(t0,t1,m); camera.position.set(T.x+d*Math.sin(ph)*Math.sin(a),T.y+d*Math.cos(ph),T.z+d*Math.sin(ph)*Math.cos(a)); controls.update(); };
+  document.body.classList.add('arriving'); window.__noLabels=true; pose(0,0); requestRender();
+  // while the loading screen still covers it, draw the last view once and come back: the shaders, pictures and map tiles the
+  // flight ends on are then ready, instead of arriving halfway down (addons/premium.js lifts the screen after __warm)
+  const warm=setInterval(()=>{ if(!P2.ready&&!P2.err) return; clearInterval(warm); if(!document.getElementById('rp-load')||anim||WALKING){ window.__warm=true; return; }
+    pose(1,0); requestRender(); setTimeout(()=>{ pose(0,0); requestRender(); setTimeout(()=>{ window.__warm=true; },300); },700); },100);
+  const o=document.createElement('div'); o.className='arrive'; o.innerHTML='<small>Hampden, Massachusetts</small><b>28 River Park Drive</b><span>Built in 1966 on 0.69 acres</span>';
+  const skip=e=>{ if(LAND.done) return; rate=7; if(e.target===renderer.domElement||e.type==='wheel'){ e.stopImmediatePropagation(); if(e.cancelable) e.preventDefault(); } };
+  const EV=['pointerdown','wheel','keydown'], on=f=>EV.forEach(n=>window[f](n,skip,{capture:true,passive:false}));
+  const end=()=>{ on('removeEventListener'); o.classList.add('out'); setTimeout(()=>o.remove(),1000); landed(); };
+  const fly=t=>{ clock+=prev?Math.min(180,t-prev)*rate:0; prev=t; const k=Math.min(1,clock/DUR);
+    if(k>0.72) o.classList.add('out');
+    if(k<1){ pose(k,0); return; }
+    if(!LAND.done) end();
+    const x=Math.min(1,(clock-DUR)/DRIFT); pose(1,0.16*(1-Math.pow(1-x,2.2)));   // a last slow drift around the house
+    if(x>=1&&anim===fly) anim=null; };
+  const begin=()=>{ if(anim||WALKING||T.distanceTo(t0)>1){ on('removeEventListener'); return landed(); } stage.appendChild(o); on('addEventListener'); anim=fly; requestRender();
+    const watch=setInterval(()=>{ if(anim!==fly){ clearInterval(watch); if(!LAND.done) end(); } },250); };
+  const hold=setInterval(()=>{ const L=document.getElementById('rp-load'); if(L&&!L.classList.contains('out')) return; clearInterval(hold); setTimeout(begin,250); },100); }
 // ======================= Home tab: dashboard, smart home plan, Ask the house, house data =======================
 const COST={'Network rack':[350,800,'Wall rack, PoE switch and a UPS (router separate)'],'Smart home hub':[100,250,'Home Assistant Green or a mini PC, plus a Zigbee/Thread radio'],
   'Wi-Fi access point':[130,250,'Ceiling PoE access point'],'Outdoor access point':[180,300,'Weather-rated PoE access point'],'Camera':[90,200,'PoE camera; storage extra'],'Doorbell camera':[100,200,'Wired or PoE doorbell'],
@@ -6249,7 +6442,7 @@ function dueList(){ const D=(typeof BOOK==='object'&&BOOK.data&&BOOK.data.maint)
 function sunToday(){ if(typeof sunPos!=='function') return null; const d=new Date(), base=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); let rise=null,set=null;
   for(let m=180;m<=1320;m+=2){ const e=sunPos(base+m*60000).el; if(rise==null&&e>-0.833) rise=m; if(rise!=null&&e>-0.833) set=m; }
   return rise==null?null:{rise:new Date(base+rise*60000),set:new Date(base+set*60000)}; }
-function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
+function homeHello(){ const h=$('hos-hi'); if(!h) return; h.textContent=document.body.classList.contains('visitor')?'About this house':`${greet()}${HELLO.name?', '+HELLO.name:''}`; const a=$('arr-hi'); if(a) a.textContent=h.textContent; }
 function homeRender(){ const box=$('hos'); if(!box) return; homeHello();
   $('hos-date').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
   const s=sunToday(); $('hos-sun').textContent=s?`${fmtT(s.rise)} – ${fmtT(s.set)}`:'—';
@@ -6304,17 +6497,17 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
     <div class="wx" id="hos-wx" hidden aria-live="polite"></div>
     <div class="hos-grid">
       <div class="hos-c"><b id="hos-sun">—</b><span>Sunrise · sunset today</span></div>
-      <div class="hos-c"><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
-      <div class="hos-c"><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
+      <div class="hos-c" data-own><b id="hos-due">—</b><span id="hos-due-s">Maintenance</span></div>
+      <div class="hos-c" data-own><b id="hos-sh">—</b><span id="hos-sh-s">Smart home</span></div>
       <div class="hos-c"><b>Zone X</b><span>100-yr water 4.9 ft below the house</span></div>
     </div>
     <form class="ask" id="ask" autocomplete="off"><input id="ask-q" type="text" placeholder="Ask the house: when is the septic due? where's the water shutoff?" aria-label="Ask the house"><button type="submit" id="ask-go">Ask</button></form>
     <div class="ask-out" id="ask-out" hidden aria-live="polite"></div>
-    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" id="hos-exp">Save house data (.json)</button></div>
+    <div class="hos-acts"><button type="button" class="areabtn" id="hos-tour">Story of your land</button><button type="button" class="areabtn" data-own id="hos-exp">Save house data (.json)</button></div>
     <p class="small" id="hos-msg" aria-live="polite"></p>
   </div>`;
   hp.insertBefore(d.firstElementChild,hp.firstChild);
-  const plan=document.createElement('div'); plan.className='sec'; plan.innerHTML=`<h2>Smart home plan</h2>
+  const plan=document.createElement('div'); plan.className='sec'; plan.dataset.own=''; plan.innerHTML=`<h2>Smart home plan</h2>
     <div class="sh-sum" id="sh-sum"></div><div id="sh-plan"></div>
     <p class="small">Prices are typical retail ranges (my estimates, late 2026), not quotes. Status comes from the gear list in Plan &gt; Network: set a device to Bought, Installed or Connected as you go.</p>
     <details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
@@ -6337,7 +6530,7 @@ setInterval(()=>{ if(!document.hidden) wxLoad(); },10*60000); document.addEventL
 setInterval(()=>{ if(LIVE.on) skyUpdate(); },60000);
 setTimeout(()=>{ applyQuality(); applySeason(); wxLoad(); skyUpdate(); if(LS.get('rp-snd','0')==='1'&&$('ds-snd')) $('ds-snd').checked=false; goEraCap(); arrival(); },1400);
 function goEraCap(){ const c=$('tt-cap'); if(!c) return; const E=ERA[ERA.length-1]; c.innerHTML=`<div class="tt-y">Now</div><div><b>${esc(E.n)}</b><span>Slide back to see the old maps on the land, with who owned your lot each year.</span></div>`; }
-window.__hos={manifest,setWater,goEra,Tour,applySeason,applyQuality,WATER,skyUpdate,LIVE,liveApply,wxLoad,wxIcon};
+window.__hos={skyU,manifest,setWater,goEra,Tour,applySeason,applyQuality,WATER,skyUpdate,LIVE,liveApply,wxLoad,wxIcon};
 })();
 
 /* 12/8/26 Home OS v1.1: freeze & storm watch, energy & bills tracker, "Can I build here?".
@@ -6609,7 +6802,7 @@ setTimeout(()=>{ try{ watchInit(); }catch(e){ console.warn('watch',e); } try{ en
   if(LS.get('rp-ptool','')==='build'&&typeof setPlanTool==='function') setPlanTool('build'); },1600);
 // ======================= 12/15/26 Today card and deep links =======================
 // Today: once per browser session, a small card over the map with the weather, the most urgent watch item and what's due, plus one tap to the Home tab or the emergency card.
-function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return;
+function todayCard(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-today'); sessionStorage.setItem('rp-today','1'); }catch(e){ seen=true; } if(seen||WALKING||$('today')) return; if(window.RPVisitor&&window.RPVisitor()){ window.RPWelcome(); return; }
   const d=fresh(), ev=watchEvents()||[], dl=(typeof dueList==='function'?dueList():[]), over=dl.filter(x=>x.days<0), soon=dl.filter(x=>x.days>=0&&x.days<=30);
   const wx=d?`${d.temp_f!=null?Math.round(d.temp_f)+'°, ':''}${String(d.weather||'').toLowerCase()||'no conditions reported'}`:'';
   const items=[]; ev.slice(0,2).forEach(e=>items.push([e.lvl==='bad'?'bad':'warn',e.t]));
@@ -6638,13 +6831,14 @@ function deepLink(n){ n=n||0; const h=decodeURIComponent((location.hash||'').sli
   if(F[h]){ let ok=0; try{ ok=F[h](); }catch(e){ console.warn('deep link',h,e); } if(!ok) later(); return; }
   qIn.value=h.replace(/[-_+]/g,' '); runSearch(); if(hits.length) choose(0); else clearSearch(); }
 addEventListener('hashchange',()=>deepLink(0));
-setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(todayCard,4600); },2600);
+setTimeout(()=>{ if(location.hash&&!/^#(next|current)-engine$/.test(location.hash)) deepLink(0); else setTimeout(()=>window.__landed(()=>setTimeout(todayCard,700)),4600); },2600);
 window.__hos3={_far:()=>{ try{ return tFar.material.map.image.currentSrc||tFar.material.map.image.src; }catch(e){ return null; } },watchRender,energyRender,bhCheck,bhPaint,bhVerdict,BH,bills,gasModel,READY,book:BK,tab:(t,p)=>{ if(typeof setTab==='function') setTab(t,p); }};
 })();
 
 /* 12/8/26 extension bridge: files under x/ (loaded after this script) use window.RP instead of editing this script. Add names here as extensions need them. */
 window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,controls,stage,local,site,house,requestRender,ribbon,flat,sprite,labelSprites,GY,HOUSE_R,PORCH_R,Z,L,SEP,OBST,BOOK,INFO,INSPECT,
-  sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  sun,placeStart,setPlanTool,PLAN_IDS,roofMat,sideMat,sideMatC,deckMat,poolDeckMat,poolWall,poolCover,latticeMat,brickMat,brickOldMat,crownMat,stepMat,shedMat,concMat,slabMatB,base,BF,BC,whiteApp,setTab,reveal,inPoly,flyLocal,walkToLocal,elevL,TH,setNdc,ray,escH,PHONE,P2,decMat,evMat,trunkMat,treeGrp,
+  glassMats:[glassSolid,M2.glassS],driveMat:drive.children[0].material,onSeam,go,interior:{wallMat1,wallMat2,wall2:M2.wall,edges:[edgeMat,M2.edge]},
   WK,HS,SPOT,walkEnter,walkExit,toW,stairBtn,
   get curTab(){ return curTab; }, get planTool(){ return planTool; }, get WALKING(){ return WALKING; }, get P2M(){ return P2M; }, get tFar(){ return tFar; }, get tNear(){ return tNear; }, get texNear(){ return texNear; }, get texCir(){ return texCir; },
   get iDec(){ return iDec; }, get iEv(){ return iEv; }, get iTrunk(){ return iTrunk; }, get TREES(){ return TREES; }, get decIdx(){ return decIdx; }, get evIdx(){ return evIdx; }};
@@ -6719,9 +6913,9 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 })();
 </script>
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
-<link rel="stylesheet" href="x/x.css?b=7fa9d8c16e">
+<link rel="stylesheet" href="x/x.css?b=d65c279064">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=ac6a9b3cd8"></script>
+<script src="x/all.js?b=4195fefd8e"></script>
 </body></html>
 
 </body></html>

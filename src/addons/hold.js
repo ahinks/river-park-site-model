@@ -89,7 +89,7 @@ function steer(F,u,v){ const c=cell(u,v); if(c<0) return null; let best=F[c], bu
 /* ---------- stations ---------- */
 const STN=[
  {k:'bench',n:'Workbench',u:10.5,v:4.2,col:'#f2c14e'},
- {k:'lumber',n:'Lumber pile',u:21.6,v:16.6,col:'#d9a066'},
+ {k:'lumber',n:'Lumber pile',u:22.4,v:21.9,col:'#d9a066'},
  {k:'aid',n:'First aid',u:31,v:15.5,col:'#ff7a7a'},
  {k:'flood',n:'Floodlights',u:-4.5,v:9.6,col:'#9fd8ff'}];
 const TOOLS=[

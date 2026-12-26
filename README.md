@@ -40,7 +40,7 @@ The largest flat map bundles (`t/<layer>/<key>.json`) are uploads, listed in `sr
 4. Publish the files the build says it wrote, then commit here with the artifact version id in the message.
 
 ## Tests
-`tests/smoke.cjs` serves `artifact/` locally and opens 14 scenarios in headless Chromium with SwiftShader WebGL: desktop, phone, classic engine, porch, land story, showcase, photo mode, then and now, Hold the House, snow preview, the house report PDF (built and checked), the shared weather reading (write and read), and the map file check. three.js and jsPDF come from npm instead of the CDN, and `claude.use` is stubbed. It fails on any page error. Screenshots and the sample PDF land in `tests/out/`. GitHub runs it on every push that touches `src/`, `artifact/` or `tests/`, after checking that `artifact/` is what `src/` builds (`.github/workflows/smoke.yml`).
+`tests/smoke.cjs` serves `artifact/` locally and opens 21 scenarios in headless Chromium with SwiftShader WebGL: desktop, phone, classic engine, porch, land story, showcase, photo mode, then and now, Hold the House, snow preview, the house report PDF (built and checked), the shared weather reading (write and read), and the map file check. three.js and jsPDF come from npm instead of the CDN, and `claude.use` is stubbed. It fails on any page error. Screenshots and the sample PDF land in `tests/out/`. GitHub runs it on every push that touches `src/`, `artifact/` or `tests/`, after checking that `artifact/` is what `src/` builds (`.github/workflows/smoke.yml`).
 
 Map tiles are not in the repo, so the ground in screenshots is flat color there. That is expected.
 
