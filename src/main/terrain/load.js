@@ -53,10 +53,7 @@ $('l-cir').addEventListener('change',()=>{ if(P2.ready){ const s=$('l-sat'); if(
 $('l-terr').addEventListener('change',e=>{ P2.on=e.target.checked; applyTerrain(); });
 $('terrx').addEventListener('input',e=>{ P2.k=+e.target.value; $('terrx-v').textContent=P2.k+'×'; if(!P2.on){ P2.on=true; $('l-terr').checked=true; } applyTerrain(); });
 $('l-trees').addEventListener('change',p2Layers);
-$('l-ftrees').checked=!FTREE_CUT;
-$('l-ftrees').addEventListener('change',e=>{ FTREE_CUT=!e.target.checked; try{ localStorage.setItem('rp-ftrees',FTREE_CUT?'cut':'show'); }catch(_){}
-  e.target.closest('label').querySelector('.d').textContent=FTREE_CUT?'removed':'shown';
-  if(!P2.ready) return; placeTrees(); envInit(); window.__solarRefresh&&window.__solarRefresh(); if(INSPECT.key==='tree') INSPECT.hide(); requestRender(); }); $('l-nbr').addEventListener('change',p2Layers);
+$('l-nbr').addEventListener('change',p2Layers);
 // leaves follow the date picked for sun and shade (off for Dec 21 and Mar 20)
 function syncLeaves(){ const md=document.querySelector('input[name="sday"]:checked').value; setLeaves($('l-sun').checked&&(md==='12-21'||md==='3-20')); }
 const _updateSun=updateSun; updateSun=function(){ _updateSun(); syncLeaves(); const n=$('sun-note'); if(n&&P2.ready) n.textContent=n.textContent.replace(" Trees aren't modeled.",P2.leafOff?' Bare trees let about half the sun through.':''); };

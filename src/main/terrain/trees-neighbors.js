@@ -26,8 +26,9 @@ function placeTrees(){ if(!iDec) return; const m=new THREE.Matrix4(), q=new THRE
   evIdx.forEach((t,k)=>{ if(t.cut){ iEv.setMatrixAt(k,Z0); t.base=TH(t.x,t.z); return; } const g=TH(t.x,t.z), ch=Math.max(6,t.h*0.78), r=Math.max(2.5,Math.min(t.r,t.h*0.32)); p.set(t.x,g+t.h-ch/2,t.z); sc.set(r,ch,r); m.compose(p,q,sc); iEv.setMatrixAt(k,m); t.base=g; });
   TREES.forEach((t,k)=>{ if(t.cut){ iTrunk.setMatrixAt(k,Z0); return; } const g=TH(t.x,t.z), top=t.h*(t.ev?0.35:0.5), w=Math.max(0.35,Math.min(1.4,t.h/70)); p.set(t.x,g+top/2-0.1,t.z); sc.set(w,top+0.2,w); m.compose(p,q,sc); iTrunk.setMatrixAt(k,m); });
   [iDec,iEv,iTrunk].forEach(x=>{ x.instanceMatrix.needsUpdate=true; if(x.instanceColor) x.instanceColor.needsUpdate=true; }); requestRender(); }
-// front-yard trees: everything on lot 59 in front of the house's front wall can be taken out of the model and out of the solar shade
-let FTREE_CUT=true; try{ FTREE_CUT=localStorage.getItem('rp-ftrees')!=='show'; }catch(e){}
+// 12/26/26 the owner says there are no trees in front of the house. The 2015 LiDAR still has two there, so everything on lot 59 in
+// front of the front wall always stays out of the model and out of the solar shade (this used to be a switch).
+const FTREE_CUT=true; try{ localStorage.removeItem('rp-ftrees'); }catch(e){}
 function markFrontTrees(){ scene.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(local.matrixWorld).invert(), q=new THREE.Vector3();
   TREES.forEach(t=>{ q.set(t.x,0,t.z).applyMatrix4(inv); t.front=q.z>HOUSE_R[3]&&inPoly(q.x,q.z,Z.lot); t.cut=FTREE_CUT&&t.front; });
   const tn=$('trees-n'); if(tn) tn.textContent=TREES.filter(t=>!t.cut).length.toLocaleString(); }
