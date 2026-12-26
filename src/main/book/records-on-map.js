@@ -99,7 +99,7 @@ function walkToRec(r,c){ if(!BOOK.hasSpot(r)) return; const u=+r.u, v=+r.v;
   const others=recRows().filter(x=>x.r.floor===r.floor&&x.r!==r).map(x=>[+x.r.u,+x.r.v]), a0=Math.atan2(dv,du), box=R||[0,0,0.7,37.3,0.7,23.6];
   let su=u+du/L*Math.min(4.5,L*0.7), sv=v+dv/L*Math.min(4.5,L*0.7), k=Math.hypot(su-u,sv-v);
   if(!WALKING) walkCollect(); local.updateMatrixWorld(true);
-  const FB=lv==='B'?BF:lv==='2'?f2.position.y:0, objs=(WK.cands||[]).map(c=>c.o), rc=new THREE.Raycaster();
+  const FB=lv==='B'?BF:lv==='2'?f2.position.y:0, objs=(WK.cands||[]).map(c=>c.o), rc=new THREE.Raycaster(); rc.layers.enableAll();
   const clear=(pu,pv)=>{ const a=toW(pu,FB+eyeH(),pv), b=toW(u,FB+3,v), d=b.clone().sub(a), Ld=d.length(); rc.set(a,d.normalize()); rc.near=0; rc.far=Math.max(0.1,Ld-2); if(rc.intersectObjects(objs,false).length) return false;
     for(const t of [0,Math.PI/2,Math.PI,-Math.PI/2]){ rc.set(toW(pu,FB+3,pv),toW(pu+Math.cos(t),FB+3,pv+Math.sin(t)).sub(toW(pu,FB+3,pv)).normalize()); rc.far=1.3; if(rc.intersectObjects(objs,false).length) return false; } return true; };
   search: for(const pass of [1,0]) for(const d of [5.5,4.5,3.5]) for(const da of [0,0.45,-0.45,0.9,-0.9,1.4,-1.4,2.1,-2.1,Math.PI]){ const a=a0+da, pu=u+Math.cos(a)*d, pv=v+Math.sin(a)*d;

@@ -43,7 +43,7 @@ document.querySelectorAll('input[name="sday"]').forEach(r=>r.addEventListener('c
 new MutationObserver(accStatus).observe($('mlist'),{childList:true});
 
 // ---- tabs ----
-let curTab='explore';
+let curTab='explore', townTrip=false;   // townTrip: the Places tab zoomed out to the town, so leaving it comes home
 // The Plan tab brings its own map layers. Remember what was on, and put it back when you leave, unless you picked a different map meanwhile.
 let planBack=null;
 const layState=()=>Object.keys(BASE).filter(id=>$(id)).map(id=>[id,$(id).checked]);
@@ -52,6 +52,7 @@ function planLeave(){ const b=planBack; planBack=null; if(!b||preset!=='plan') r
 function setTab(t,tool){
   if(tool) setPlanTool(tool);
   if(curTab==='plan'&&t!=='plan') planLeave();
+  if(curTab==='around'&&townTrip&&/^(explore|plan|home)$/.test(t)){ townTrip=false; if(!WALKING&&camera.position.distanceTo(controls.target)>3000) go('lot'); }
   curTab=t; tabbar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   document.querySelectorAll('.tabp').forEach(s=>s.hidden=s.dataset.tab!==t);
   clearSearch(); $('hbook').hidden=true; $('pfile').hidden=true;

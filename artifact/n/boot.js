@@ -14,18 +14,17 @@
 const say=(m,bad)=>{ const b=document.getElementById('nx-note'); if(b){ b.querySelector('span').textContent=m; b.dataset.bad=bad?'1':''; } };
 const domReady=()=>document.readyState==='loading'?new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})):Promise.resolve();
 let T, OrbitControls, EffectComposer, RenderPass, GTAOPass, OutputPass, BokehPass;
+// ask for everything at once (index.html preloads the same files), so a phone waits for one round trip, not seven in a row
+const A='three/addons/', post=Promise.all(['EffectComposer','RenderPass','GTAOPass','OutputPass'].map(f=>import(A+'postprocessing/'+f+'.js'))).catch(e=>{ console.warn('nx: post chain unavailable',e); return null; });
+const bokeh=matchMedia('(pointer: coarse)').matches?null:import(A+'postprocessing/BokehPass.js').catch(()=>null);
 try{
-  T=await import('three');
-  ({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));
-  try{ ({EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js'));
-    ({RenderPass}=await import('three/addons/postprocessing/RenderPass.js'));
-    ({GTAOPass}=await import('three/addons/postprocessing/GTAOPass.js'));
-    ({OutputPass}=await import('three/addons/postprocessing/OutputPass.js'));
-    try{ ({BokehPass}=await import('three/addons/postprocessing/BokehPass.js')); }catch(e){} }catch(e){ console.warn('nx: post chain unavailable',e); }
-}catch(e){ console.warn('nx: three r170 did not load, using the current engine',e); }
+  [T,{OrbitControls}]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);
+  const P=await post; if(P) [{EffectComposer},{RenderPass},{GTAOPass},{OutputPass}]=P;
+  const B=await bokeh; if(B) ({BokehPass}=B);
+}catch(e){ console.warn('nx: three r170 did not load, using the previous engine',e); T=null; }
 
 await domReady();
-if(!T||!OrbitControls){ window.__NEXT=false; window.__NXFAIL=true; window.RPRUN(); }
+if(!T||!OrbitControls){ window.__NEXT=false; window.__NXFAIL=true; for(const u of window.RP128){ await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=u; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); } window.RPRUN(); }
 else {
   // ---- shims so the r128 main script runs unchanged ----
   const THREE=Object.assign({},T,{OrbitControls,sRGBEncoding:3001,LinearEncoding:3000});
@@ -106,8 +105,9 @@ function enhance(THREE){
     comp.setPixelRatio(pr); comp.setSize(size.x,size.y);
     const raw=R.render.bind(R); let inside=false;
     R.render=(s,c)=>{ if(inside||s!==S||c!==C) return raw(s,c); inside=true; try{ comp.render(); }catch(e){ console.warn('nx ao',e); window.__NXAOoff=true; } finally{ inside=false; } if(window.__NXAOoff) R.render=raw; };
-    const ss=R.setSize.bind(R); R.setSize=(w,h,u)=>{ ss(w,h,u); comp.setPixelRatio(R.getPixelRatio()); comp.setSize(w,h); };
-    const sp=R.setPixelRatio.bind(R); R.setPixelRatio=v=>{ sp(v); const z=new T.Vector2(); R.getSize(z); comp.setPixelRatio(v); comp.setSize(z.x,z.y); };
+    // the page always follows setPixelRatio with setSize, so rebuild the targets once, there, and only when the size really changed
+    let was='';
+    const ss=R.setSize.bind(R); R.setSize=(w,h,u)=>{ ss(w,h,u); const p=R.getPixelRatio(), key=w+'|'+h+'|'+p; if(key===was) return; was=key; comp._pixelRatio=p; comp.setSize(w,h); };
     window.__NXAO=ao;
   }catch(e){ console.warn('nx: AO off',e); } }
   RP.requestRender&&RP.requestRender();

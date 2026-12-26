@@ -43,3 +43,4 @@
 //@include report.js
 //@include file-check.js
 //@include welcome.js
+//@include batch.js

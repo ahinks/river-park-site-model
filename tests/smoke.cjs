@@ -60,6 +60,17 @@ const S = [
       RP.stairBtn(1); if (!await see(/2nd floor/)) return 'did not go up: ' + lab(); RP.stairBtn(-1); if (!await see(/1st floor/)) return 'did not come back down: ' + lab(); RP.stairBtn(-1); if (!await see(/Basement/)) return 'did not go down: ' + lab();
       RP.walkExit(true); return null; }) },
   { n: 'phone-home', vp: [390, 844], h: '', w: 9000, mobile: true },
+  // the house is drawn as a few joined meshes; hiding, walking and tapping still see every piece
+  { n: 'smooth-phone', vp: [390, 844], h: '#explore', w: 12000, mobile: true, check: p => p.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), poll = async f => { for (let i = 0; i < 60; i++) { if (f()) return true; RP.requestRender(); await wait(250); } return false; };
+    const B = window.__batch; if (!B) return 'no __batch'; if (!await poll(() => B.live.size > 20)) return 'only ' + B.live.size + ' joined groups';
+    const b = [...B.live.values()].find(x => x.g === RP.f1 && x.list.length > 5 && !x.list[0].isLine), o = b.list[0], n = b.list.length;
+    o.visible = false; if (!await poll(() => !B.live.has(b.k) || B.live.get(b.k) !== b)) return 'hiding a piece did not split its group';
+    o.visible = true; if (!await poll(() => B.live.has(b.k) && B.live.get(b.k).list.length === n)) return 'the group was not joined again';
+    __tier.use(4); if (!document.documentElement.classList.contains('slow')) return 'slow phone look not on'; __tier.use(0);
+    RP.walkEnter('kitchen'); await wait(1500); const W = __walk.WK, z0 = W.pos.z, x0 = W.pos.x; for (let i = 0; i < 80; i++) __walk.tryMove(0, -0.5); const d = Math.hypot(W.pos.x - x0, W.pos.z - z0);
+    return d > 20 ? 'walked ' + d.toFixed(0) + ' ft through the kitchen wall' : ''; }) },
+  { n: 'fallback-engine', vp: [1280, 800], h: '#explore', w: 3000, block: /three@0\.170\.0/, check: p => p.evaluate(() => RP.NEXT ? 'still the new engine' : window.THREE && THREE.REVISION === '128' ? '' : 'r128 not loaded') },
   { n: 'classic-engine', vp: [1280, 800], h: '#current-engine', w: 9000 },
   { n: 'porch', vp: [1280, 800], h: '#porch', w: 9000 },
   { n: 'story', vp: [1280, 800], h: '#story', w: 14000 },
@@ -146,6 +157,7 @@ function stubRuntime(o) {
     await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(.*)$/, (r, q) => r.fulfill({ path: path.join(NM, 'three128', q.url().match(/three@0\.128\.0\/(.*)$/)[1].split('?')[0]), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/jspdf\/2\.5\.1\/jspdf\.umd\.min\.js/, r => r.fulfill({ path: path.join(NM, 'jspdf/dist/jspdf.umd.min.js'), contentType: 'text/javascript' }));
     await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r => r.fulfill({ path: path.join(NM, 'three128/build/three.min.js'), contentType: 'text/javascript' }));
+    if (s.block) await ctx.route(s.block, r => r.abort());
     const st = Object.assign({ accu: { cur: ACCU_CUR, day: ACCU_DAY } }, s.stub || {});
     await ctx.addInitScript(stubRuntime, st);
     const page = await ctx.newPage(); const errs = [];

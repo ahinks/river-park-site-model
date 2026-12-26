@@ -1,5 +1,5 @@
 // ---------- POINTER: drag the garage, measure distances ----------
-const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); ray.layers.enableAll();
 function setNdc(e){ const r=renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); }
 function groundHit(e){ setNdc(e); const p=new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane,p)?p:null; }
 function garageHit(e){ if(!GAR||!garGrp.visible) return false; setNdc(e); const ms=garGrp.children.filter(c=>c.userData.garage); return ray.intersectObjects(ms,false).length>0; }
