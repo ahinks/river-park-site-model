@@ -33,7 +33,7 @@ if(phone){
      shadow map, then less resolution at rest and no contact shading. The level is remembered, and each visit starts one
      better, so one slow day does not stick. */
   const TIERS=[{move:1,k:1,sm:2048,ao:1},{move:0.67,k:1,sm:2048,ao:1},{move:0.67,k:1,sm:1024,ao:1},{move:0.6,k:0.84,sm:1024,ao:0},{move:0.5,k:0.67,sm:1024,ao:0}];
-  const ao=()=>window.__NXAO, S=window.__slow; let tier=Math.max(0,Math.min(TIERS.length-1,+RPX.LS.get('rp-tier','0')-1||0)), full=0, low=false, last=0, n=0, sum=0, tm=0, fadeAt=0; const settle=performance.now()+9000;   // loading makes the first seconds uneven, so they are not timed
+  const ao=()=>window.__NXAO, S=window.__slow; let cut=1, tier=Math.max(0,Math.min(TIERS.length-1,+RPX.LS.get('rp-tier','0')-1||0)), full=0, low=false, last=0, n=0, sum=0, tm=0, fadeAt=0; const settle=performance.now()+9000;   // loading makes the first seconds uneven, so they are not timed
   const use=i=>{ tier=i; const t=TIERS[i]; S.k=t.k; S.sm=t.sm; RPX.LS.set('rp-tier',String(i)); document.documentElement.classList.toggle('slow',i>0); };
   use(tier); if(tier) window.__hos.applyQuality();
   const wake=()=>{ clearTimeout(tm); tm=setTimeout(RP.requestRender,230); };   // the view may stop asking for frames, so ask for the one that sharpens it
@@ -42,8 +42,9 @@ if(phone){
   RPX.onFrame(()=>{ const now=performance.now(), t=TIERS[tier], moving=now-movedAt<200, A=ao();
     if(moving){ busy=true; wake();
       if(A) A.enabled=false;
-      if(!low&&t.move<1){ low=true; full=R.getPixelRatio(); setPR(full*t.move); }
-      if(last&&now>settle){ const dt=now-last; if(dt<700){ sum+=Math.min(dt,250); n++; } if(n>=40||(n>=8&&sum>1500)){ const avg=sum/n; n=sum=0; if(avg>27&&tier<TIERS.length-1){ use(tier+1); if(low){ setPR(full*TIERS[tier].move); } } } } last=now; return; }
+      const want=document.body.classList.contains('arriving')?Math.min(t.move,0.75):t.move;   // the opening flight always gets the lighter picture
+      if(!low&&want<1){ low=true; full=R.getPixelRatio(); cut=0; } if(low&&cut!==want){ cut=want; setPR(full*want); }
+      if(last&&now>settle){ const dt=now-last; if(dt<700){ sum+=Math.min(dt,250); n++; } if(n>=40||(n>=8&&sum>1500)){ const avg=sum/n; n=sum=0; if(avg>27&&tier<TIERS.length-1){ use(tier+1); } } } last=now; return; }
     if(busy) rest(now); if(!A) return; const k=t.ao?Math.min(1,(now-fadeAt)/260):0; A.enabled=k>0; if(k>0){ A.blendIntensity=k; if(k<1) RP.requestRender(); } });
   window.__tier={get i(){ return tier; },use,TIERS};
 }

@@ -11,6 +11,7 @@ function densify(g,maxLen){ g=g.index?g.toNonIndexed():g; const P=g.attributes.p
 const _v=new THREE.Vector3(), _m=new THREE.Matrix4(), _b=new THREE.Box3(), _c=new THREE.Vector3();
 function isOverlay(o){ return (o.isMesh&&!o.isInstancedMesh&&o.material&&!Array.isArray(o.material)&&o.material.depthWrite===false&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position); }
 function drapeOne(o){ if(o.userData.drV===P2.ver) return; const first=o.userData.drV===undefined; o.userData.drV=P2.ver;
+  if(o.geometry&&o.geometry.attributes.aOff){ const p=o.geometry.attributes.position, f=o.geometry.attributes.aOff; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,o.userData.line+Math.max(TH(x,z),TH(x+f.getX(i)*4,z+f.getY(i)*4))+(P2.on?0.12:0)); } p.needsUpdate=true; return; }
   if(o.isSprite){ if(first) o.userData.py0=o.position.y; o.updateMatrixWorld(true); o.getWorldPosition(_v); o.position.y=o.userData.py0+TH(_v.x,_v.z); return; }
   if(isOverlay(o)){ o.updateMatrixWorld(true);
     if(first){ const g=o.geometry; let bb=(g.computeBoundingBox(),g.boundingBox), span=Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z);

@@ -9,7 +9,7 @@ window.__hello={greet,HELLO};   // 12/15/26: the Today card lives in a later blo
 // machine sees the whole flight, and a tap or key on the way down fast-forwards it. `window.__landed(fn)` runs fn when it is over.
 const LAND={done:false,q:[]};
 window.__landed=fn=>{ LAND.done?fn():LAND.q.push(fn); };
-function landed(){ if(LAND.done) return; LAND.done=true; document.body.classList.remove('arriving'); window.__noLabels=false; LAND.q.splice(0).forEach(f=>{ try{ f(); }catch(e){ console.warn('landed',e); } }); }
+function landed(){ window.__warm=true; if(LAND.done) return; LAND.done=true; document.body.classList.remove('arriving'); window.__noLabels=false; LAND.q.splice(0).forEach(f=>{ try{ f(); }catch(e){ console.warn('landed',e); } }); }
 function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr'); sessionStorage.setItem('rp-arr','1'); }catch(e){ seen=true; }
   if(seen||reduce||location.hash||WALKING) return landed();
   const T=controls.target, V=fitView('hero'), t1=new THREE.Vector3(...V.tgt), off=new THREE.Vector3(...V.pos).sub(t1);
@@ -19,6 +19,10 @@ function arrival(){ let seen=false; try{ seen=!!sessionStorage.getItem('rp-arr')
     const s=k*k*k*(k*(k*6-15)+10), d=Math.exp(Math.log(d0)*(1-s)+Math.log(d1)*s), tip=Math.pow(s,2.6), ph=ph0+(ph1-ph0)*tip, a=a0+(a1-a0)*s+extra, m=1-Math.pow(1-s,3);
     T.lerpVectors(t0,t1,m); camera.position.set(T.x+d*Math.sin(ph)*Math.sin(a),T.y+d*Math.cos(ph),T.z+d*Math.sin(ph)*Math.cos(a)); controls.update(); };
   document.body.classList.add('arriving'); window.__noLabels=true; pose(0,0); requestRender();
+  // while the loading screen still covers it, draw the last view once and come back: the shaders, pictures and map tiles the
+  // flight ends on are then ready, instead of arriving halfway down (addons/premium.js lifts the screen after __warm)
+  const warm=setInterval(()=>{ if(!P2.ready&&!P2.err) return; clearInterval(warm); if(!document.getElementById('rp-load')||anim||WALKING){ window.__warm=true; return; }
+    pose(1,0); requestRender(); setTimeout(()=>{ pose(0,0); requestRender(); setTimeout(()=>{ window.__warm=true; },300); },700); },100);
   const o=document.createElement('div'); o.className='arrive'; o.innerHTML='<small>Hampden, Massachusetts</small><b>28 River Park Drive</b><span>Built in 1966 on 0.69 acres</span>';
   const skip=e=>{ if(LAND.done) return; rate=7; if(e.target===renderer.domElement||e.type==='wheel'){ e.stopImmediatePropagation(); if(e.cancelable) e.preventDefault(); } };
   const EV=['pointerdown','wheel','keydown'], on=f=>EV.forEach(n=>window[f](n,skip,{capture:true,passive:false}));

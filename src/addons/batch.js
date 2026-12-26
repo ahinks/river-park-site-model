@@ -57,7 +57,7 @@ RPX.onFrame(()=>{ const now=performance.now();
   RP.house.getWorldPosition(hp); const far=!RP.WALKING&&RP.roof.visible&&RP.f2.visible&&RP.f1.visible&&RP.f2.position.y<9.2&&RP.camera.position.distanceTo(hp)>FAR;
   if(far!==roomsOff){ roomsOff=far; rooms.forEach(r=>r.traverse(o=>o.layers.set(far?1:0))); }
   for(const b of [...live.values()]){ let bad=null; for(const s of b.snap) if(!same(s,b.mat)){ bad=s.o; break; } if(bad){ if(!bad.userData.fadeOrig) moody.set(bad,(moody.get(bad)||0)+1); split(b); } }
-  if(due&&now>due&&!document.hidden) joinAll();
+  if(due&&now>due&&!document.hidden&&!document.body.classList.contains('arriving')) joinAll();
   RP.house.updateWorldMatrix(true,false); inv.copy(RP.house.matrixWorld).invert();
   live.forEach(b=>{ b.g.updateWorldMatrix(true,false); b.M.matrix.multiplyMatrices(inv,b.g.matrixWorld); b.M.matrixWorldNeedsUpdate=true; b.M.visible=shown(b.g); });
 });

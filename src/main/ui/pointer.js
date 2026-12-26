@@ -102,7 +102,7 @@ function frame(t){
   if(stepViewOffset()) need=true;
   if(!need) return; need=false;
   const d=WALKING?60:camera.position.distanceTo(controls.target);
-  const w=lineW(); if(Math.abs(w-lastW)/w>0.15){ lastW=w; buildLines(); if(measures.length) drawMeasures(); }
+  const w=lineW(); LINEW.value=w; if(Math.abs(w-lastW)/w>0.15){ lastW=w; if(measures.length) drawMeasures(); }
   const ls=Math.max(0.3, d/320);
   labelSprites.forEach(s=>{ s.scale.set(s.userData.h*s.userData.aspect*ls, s.userData.h*ls, 1); });
   if(typeof P2==='object'&&P2.ready) p2Drape();

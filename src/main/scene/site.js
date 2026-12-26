@@ -25,14 +25,22 @@ function ribbon(pts, width, y, color, opacity){
 }
 const lineGroup = new THREE.Group(); site.add(lineGroup);
 const lineW = ()=>WALKING?0.6:Math.max(1.6, camera.position.distanceTo(controls.target)/260);
-function buildLines(){
-  lineGroup.children.slice().forEach(m=>{m.geometry.dispose();m.material.dispose();lineGroup.remove(m);});
-  const w=lineW();
-  S.lines.forEach(l=>{ lineGroup.add(ribbon(l,w*1.5,0.2,0x111111,0.3)); lineGroup.add(ribbon(l,w*0.75,0.25,0xf2c400,0.85)); });
-  lineGroup.add(ribbon(S.row,w*1.5,0.2,0x111111,0.3)); lineGroup.add(ribbon(S.row,w*0.75,0.25,0xf5f5f0,0.85));
-  const l59=S.lot59.concat([S.lot59[0]]);
-  lineGroup.add(ribbon(l59,w*2.0,0.22,0x111111,0.4)); lineGroup.add(ribbon(l59,w*1.1,0.28,0xffd400,1));
-}
+// Lot and street lines. They get wider as you zoom out, so the width is a number the graphics chip applies to each corner: the
+// shapes are built and laid on the ground once. (They used to be rebuilt every few frames of a zoom, which stalled phones.)
+const LINEW={value:2};
+function groundLine(paths,k,y,color,opacity){ const pos=[], off=[], idx=[];
+  paths.forEach(P=>{ for(let i=0;i<P.length-1;i++){ const [x1,z1]=P[i],[x2,z2]=P[i+1], L=Math.hypot(x2-x1,z2-z1); if(!L) continue; const dx=(x2-x1)/L/2, dz=(z2-z1)/L/2, n=Math.max(1,Math.ceil(L/12));
+    for(let s=0;s<=n;s++){ const f=s/n, b=pos.length/3, e=s===0?-1:s===n?1:0; pos.push(x1+(x2-x1)*f,y,z1+(z2-z1)*f, x1+(x2-x1)*f,y,z1+(z2-z1)*f); off.push(dx*e-dz,dz*e+dx, dx*e+dz,dz*e-dx); if(s) idx.push(b-2,b,b-1, b-1,b,b+1); } } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('aOff',new THREE.Float32BufferAttribute(off,2)); g.setIndex(idx);
+  const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}); m.onBeforeCompile=sh=>{ sh.uniforms.uLineW=LINEW; sh.uniforms.uLineK={value:k};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aOff; uniform float uLineW, uLineK;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.xz+=aOff*uLineW*uLineK; transformed.y+=max(0.0,uLineW-2.0)*0.12;'); };   // wide lines ride a little higher so a slope can't cut into them
+  m.customProgramCacheKey=()=>'groundline';
+  const o=new THREE.Mesh(g,m); o.renderOrder=opacity<0.5?7:opacity<1?7.5:8; o.frustumCulled=false; o.raycast=()=>{}; o.userData.line=y; o.userData.noAO=true; return o; }
+function buildLines(){ LINEW.value=lineW(); if(lineGroup.children.length) return;
+  const all=[...S.lines,S.row], l59=S.lot59.concat([S.lot59[0]]);
+  lineGroup.add(groundLine(all,1.5,0.2,0x111111,0.3),groundLine(S.lines,0.75,0.25,0xf2c400,0.85),groundLine([S.row],0.75,0.25,0xf5f5f0,0.85),
+    groundLine([l59],2.0,0.22,0x111111,0.4),groundLine([l59],1.1,0.28,0xffd400,1)); }
 const fillShape = new THREE.Shape(S.lot59.map(p=>new THREE.Vector2(p[0],-p[1])));
 const fill = new THREE.Mesh(new THREE.ShapeGeometry(fillShape), new THREE.MeshBasicMaterial({color:0xffd400, transparent:true, opacity:0.07, depthWrite:false}));
 fill.rotation.x=-Math.PI/2; fill.position.y=0.16; fill.renderOrder=2; lineGroup.parent.add(fill);
