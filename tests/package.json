@@ -1,0 +1,17 @@
+{
+  "name": "river-park-site-model-tests",
+  "private": true,
+  "description": "Real WebGL smoke tests for the site model (headless Chromium + SwiftShader).",
+  "scripts": {
+    "test": "node --test ha/ha.test.cjs && node smoke.cjs"
+  },
+  "dependencies": {
+    "js-yaml": "4.1.0",
+    "jspdf": "2.5.1",
+    "three": "0.170.0",
+    "three128": "npm:three@0.128.0"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

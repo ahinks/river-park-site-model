@@ -1,0 +1,52 @@
+name: Home server
+# Tests the home server, opens the page it serves in a real browser, and builds and starts the image the way the NAS does.
+on:
+  push:
+    paths: ['src/**', 'build.mjs', 'artifact/**', 'docker/**', 'Dockerfile', '.dockerignore', '.github/workflows/docker.yml']
+  pull_request:
+    paths: ['src/**', 'build.mjs', 'artifact/**', 'docker/**', 'Dockerfile', '.dockerignore', '.github/workflows/docker.yml']
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --prefix docker && npm test --prefix docker
+      - run: npm ci --prefix tests && cd tests && npx playwright install --with-deps chromium
+      - run: node docker/localize.mjs && node docker/test/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: home-server-screenshots, path: docker/test/out/, retention-days: 14 }
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t river-park:1 .
+      - run: docker compose -f docker/stack.yml up -d --wait
+      - run: |
+          curl -fsS localhost:8092/api/status
+          curl -fsS -X PUT -H 'x-river-park: 1' 'localhost:8092/api/doc?path=notes/keep' -d '{"a":1}'
+          docker compose -f docker/stack.yml up -d --wait --force-recreate
+          curl -fsS 'localhost:8092/api/doc?path=notes/keep' | grep '"a":1'
+      - if: failure()
+        run: docker compose -f docker/stack.yml logs
+  # Only for main: keep the tested version as ghcr.io/<owner>/<repo>:<run number>. The package is private, like the repository.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [page, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - run: |
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_RUN_NUMBER" .
+          docker push "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_RUN_NUMBER"
+          echo "Set SITE_VERSION to **$GITHUB_RUN_NUMBER** in Portainer." >> "$GITHUB_STEP_SUMMARY"

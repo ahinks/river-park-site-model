@@ -1,0 +1,38 @@
+/* ==== 11/17/26 visual restyle ====
+   Layout: the 3D lot stays full bleed; every control floats on frosted "title block" sheets.
+   Identity: New England granite neutrals, the house's own burgundy shutter as the one accent,
+   expanded Archivo for titles (drawing title block), Instrument Sans for UI, Plex Mono for measurements. */
+:root{
+  --bg:#e3e8e7; --panel:#fbfcfb; --fg:#15211d; --muted:#5a6863; --line:#d6dddb;
+  --chip:#eef2f1; --scene:#dbe4e6; --map:#eaefed;
+  --accent:#8e2436; --accent-ink:#ffffff; --accent-soft:#f3e3e6; --accent-line:#d9a9b1;
+  --ok-bg:#dcefe0; --ok-fg:#1f5130; --warn-bg:#f8e7c9; --warn-fg:#6d4205; --bad-bg:#fbdcd6; --bad-fg:#8a1f10;
+  --glass:rgb(251 252 251 / .86); --glass-line:rgb(21 33 29 / .09);
+  --shadow:0 1px 2px rgb(21 33 29 / .06),0 8px 24px rgb(21 33 29 / .10),0 24px 60px rgb(21 33 29 / .08);
+  --r-sm:7px; --r-md:10px; --r-lg:16px;
+  --f-disp:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1211; --panel:#141c1a; --fg:#e6ecea; --muted:#94a29d; --line:#26312e;
+  --chip:#1b2522; --scene:#101917; --map:#111a18;
+  --accent:#e47f8f; --accent-ink:#2a070d; --accent-soft:#3a1c22; --accent-line:#7a3a45;
+  --ok-bg:#183323; --ok-fg:#a9e2bb; --warn-bg:#3f2d0f; --warn-fg:#f3cf8c; --bad-bg:#46191a; --bad-fg:#ffb3a8;
+  --glass:rgb(20 28 26 / .84); --glass-line:rgb(230 236 234 / .08);
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 10px 30px rgb(0 0 0 / .35),0 30px 70px rgb(0 0 0 / .3);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1211; --panel:#141c1a; --fg:#e6ecea; --muted:#94a29d; --line:#26312e;
+  --chip:#1b2522; --scene:#101917; --map:#111a18;
+  --accent:#e47f8f; --accent-ink:#2a070d; --accent-soft:#3a1c22; --accent-line:#7a3a45;
+  --ok-bg:#183323; --ok-fg:#a9e2bb; --warn-bg:#3f2d0f; --warn-fg:#f3cf8c; --bad-bg:#46191a; --bad-fg:#ffb3a8;
+  --glass:rgb(20 28 26 / .84); --glass-line:rgb(230 236 234 / .08);
+  --shadow:0 1px 2px rgb(0 0 0 / .3),0 10px 30px rgb(0 0 0 / .35),0 30px 70px rgb(0 0 0 / .3);
+  color-scheme:dark}
+
+body{font-family:var(--f-ui);font-size:14.5px;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+button,input,select,textarea{font-family:var(--f-ui)}
+::selection{background:var(--accent-soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,.layer:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+

@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup · 28 River Park</title>
+<link rel="stylesheet" href="/vendor/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e3e8e7,#0c1211);--panel:light-dark(#fbfcfb,#141c1a);--ink:light-dark(#15211d,#e6ecea);--muted:light-dark(#53605b,#9aa8a3);--line:light-dark(#d6dddb,#26312e);--accent:light-dark(#8e2436,#e47f8f);--on:light-dark(#fff,#2a070d);--ok:light-dark(#1f5130,#a9e2bb);--okb:light-dark(#dcefe0,#183323);--bad:light-dark(#8a1f10,#ffb3a8)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 16px 64px}h1{font:700 36px/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;margin:0 0 8px}h2{font:650 19px/1.2 Archivo,system-ui,sans-serif;margin:0}
+p{margin:6px 0 0;color:var(--muted)}ol{list-style:none;margin:28px 0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+li{padding:20px;border-bottom:1px solid var(--line)}li:last-child{border:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.st{font-weight:600;font-size:14px;white-space:nowrap;padding:4px 11px;border-radius:12px;background:var(--bg);color:var(--muted)}.st.ok{background:var(--okb);color:var(--ok)}
+label.pick,a.go{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:10px;font-weight:600;cursor:pointer;text-decoration:none}
+a.go{background:var(--accent);color:var(--on)}label.pick{border:1px solid var(--accent);color:var(--accent)}label.pick:focus-within,a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}progress{width:100%;height:8px;margin-top:14px;accent-color:var(--accent)}[hidden]{display:none!important}
+.msg{color:var(--ink);font-weight:500}.msg.bad{color:var(--bad)}code{font:500 14px "IBM Plex Mono",monospace}button{font:600 15px "Instrument Sans",system-ui;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;margin:12px 8px 0 0}
+@media(max-width:480px){.top{flex-wrap:wrap}h1{font-size:30px}}
+</style></head><body><main>
+<h1>Set up the house model</h1><p>Two files to add, then you're done. You can come back here any time at <code>/setup</code>.</p>
+<ol>
+<li data-kind="maps"><div class="top"><h2>Maps and aerials</h2><span class="st" id="s-maps">Checking</span></div><p>Add <code>river-park-maps.zip</code>. It is about 220 MB, so give it a minute.</p>
+<label class="pick">Choose the map file<input type="file" id="f-maps" accept=".zip"></label><progress max="1" value="0" hidden></progress><p class="msg" role="status"></p></li>
+<li data-kind="book"><div class="top"><h2>Home book</h2><span class="st" id="s-book">Checking</span></div><p>Add a full backup (.zip). To make one, open the current model on claude.ai signed in, go to Home, find House health, and press Back up.</p>
+<label class="pick">Choose the backup<input type="file" id="f-book" accept=".zip,.json"></label>
+<div id="sure" hidden><p class="msg">This replaces the records that are here now. A copy of them is kept on the server first.</p><button type="button" id="yes">Replace them</button><button type="button" id="no">Cancel</button></div>
+<progress max="1" value="0" hidden></progress><p class="msg" role="status"></p></li>
+<li><div class="top"><h2>Home Assistant</h2><span class="st" id="s-ha">Checking</span></div><p id="p-ha">Set <code>HA_URL</code> and <code>HA_TOKEN</code> in the Portainer stack, then update the stack.</p></li>
+<li><div class="top"><h2>Weather</h2><span class="st" id="s-wx">Checking</span></div><p>From the National Weather Service, every 15 minutes. Nothing to do.</p></li>
+</ol>
+<a class="go" href="/?go">Open the model</a>
+<script>{
+const $=i=>document.getElementById(i), chip=(i,t,ok)=>{ $(i).textContent=t; $(i).classList.toggle('ok',!!ok); }; let S={};
+const WHY={not_a_backup:'That file is not a home book backup or a map file.',empty_backup:'That backup has no records in it, so nothing was changed.',bad_zip:'That file is damaged or cut short. Download it again.',maps_incomplete:'Some maps are missing from that file. Download it again.',too_large:'That file is too large.',internal:'The server could not finish. Its log in Portainer says why.'};
+async function status(){ try{ const r=await fetch('/api/status'); if(!r.ok) throw 0; S=await r.json(); }catch{ return ['s-maps','s-book','s-ha','s-wx'].forEach(i=>chip(i,'No answer')); }
+  chip('s-maps',S.maps?S.maps+' files':'Not added',S.maps); chip('s-book',S.records?`${S.records} records, ${S.files} files`:'Not added',S.records);
+  chip('s-wx',S.weather===null?'Starting':S.weather?'Working':'No reading',S.weather);
+  if(!S.homeAssistant) return chip('s-ha','Not set');
+  const r=await fetch('/api/ha').catch(()=>null), j=r&&await r.json().catch(()=>null), n=j&&j.entities?j.entities.length:0;
+  if(r&&r.ok){ chip('s-ha','Connected',1); $('p-ha').textContent=n?`Reading ${n} named sensor${n>1?'s':''}.`:'No sensors with the expected names yet. The names are listed in docs/MAINTAINING.md.'; }
+  else { chip('s-ha','Not working'); $('p-ha').textContent=j&&j.code==='needs_reauth'?'It refused the token. Make a new one and update HA_TOKEN.':'It did not answer. Check HA_URL, and that the Synology firewall lets containers reach it.'; } }
+function send(li,file){ const bar=li.querySelector('progress'), m=li.querySelector('[role=status]'), x=new XMLHttpRequest(); m.className='msg'; m.textContent='Uploading…'; bar.hidden=false; bar.value=0;
+  x.open('POST','/api/import'); x.setRequestHeader('x-river-park','1'); x.setRequestHeader('content-type','application/octet-stream');
+  x.upload.onprogress=e=>{ if(e.lengthComputable) bar.value=e.loaded/e.total; }; x.upload.onload=()=>{ m.textContent='Unpacking…'; bar.removeAttribute('value'); };
+  const bad=t=>{ bar.hidden=true; m.className='msg bad'; m.textContent=t; };
+  x.onerror=()=>bad('The connection dropped. Try again.');
+  x.onload=()=>{ let j={}; try{ j=JSON.parse(x.responseText); }catch{} if(x.status!==200) return bad(WHY[j.code]||WHY.internal); bar.hidden=true;
+    m.textContent=j.kind==='maps'?`Added ${j.files} map files.`:`Added ${j.records} records and ${j.files} files.${j.missing?` ${j.missing} attachments were not in the backup.`:''}`; status(); };
+  x.send(file); }
+let held=null; const book=document.querySelector('[data-kind=book]');
+$('f-maps').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) send(document.querySelector('[data-kind=maps]'),f); };
+$('f-book').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(S.records){ held=f; $('sure').hidden=false; $('yes').focus(); } else send(book,f); };
+$('yes').onclick=()=>{ $('sure').hidden=true; send(book,held); held=null; }; $('no').onclick=()=>{ $('sure').hidden=true; held=null; };
+status(); setTimeout(status,5000);
+}</script></main></body></html>

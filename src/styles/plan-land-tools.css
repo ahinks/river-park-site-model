@@ -1,0 +1,19 @@
+/* ---- 10/19/26: tree reach, buried lines, network ---- */
+.ptools{grid-template-columns:repeat(4,minmax(0,1fr))}
+.placebar{position:fixed;left:50%;transform:translateX(-50%);top:calc(16px + env(safe-area-inset-top,0px));z-index:8;display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 8px 22px rgb(0 0 0 / .22);font:600 14px var(--f-ui);max-width:calc(100% - 32px)}
+.placebar #pb-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.placebar .pb-len{font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.placebar button{border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 13px var(--f-ui);cursor:pointer;flex:none}
+.placebar button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.placebar button:disabled{opacity:.45;cursor:default}
+.bleg{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 8px;font-size:12px;color:var(--muted)}
+.bleg i{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:5px;vertical-align:middle;box-shadow:0 0 0 1px rgb(0 0 0 / .35)}
+.wf-bar{height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(120,60,60) 0%,rgb(226,72,62) 25%,rgb(242,166,58) 50%,rgb(150,200,70) 75%,rgb(38,166,91) 100%)}
+.relrow .chip{text-align:center;min-width:58px}
+.todo-row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:8px}
+.todo-row b{font-weight:600;font-size:14px}
+.todo-row p{grid-column:1/-1;margin:0;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.todo-row .chip{text-align:center}
+.todo-row .dir{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:4px 9px;font:600 12px var(--f-ui);cursor:pointer}
+.relrow .dot{flex:none}
+@media (max-width:640px){ .placebar{left:12px;right:12px;transform:none;max-width:none;border-radius:14px;flex-wrap:wrap} .placebar #pb-text{flex-basis:100%;white-space:normal} }

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>28 River Park room scans</title>
+<meta name="claude:search" content="A 3D viewer for Gaussian splat scans of the rooms inside a house, grouped by floor on a clickable floor plan. Pick a room to orbit or walk through its scan, or read a short phone capture guide when a room has no scan yet. Dark technical look like a real estate 3D tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0ec,#0d1210);--panel:light-dark(#ffffff,#151c19);--ink:light-dark(#18201c,#e8ece8);--mute:light-dark(#5b6761,#93a19a);--line:light-dark(#d3d9d4,#26302b);--acc:#f2c400;--acc-ink:#1a1600;--ok:#3fae6a;--room:light-dark(#e3e8e3,#1c2622);--wall:light-dark(#2b322e,#c9d2cc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,select,.btn{font:600 14px "Barlow Semi Condensed",Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+select{font-size:16px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);height:100%}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:16px}
+.top h1{font-size:34px}
+.top p{margin:6px 0 0;color:var(--mute);font-size:14.5px}
+.back{font:600 13px Barlow,sans-serif;color:var(--mute);text-decoration:none;display:inline-block;margin-bottom:8px}
+.back:hover{color:var(--ink)}
+.floors{display:flex;gap:6px;flex-wrap:wrap}
+.plan{width:100%;display:block;flex:none}
+.plan rect.r{fill:var(--room);stroke:var(--wall);stroke-width:.25;cursor:pointer;transition:fill .2s}
+.plan rect.r.has{fill:color-mix(in srgb,var(--ok) 34%,var(--room))}
+.plan rect.r.sel{fill:var(--acc)}
+.plan rect.r:hover{fill:color-mix(in srgb,var(--acc) 45%,var(--room))}
+.plan text{font:600 1.6px "Barlow Semi Condensed",sans-serif;fill:var(--ink);pointer-events:none;text-anchor:middle}
+.plan text.sel{fill:var(--acc-ink)}
+.plan .lbl{font-size:1.3px;fill:var(--mute);font-weight:500}
+ul.rooms{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ul.rooms button{width:100%;justify-content:space-between;border-radius:12px;background:transparent;border-color:transparent;font-size:15px}
+ul.rooms button:hover{border-color:var(--line)}
+ul.rooms button.sel{background:var(--acc);color:var(--acc-ink)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.dot.has{background:var(--ok)}
+.unsorted{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.unsorted h3{font-size:18px}
+.unsorted p{margin:0;color:var(--mute);font-size:14px}
+.uf{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.uf b{font-size:14px;overflow-wrap:anywhere}
+.uf small{color:var(--mute)}
+.uf div{display:flex;gap:6px;flex-wrap:wrap}
+main{position:relative;overflow:hidden;background:#090c0b}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.title{color:#fff;text-shadow:0 1px 8px #000a}
+.title small{display:block;font:600 13px Barlow,sans-serif;opacity:.75}
+.title h2{font-size:clamp(28px,4vw,44px)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tools button,.bar button,.bar label.btn{background:#101614d9;color:#fff;border-color:#ffffff26;backdrop-filter:blur(8px)}
+.tools button.on{background:var(--acc);color:var(--acc-ink)}
+.bar{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .msg{color:#dfe5e1;font-size:14px;text-shadow:0 1px 6px #000;flex:1 1 200px}
+.prog{position:absolute;left:0;right:0;top:0;height:3px;background:transparent}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.empty{position:absolute;inset:0;overflow-y:auto;background:var(--bg);color:var(--ink);padding:72px clamp(16px,5vw,56px) 96px}
+.empty[hidden]{display:none}
+.empty .lead{max-width:62ch;font-size:17px;margin:12px 0 22px}
+.empty h2{font-size:clamp(32px,5vw,52px)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:760px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);counter-increment:s}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:700 18px "Barlow Semi Condensed",sans-serif;display:grid;place-items:center}
+.steps b{display:block;font-family:"Barlow Semi Condensed",sans-serif;font-size:18px}
+.steps span{color:var(--mute);font-size:15px}
+.tip{max-width:760px;margin-top:16px;padding:12px 14px;border-left:4px solid var(--acc);background:var(--panel);border-radius:0 12px 12px 0;font-size:15px}
+.note{max-width:760px;color:var(--mute);font-size:13px;margin-top:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.acts .pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.help{position:absolute;right:16px;bottom:70px;color:#cfd7d2;font-size:13px;text-align:right;text-shadow:0 1px 6px #000;max-width:300px}
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  main{height:72vh;min-height:420px;order:-1}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .help{display:none}
+  .empty{padding-top:64px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.min.js"}}</script>
+</head>
+<body>
+<div class="app">
+<main id="main">
+  <canvas id="c" aria-label="3D room scan"></canvas>
+  <div class="prog"><i id="pbar"></i></div>
+  <div class="hud">
+    <div class="title"><small id="hfloor">Inside the house</small><h2 id="hroom">Room scans</h2></div>
+    <div class="tools" role="toolbar" aria-label="View">
+      <button id="t-orbit" class="on" type="button">Orbit</button>
+      <button id="t-walk" type="button">Walk</button>
+      <button id="t-reset" type="button">Reset view</button>
+      <button id="t-full" type="button">Full screen</button>
+    </div>
+  </div>
+  <div class="help" id="help">Drag to turn · scroll or pinch to zoom · right drag to pan</div>
+  <div class="bar">
+    <span class="msg" id="msg" aria-live="polite"></span>
+    <button id="t-flip" type="button" title="Use if the scan shows upside down">Flip upright</button>
+    <button id="t-turn" type="button" title="Turn the scan a quarter turn">Turn 90°</button>
+    <label class="btn" for="pick">Open a scan file</label>
+  </div>
+  <section class="empty" id="empty">
+    <h2 id="e-title">Room scans</h2>
+    <p class="lead" id="e-lead">Pick a room on the plan. Rooms with a green tint already have a 3D scan.</p>
+    <div class="acts"><label class="btn pri" for="pick">Open a scan file</label><button type="button" id="e-find">Look for new scans</button></div>
+    <h3 style="font-size:24px;margin-bottom:10px">How to scan a room with your phone</h3>
+    <ol class="steps" id="steps"></ol>
+    <p class="tip" id="e-tip"></p>
+    <p class="note">App details were checked on December 15, 2026. Scaniverse is free for personal use and makes splats right on the phone, but how well it runs on a given Android phone varies. If it struggles, Polycam and KIRI Engine also make splats on Android, and both charge for full quality exports.</p>
+  </section>
+</main>
+<aside>
+  <div class="top">
+    <a class="back" id="back" href="https://claude.ai/artifact/D2TwzJpxZY3SGYaF44WDb8">‹ Back to the site model</a>
+    <h1>Inside 28 River Park</h1>
+    <p>3D Gaussian splat scans, room by room. Scans stay in the project's private files.</p>
+  </div>
+  <div class="floors" role="tablist" aria-label="Floor" id="floors"></div>
+  <svg class="plan" id="plan" role="img" aria-label="Floor plan"></svg>
+  <ul class="rooms" id="rooms"></ul>
+  <div class="unsorted" id="uns" hidden><h3>New scans to file</h3><p>These look like splat files in the project but aren't in a room yet.</p><div id="uns-list" style="display:grid;gap:8px"></div></div>
+</aside>
+</div>
+<input type="file" id="pick" accept=".ply,.spz,.splat,.ksplat,.sog,.zip,application/octet-stream">
+<script type="module">
+const PROJECT_FOLDERS=['scans','uploads'];
+const SITE='https://claude.ai/artifact/D2TwzJpxZY3SGYaF44WDb8';
+// rooms in house feet: u along the 38 ft length (south to north), v from the back wall (0) to the front (24.34). From the site model's floor plans.
+const FLOORS=[
+ {k:'basement',n:'Basement',w:38.04,d:24.34,rooms:[['bar-area','Bar area',[[0.7,14.5,0.7,12.3]]],['laundry','Laundry',[[14.85,23.4,0.7,12.3]]],['family-room','Family room',[[0.7,23.4,12.3,23.7]]],['utility-room','Utility and workshop',[[23.75,37.4,0.7,23.7]]]]},
+ {k:'first-floor',n:'1st floor',w:38.04,d:24.34,x0:-16.5,rooms:[['kitchen','Kitchen',[[0.2,15.6,0.3,12.0]]],['downstairs-bathroom','Downstairs bathroom',[[15.6,23.8,0.3,8.9]]],['downstairs-hall','Downstairs hall',[[15.6,23.8,8.9,12.2]]],['dining-area','Dining area',[[0.2,17.0,12.2,24.1]]],['front-entry','Front entry and stairs',[[17.0,23.8,12.2,24.1]]],['living-room','Living room',[[23.8,38.1,0.3,24.1]]],['screened-porch','Screened porch',[[-16,0,-2.86,12.49]]]]},
+ {k:'second-floor',n:'2nd floor',w:38.04,d:24.34,rooms:[['back-bedroom','Back bedroom',[[0,21.0,0,11.8]]],['front-bedroom','Front bedroom',[[0,17.7,11.8,21.3]]],['upstairs-hall','Upstairs hall',[[14.2,25.9,8.3,11.8],[20.4,23.4,11.8,18.6]]],['upstairs-bathroom','Upstairs bathroom',[[23.8,27.6,0.3,8.3]]],['primary-bedroom','Primary bedroom',[[25.6,38.0,0.3,21.3]]]]}];
+const ROOM={}; FLOORS.forEach(f=>{ ROOM[f.k]={k:f.k,n:'Whole '+f.n.toLowerCase(),f,whole:true}; f.rooms.forEach(r=>ROOM[r[0]]={k:r[0],n:r[1],f,rects:r[2]}); });
+const TIPS={'downstairs-bathroom':'Mirrors confuse splats: they show a fake room behind the glass. Close the shower curtain, and keep the mirror out of long, straight-on views.','upstairs-bathroom':'Mirrors confuse splats: they show a fake room behind the glass. Close the shower curtain, and keep the mirror out of long, straight-on views.',
+ 'screened-porch':'Scan on a bright overcast day. Screens and sky can blow out, so let the phone settle its exposure before you start moving.','front-entry':'Do the stairs as their own short pass: walk up slowly facing the steps, then come back down facing the wall.','upstairs-hall':'Halls are tight. Walk the length twice, once facing each end, and point into each doorway for a second as you pass.',
+ 'utility-room':'The boiler, panel and well tank are the useful parts here. Make a slow close pass along the east wall so their labels stay sharp.','laundry':'Pull the bifold door fully open and include it, so the scan lines up with the family room.','kitchen':'Turn on every light, including the one over the sink. Shiny counters and the fridge door can smear, so keep moving steadily past them.'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMB=b=>(b/1048576).toFixed(b<10485760?1:0)+' MB';
+const S={floor:'first-floor',room:null,map:{},found:[],files:null,db:null,loaded:null,mode:'orbit',flip:true,turn:0,localName:null};
+const msg=t=>{ $('msg').textContent=t||''; };
+
+// ---------- floor plan and room list ----------
+function drawFloors(){ $('floors').innerHTML=FLOORS.map(f=>`<button type="button" role="tab" data-f="${f.k}" aria-selected="${f.k===S.floor}" class="${f.k===S.floor?'on':''}">${esc(f.n)}</button>`).join(''); }
+function hasScan(k){ return !!S.map[k]; }
+function drawPlan(){ const f=FLOORS.find(x=>x.k===S.floor), x0=(f.x0||0)-1, W=f.w-x0+1, H=f.d+2;
+  const rs=[]; f.rooms.forEach(([k,n,rects])=>rects.forEach(r=>rs.push({k,n,r})));
+  // front of the house (v = 24.34) at the bottom, north to the right
+  const svg=$('plan'); svg.setAttribute('viewBox',`${x0} -1 ${W} ${H}`); svg.style.aspectRatio=W+' / '+H;
+  svg.innerHTML=rs.map(({k,r})=>`<rect class="r${hasScan(k)?' has':''}${S.room===k?' sel':''}" data-k="${k}" x="${r[0]}" y="${r[2]}" width="${r[1]-r[0]}" height="${r[3]-r[2]}" rx=".3"><title>${esc(ROOM[k].n)}</title></rect>`).join('')
+   + f.rooms.map(([k,n,rects])=>{ const r=rects[0], cx=(r[0]+r[1])/2, cy=(r[2]+r[3])/2, w=r[1]-r[0]; const t=w<11?({'Downstairs bathroom':'Bath','Downstairs hall':'Hall','Front entry and stairs':'Entry','Upstairs bathroom':'Bath','Upstairs hall':'Hall'}[n]||n.split(' ')[0]):n.replace(' and stairs','').replace(' and workshop','');
+      return `<text x="${cx}" y="${cy+0.4}" class="${S.room===k?'sel':''}">${esc(t)}</text>`; }).join('')
+   + `<text class="lbl" x="${(f.w)/2}" y="${f.d+0.95}">Front · street side</text>`;
+  $('rooms').innerHTML=[[f.k,ROOM[f.k].n]].concat(f.rooms.map(r=>[r[0],r[1]])).map(([k,n])=>`<li><button type="button" data-k="${k}" class="${S.room===k?'sel':''}"><span>${esc(n)}</span><i class="dot${hasScan(k)?' has':''}" aria-label="${hasScan(k)?'Has a scan':'No scan yet'}"></i></button></li>`).join(''); }
+function render(){ drawFloors(); drawPlan(); drawUnsorted(); }
+$('floors').addEventListener('click',e=>{ const b=e.target.closest('button[data-f]'); if(!b) return; S.floor=b.dataset.f; render(); });
+$('plan').addEventListener('click',e=>{ const r=e.target.closest('rect[data-k]'); if(r) openRoom(r.dataset.k,true); });
+$('rooms').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b) openRoom(b.dataset.k,true); });
+
+// ---------- capture guide ----------
+const STEPS=[
+ ['Get Scaniverse','Install Scaniverse (by Niantic Spatial) from the Play Store and make a free personal account.'],
+ ['Light the room','Open the blinds, turn on every light, and move pets and people out. Close doors you don\'t want in the scan.'],
+ ['Start a new scan','Tap the scan button and pick Splat (Gaussian splat) mode, not Mesh. Hold the phone upright at chest height.'],
+ ['Walk the edge, looking in','Walk slowly along the walls all the way around, camera pointed across the room. Then do a second lap at knee height tilted up, and a third one high and tilted down. Two to four minutes is plenty for one room.'],
+ ['Process on the phone','Stop, then choose the highest quality processing. It runs on the phone and can take a few minutes. Keep the app open.'],
+ ['Share it here','In the scan, tap Share or Export and save it as SPZ (smallest) or PLY. Upload that file to this project in the Claude app and say which room it is. It shows up here on its own once it\'s filed.']];
+function drawGuide(k){ const r=k&&ROOM[k];
+  $('e-title').textContent=r?r.n:'Room scans';
+  $('e-lead').textContent=r?(S.files===false?'No scan for this room yet. Project files aren\'t reachable from this view, so open a scan file from your device instead.':'No scan for this room yet. Here is how to make one in about five minutes, then it lands here.'):'Pick a room on the plan. Rooms with a green tint already have a 3D scan.';
+  $('steps').innerHTML=STEPS.map(([b,s])=>`<li><div><b>${esc(b)}</b><span>${esc(s)}</span></div></li>`).join('');
+  const tip=r&&(TIPS[k]||(r.whole?'For a whole floor, walk room to room without stopping and pass through each doorway slowly. Big scans take longer to process and make larger files, so one room at a time looks sharper.':'Keep moving slowly and steadily. Blur is the main thing that ruins a splat, so slower is better than more.'));
+  $('e-tip').textContent=tip||'Slow and steady wins: blur is the main thing that ruins a splat.'; }
+
+// ---------- 3D ----------
+let THREE,SP,renderer,scene,camera,orbit,spark,controls,mesh=null,box=null;
+async function boot3D(){ if(renderer) return true;
+  try{ THREE=await import('three'); SP=await import('@sparkjsdev/spark'); }catch(e){ console.error(e); msg('The 3D viewer could not load. Check the connection and reload.'); return false; }
+  const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+  const cv=$('c'); renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2));
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x090c0b);
+  camera=new THREE.PerspectiveCamera(60,1,0.02,500); camera.position.set(0,1.5,3);
+  spark=new SP.SparkRenderer({renderer}); scene.add(spark);
+  orbit=new OrbitControls(camera,cv); orbit.enableDamping=true; orbit.dampingFactor=0.08;
+  controls=new SP.SparkControls({canvas:cv}); controls.fpsMovement.enable=false; controls.pointerControls.enable=false;
+  const size=()=>{ const r=$('main').getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/Math.max(1,r.height); camera.updateProjectionMatrix(); };
+  new ResizeObserver(size).observe($('main')); size();
+  renderer.setAnimationLoop(()=>{ if(!mesh) return; if(S.mode==='walk') controls.update(camera); else orbit.update(); renderer.render(scene,camera); });
+  return true; }
+function setMode(m){ S.mode=m; $('t-orbit').classList.toggle('on',m==='orbit'); $('t-walk').classList.toggle('on',m==='walk');
+  if(!renderer) return; orbit.enabled=m==='orbit'; controls.fpsMovement.enable=m==='walk'; controls.pointerControls.enable=m==='walk';
+  $('help').textContent=m==='walk'?'Drag to look · W A S D or arrows to move · on a phone, drag with two fingers to move':'Drag to turn · scroll or pinch to zoom · right drag to pan';
+  if(m==='walk'&&box){ const c=box.getCenter(new THREE.Vector3()); const sz=box.getSize(new THREE.Vector3()); camera.position.set(c.x,c.y,c.z); camera.lookAt(sz.x>sz.z?c.x+1:c.x,c.y,sz.x>sz.z?c.z:c.z+1); }
+  if(m==='orbit') frame(); }
+function applyPose(){ if(!mesh) return; mesh.quaternion.identity(); mesh.rotateY(S.turn*Math.PI/2); if(S.flip) mesh.rotateX(Math.PI); mesh.updateMatrixWorld(true);
+  const b=mesh.getBoundingBox(true); box=b.clone().applyMatrix4(mesh.matrixWorld); }
+function frame(){ if(!box||!orbit) return; const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3()), r=Math.max(1.5,Math.max(s.x,s.z)*0.95);
+  orbit.target.copy(c); camera.position.set(c.x+r*0.75,c.y+s.y*0.5+r*0.8,c.z+r*0.75); camera.lookAt(c); orbit.update(); }
+function sniff(b,name){ const e=(name||'').toLowerCase().split('.').pop();
+  if(b[0]===0x70&&b[1]===0x6c&&b[2]===0x79) return 'ply'; if(b[0]===0x1f&&b[1]===0x8b) return 'spz'; if(b[0]===0x50&&b[1]===0x4b) return 'pcsogszip';
+  if(['ply','spz','splat','ksplat'].includes(e)) return e; if(e==='sog'||e==='zip') return 'pcsogszip'; return null; }
+async function showBytes(bytes,name,k){ if(!await boot3D()) return;
+  const type=sniff(bytes,name); if(!type){ msg('That file doesn\'t look like a splat (.ply, .spz, .splat, .ksplat or .sog).'); return; }
+  msg('Building the 3D scan…'); $('pbar').style.width='100%';
+  if(mesh){ scene.remove(mesh); mesh.dispose&&mesh.dispose(); mesh=null; }
+  try{ const m=new SP.SplatMesh({fileBytes:bytes,fileType:type,fileName:name||('scan.'+type)}); await m.initialized; mesh=m; scene.add(m); }
+  catch(e){ console.error(e); msg('The scan could not be read. Try exporting it again as PLY or SPZ.'); $('pbar').style.width='0'; return; }
+  const p=k&&S.map[k]; S.flip=p&&typeof p.flip==='boolean'?p.flip:true; S.turn=p&&p.turn||0; applyPose(); setMode(S.mode); frame();
+  $('empty').hidden=true; $('pbar').style.width='0';
+  msg((name?name.split('/').pop()+' · ':'')+(mesh.numSplats?Math.round(mesh.numSplats/1000).toLocaleString()+'k splats':'')); }
+
+// ---------- project files and the room list (db) ----------
+async function readAll(path,size){ const parts=[]; let off=0, rev=null, total=size||0;
+  for(let tries=0;tries<3;tries++){ parts.length=0; off=0; rev=null; let restart=false;
+    while(true){ const r=await S.files.read(path,{offset:off,length:16777216}); if(rev&&r.revision!==rev){ restart=true; break; } rev=r.revision; total=r.size; parts.push(r.bytes); off+=r.bytes.length;
+      $('pbar').style.width=(total?Math.round(off/total*90):50)+'%'; msg(`Reading ${fmtMB(off)} of ${fmtMB(total)}…`); if(off>=total||!r.bytes.length) break; }
+    if(!restart) break; }
+  const out=new Uint8Array(off); let o=0; parts.forEach(p=>{ out.set(p,o); o+=p.length; }); return out; }
+async function listAll(path){ const out=[]; let cursor; do{ let r; try{ r=await S.files.list({path,recursive:true,cursor}); }catch(e){ if(e&&e.code==='not_found') return out; throw e; } out.push(...r.entries.filter(x=>!x.isDirectory)); cursor=r.cursor; }while(cursor&&out.length<4000); return out; }
+const EXT=/\.(ply|spz|splat|ksplat|sog)$/i;
+async function findScans(){ if(!S.files) return;
+  msg('Looking for scans in the project…');
+  try{ let all=[]; for(const p of PROJECT_FOLDERS) all=all.concat(await listAll(p));
+    const cand=all.filter(x=>EXT.test(x.path)||(/uploads\/hearth\//.test(x.path)&&!/\.[a-z0-9]{2,5}$/i.test(x.path)&&x.size>200000));
+    const sniffed=[]; for(const x of cand.slice(-60)){ if(EXT.test(x.path)){ sniffed.push(x); continue; }
+      try{ const r=await S.files.read(x.path,{offset:0,length:8}); const b=r.bytes; const t=sniff(b,''); if(t&&(t!=='pcsogszip')) sniffed.push(Object.assign({},x,{type:t})); }catch(e){} }
+    S.found=sniffed;
+    // scans/<room>.<ext> files fill their room automatically, unless a room was set by hand
+    sniffed.forEach(x=>{ const m=x.path.match(/(?:^|\/)scans\/([a-z0-9-]+)\.(ply|spz|splat|ksplat|sog)$/i); const k=m&&m[1].toLowerCase(); if(k&&ROOM[k]&&!(S.map[k]&&S.map[k].manual)) S.map[k]=Object.assign({},S.map[k]||{},{path:x.path,size:x.size}); });
+    msg(sniffed.length?'':'No scan files in the project yet.'); render();
+    if(S.room&&hasScan(S.room)&&!S.loaded) openRoom(S.room,false);
+  }catch(e){ console.warn(e); msg(e&&e.code==='not_granted'?'Access to project files was turned off.':'Couldn\'t reach the project files right now.'); } }
+function drawUnsorted(){ const used=new Set(Object.values(S.map).map(x=>x&&x.path)); const list=S.found.filter(x=>!used.has(x.path));
+  $('uns').hidden=!list.length; if(!list.length) return;
+  const opts=FLOORS.map(f=>`<optgroup label="${esc(f.n)}"><option value="${f.k}">${esc(ROOM[f.k].n)}</option>${f.rooms.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join('')}</optgroup>`).join('');
+  $('uns-list').innerHTML=list.map((x,i)=>`<div class="uf"><b>${esc(x.path.split('/').pop())}</b><small>${esc(fmtMB(x.size))}${x.createdAt?' · '+esc(new Date(x.createdAt).toLocaleDateString()):''}</small><div><button type="button" data-prev="${i}">Preview</button><select data-put="${i}" aria-label="Put in a room"><option value="">Put in room…</option>${opts}</select></div></div>`).join('');
+  $('uns-list').querySelectorAll('[data-prev]').forEach(b=>b.onclick=async()=>{ const x=list[+b.dataset.prev]; S.room=null; S.loaded=null; $('hroom').textContent='Preview'; $('hfloor').textContent='Not filed yet'; const by=await readAll(x.path,x.size); showBytes(by,x.path,null); });
+  $('uns-list').querySelectorAll('[data-put]').forEach(s=>s.onchange=async()=>{ const x=list[+s.dataset.put], k=s.value; if(!k) return; await saveRoom(k,{path:x.path,size:x.size,manual:true,flip:true,turn:0}); S.floor=ROOM[k].f.k; openRoom(k,true); }); }
+async function saveRoom(k,v){ S.map[k]=v; render(); if(!S.db) { msg('Filed for this visit only: saving needs you signed in.'); return; }
+  try{ await S.db.doc('rooms/'+k).set(Object.assign({},v,{at:new Date().toISOString()})); }catch(e){ console.warn(e); msg('Couldn\'t save that. Only the owner can file scans.'); } }
+
+async function openRoom(k,user){ const r=ROOM[k]; if(!r) return; if(S.busy===k) return; S.room=k; S.floor=r.f.k; render();
+  $('hroom').textContent=r.n; $('hfloor').textContent=r.whole?'28 River Park':r.f.n;
+  if(location.hash.slice(1)!==k) history.replaceState(null,'','#'+k);
+  const p=S.map[k];
+  if(!p||!S.files){ S.loaded=null; if(mesh){ scene.remove(mesh); mesh=null; } drawGuide(k); $('empty').hidden=false; msg(''); return; }
+  if(S.loaded===p.path&&mesh){ $('empty').hidden=true; return; }
+  try{ S.busy=k; $('empty').hidden=true; const by=await readAll(p.path,p.size); if(S.room!==k) return; S.loaded=p.path; await showBytes(by,p.path,k); }
+  catch(e){ console.warn(e); $('empty').hidden=false; drawGuide(k); msg(e&&e.code==='not_found'?'That scan file is gone from the project. Pick it again under New scans to file.':'Couldn\'t read the scan right now. Try again in a moment.'); }
+  finally{ if(S.busy===k) S.busy=null; } }
+
+// ---------- buttons ----------
+$('t-orbit').onclick=()=>setMode('orbit'); $('t-walk').onclick=()=>setMode('walk'); $('t-reset').onclick=()=>{ setMode('orbit'); frame(); };
+$('t-full').onclick=async()=>{ try{ document.fullscreenElement?await document.exitFullscreen():await $('main').requestFullscreen(); }catch(e){ msg('Full screen isn\'t allowed here.'); } };
+async function pose(ch){ if(!mesh) return; ch(); applyPose(); frame(); const k=S.room; if(k&&S.map[k]&&S.map[k].path===S.loaded) await saveRoom(k,Object.assign({},S.map[k],{flip:S.flip,turn:S.turn})); }
+$('t-flip').onclick=()=>pose(()=>{ S.flip=!S.flip; }); $('t-turn').onclick=()=>pose(()=>{ S.turn=(S.turn+1)%4; });
+$('e-find').onclick=()=>findScans();
+$('pick').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; msg(`Reading ${fmtMB(f.size)}…`);
+  const by=new Uint8Array(await f.arrayBuffer()); S.loaded=null; $('hfloor').textContent='From this device, not saved'; $('hroom').textContent=S.room?ROOM[S.room].n:'Preview'; await showBytes(by,f.name,null);
+  if(mesh) msg(`${f.name} · only on this screen. Upload it to the project to keep it.`); };
+addEventListener('hashchange',()=>{ const k=location.hash.slice(1); if(ROOM[k]&&k!==S.room) openRoom(k,false); });
+
+// ---------- start ----------
+{ const k=location.hash.slice(1); if(ROOM[k]){ S.room=k; S.floor=ROOM[k].f.k; $('hroom').textContent=ROOM[k].n; $('hfloor').textContent=ROOM[k].whole?'28 River Park':ROOM[k].f.n; }
+  render(); drawGuide(S.room); }
+(async()=>{
+  const c=window.claude;
+  const [db,files]=await Promise.all([c&&c.use?c.use('db').catch(()=>null):null, c&&c.use?c.use('files').catch(()=>null):null]);
+  S.db=db; S.files=files||false;
+  if(db){ try{ const snap=await db.collection('rooms').get(); (snap.docs||[]).forEach(d=>{ const id=d.id||(d.ref&&d.ref.id); const v=d.data&&d.data(); if(id&&ROOM[id]&&v&&v.path) S.map[id]=Object.assign({},v); }); }catch(e){ console.warn(e); } }
+  render();
+  if(files) await findScans(); else { drawGuide(S.room); msg(''); }
+  if(S.room) openRoom(S.room,false);
+})();
+</script>
+</body>
+</html>

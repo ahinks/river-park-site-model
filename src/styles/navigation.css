@@ -1,0 +1,56 @@
+/* ---- 10/19/26 navigation pass: accordions, plan tools, map controls, hideable panel, phone touch sizes ---- */
+.small{font-family:var(--f-ui);font-size:13px;line-height:1.4}
+details.acc{border-top:1px solid var(--line);padding-top:4px}
+details.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 2px 6px;-webkit-tap-highlight-color:transparent;user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary h2{flex:1;margin:0;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--fg)}
+details.acc>summary .accv{font-size:12px;color:var(--muted);font-family:var(--f-num)}
+details.acc>summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-3px 6px 0 0;transition:transform .15s}
+details.acc[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+details.acc>summary:hover h2{color:var(--fg)}
+details.acc>.sec{padding-bottom:8px}
+details.layers.acc{border:0;border-top:1px solid var(--line);border-radius:0;padding:4px 0 0}
+details.layers.acc>summary{font-size:inherit;font-weight:inherit;justify-content:flex-start}
+details.layers.acc>summary::after{content:"";color:inherit}
+details.layers.acc[open]>summary::after{content:""}
+.ptools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;background:var(--chip);border:1px solid var(--line);border-radius:9px}
+.ptools button{border:0;background:none;color:var(--muted);font:600 13.5px var(--f-ui);padding:7px 0;border-radius:6px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ptools button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 3px rgb(0 0 0 / .14)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.opt{padding:7px 8px;align-items:center}
+.opt .od{display:none}
+.opt .ot b{display:block;font-size:13.5px;line-height:1.25}
+.opt .ot b .dot{margin-right:5px;vertical-align:1px}
+.gdesc{margin:0;padding:0 2px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.pmin-btn{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;display:grid;place-items:center;padding:0}
+.pmin-btn svg{width:18px;height:18px}
+.head>div:first-child{flex:1;min-width:0}
+.panel{transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s}
+body.pmin .panel{transform:translateX(calc(-100% - 28px));opacity:0;pointer-events:none}
+.popen{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));z-index:6;display:none;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 13px 8px 10px;font:700 15px var(--f-ui);color:var(--fg);box-shadow:0 10px 30px rgb(0 0 0 / .18);cursor:pointer}
+.popen svg{width:18px;height:18px}
+body.pmin .popen{display:flex}
+body.pmin .area{left:max(16px,env(safe-area-inset-left,0px))}
+.mapctl{position:fixed;right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 16px rgb(0 0 0 / .15);overflow:hidden;z-index:3}
+.mapctl button{width:40px;height:40px;border:0;background:none;color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.mapctl button+button{border-left:1px solid var(--line)}
+.mapctl button:hover{background:var(--chip)}
+.mapctl button:active{background:var(--line)}
+.mapctl svg{width:19px;height:19px}
+body.ovl .mapctl{display:none}
+@media (max-width:640px){
+  .pmin-btn,.popen{display:none!important}
+  body.pmin .panel{transform:none;opacity:1;pointer-events:auto}
+  .mapctl{right:12px;bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));flex-direction:column;border-radius:12px}
+  .mapctl button{width:44px;height:42px}
+  .mapctl button+button{border-left:0;border-top:1px solid var(--line)}
+  .layer{min-height:40px;padding:6px 8px}
+  .views button,.presets button{padding:10px 2px}
+  .seg span{padding:9px 0}
+  .tool{padding:10px}
+  .ptools button{padding:9px 0;font-size:14px}
+  .opt{padding:10px 9px}
+  details.acc>summary{padding:12px 2px 10px}
+  details.acc>summary h2{font-size:16px}
+  .small{font-size:13.5px}
+}

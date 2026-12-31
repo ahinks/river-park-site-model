@@ -1,0 +1,20 @@
+# Portainer: Stacks, Add stack, name it river-park, paste this, fill in the environment variables, Deploy.
+services:
+  site:
+    image: ${SITE_IMAGE:-river-park}:${SITE_VERSION:-1}
+    init: true
+    restart: unless-stopped
+    ports: ["8092:8092"]
+    environment:
+      TZ: ${TZ:-America/New_York}
+      HA_URL: ${HA_URL:-}               # for example http://192.168.1.10:8123
+      HA_TOKEN: ${HA_TOKEN:-}           # a long-lived token from a Home Assistant user that is not an administrator
+      SITE_PASSWORD: ${SITE_PASSWORD:-} # empty = anyone on the home network can open and edit
+      SITE_HOSTS: ${SITE_HOSTS:-}       # names it may be opened by, comma separated; IP addresses always work
+    volumes: ["data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  data:

@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+docker/site
+docker/test
+docs
+prototypes
+scans
+tests
+tools
+*.tar

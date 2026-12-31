@@ -1,5 +1,7 @@
 # Site model add-ons (12/8/26, artifact version 1796748699-3048)
 
+> 12/22/26: the code now lives in `src/` and is assembled by `node build.mjs` (see README). In the older notes below, "x/name.js" means `src/addons/name.js`, and "main script" means the parts listed in `src/main/main.js`.
+
 ## How new features are built now
 - Main script ends with a bridge, `window.RP` (scene, local, BOOK, INFO, INSPECT, placeStart, TH, trees, tNear, texCir ...). Add a name there when an add-on needs it.
 - Each feature is its own artifact file under `x/`, loaded after the main script: `x/kit.js` (helpers: RPX.ready, addTool, onFrame, onPick, dash, ring, label), `x/stakeout.js`, `x/repairs.js`, `x/look.js`, `x/x.css`.
