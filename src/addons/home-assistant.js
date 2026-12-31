@@ -6,6 +6,7 @@
    Alarms belong to Home Assistant itself (push to phones). This page only sees a leak while it is open.
    While meta/ha is missing or off, nothing calls the connector, so nobody is asked to connect one. Signed-out visitors can't read
    that doc, and have no connector, so they never see the card. js-yaml 4 loads from cdnjs only once the card is on.
+   On the home server (docker/) there is no connector: the server reads Home Assistant itself and claude.use('mcp') hands over its answer.
    The first part is plain logic with its own tests (tests/ha); the second part is the card under House health. */
 (function(root){
 'use strict';
@@ -48,6 +49,7 @@ const HELP={
 const norm=s=>String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' ');
 
 function parse(payload,yaml){
+  if(payload&&Array.isArray(payload.entities)) return payload.entities;   // the home server has already picked them out
   yaml=yaml||root.jsyaml;
   let t=payload; if(t&&typeof t==='object') t=t.result;
   if(typeof t!=='string') throw {code:'bad_shape'};
@@ -88,7 +90,7 @@ function headline(rows){
    | {state:'denied',code,msg} (take the rows down) | {state:'absent'} (draw nothing: public visitor). Returns stop(). */
 function watch(cb,o={}){
   let stop=()=>{}, dead=false;
-  const fail=e=>{ const code=e&&e.code||'upstream_error', msg=HELP[code]||'Could not read Home Assistant.';
+  const fail=e=>{ const code=e&&e.code||'upstream_error', msg=root.RP_HOST&&e&&e.message||HELP[code]||'Could not read Home Assistant.';
     cb(DENIED.has(code)?{state:'denied',code,msg}:{state:'stale',code,msg}); };
   const take=res=>{ try{ const rows=read(parse(res.payload,o.yaml)); cb({state:'data',rows,head:headline(rows),at:res.cache?res.cache.storedAt:Date.now()}); }catch(e){ fail(e); } };
   (async()=>{ let M=null; try{ M=await (o.use||(n=>root.claude.use(n)))('mcp'); }catch(e){}
@@ -113,10 +115,10 @@ function draw(head,level,note,rows,old){ box.hidden=false;
   for(const r of rows){ const li=mk('li',{bad:'hh-bad',ok:'hh-ok'}[r.level]||'hh-warn'), d=mk('div'); d.append(mk('b','',r.label),mk('span','',r.text)); li.append(mk('i'),d); ul.append(li); }
   box.replaceChildren(hd,ul,msg); }
 function take(x){
-  if(x.state==='data'){ last=x; return draw(x.head.text,x.head.level,'Live from Home Assistant, '+at(x.at)+'. Only you can see this.',x.rows.filter(r=>r.level!=='none')); }
+  if(x.state==='data'){ last=x; return draw(x.head.text,x.head.level,'Live from Home Assistant, '+at(x.at)+(root.RP_HOST?'.':'. Only you can see this.'),x.rows.filter(r=>r.level!=='none')); }
   if(x.state==='stale'&&last) return draw('Not live','warn',x.msg+' Showing '+at(last.at)+'.',last.rows.filter(r=>r.level!=='none'),true);
   last=null; if(x.state==='absent'){ box.hidden=true; box.replaceChildren(); } else draw('No reading','warn',x.msg,[]); }
-const yaml=()=>root.jsyaml?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=YAML; s.onload=ok; s.onerror=no; document.head.append(s); });
+const yaml=()=>root.jsyaml||root.RP_HOST?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=YAML; s.onload=ok; s.onerror=no; document.head.append(s); });
 function on(yes){ if(yes===!!stop) return; if(!yes){ stop(); stop=null; return take({state:'absent'}); }
   let dead=false, end=()=>{}; stop=()=>{ dead=true; end(); };
   yaml().then(()=>{ if(!dead) end=api.watch(take); },()=>{ if(!dead) take({state:'stale',msg:'The sensor reader did not load. Reload the page.'}); }); }

@@ -84,12 +84,12 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
   const plan=document.createElement('div'); plan.className='sec'; plan.dataset.own=''; plan.innerHTML=`<h2>Smart home plan</h2>
     <div class="sh-sum" id="sh-sum"></div><div id="sh-plan"></div>
     <p class="small">Prices are typical retail ranges (my estimates, late 2026), not quotes. Status comes from the gear list in Plan &gt; Network: set a device to Bought, Installed or Connected as you go.</p>
-    <details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
+    ${window.RP_HOST?'<p class="small">Home Assistant connects through this server. See <a href="/setup">Setup</a>.</p>':`<details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
       <li>Step 1: run Home Assistant on its own box or a VM, with a Zigbee/Thread radio. The hub in Phase 1 is that.</li>
       <li>Step 2: in Home Assistant, add the Model Context Protocol Server integration, and expose only the devices you want an assistant to see or control.</li>
       <li>Step 3: add it to claude.ai as a custom connector. Then ask Claude to wire it into this page: live states on the 3D model, and switches in Ask the house.</li>
       <li>One catch: a page that uses your connectors can't be shared publicly. This page is public today, so that step means sharing it only with your household.</li>
-      <li>Until then, "Save house data" gives any assistant or local AI one file with the house, systems, maintenance and devices, and each device has a slot for its Home Assistant entity id.</li></ul></details>`;
+      <li>Until then, "Save house data" gives any assistant or local AI one file with the house, systems, maintenance and devices, and each device has a slot for its Home Assistant entity id.</li></ul></details>`}`;
   const due=$('h-due'); const sec=due&&due.closest('.sec'); if(sec) sec.after(plan); else hp.appendChild(plan);
   $('ask').addEventListener('submit',e=>{ e.preventDefault(); ask($('ask-q').value); });
   $('hos-tour').addEventListener('click',()=>{ if(typeof setTab==='function') setTab('explore'); Tour.start(); });

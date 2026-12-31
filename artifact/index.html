@@ -6280,7 +6280,7 @@ function wxRender(){ const el=$('hos-wx'); if(!el) return; const d=LIVE.d; if(!d
   const age=(Date.now()-Date.parse(d.at))/3600e3, night=skyEl<0;
   el.innerHTML=`<div class="wx-now"><div class="wx-ic">${wxIcon(d.weather,night)}</div><div class="wx-t">${d.temp_f!=null?esc(Math.round(d.temp_f))+'°':'—'}</div>
     <b class="wx-c">${esc(d.weather||'')}</b><div class="wx-d"><span>${d.wind_mph?`Wind ${esc(CARD(d.wind_dir))} ${esc(d.wind_mph)} mph${d.gust_mph?`, gusts ${esc(d.gust_mph)}`:''}`:'Calm'}${d.rh!=null?` · ${esc(d.rh)}% humidity`:''}</span>
-    ${d.soon?`<span>${esc(d.soon)}</span>`:''}${(d.alerts||[]).map(a=>`<span class="wx-al">${esc(a.name)}${a.until?' until '+esc(a.until):''}</span>`).join('')}<span class="wx-src">${esc(d.station||'NWS')} · ${age<1/30?'just now':age<1?'updated '+Math.round(age*60)+' min ago':age<=3?'updated '+Math.round(age)+' h ago':'<i>not updated for '+Math.round(age)+' hours</i>'}${d.shared?' · shared reading':''}</span></div></div>
+    ${d.soon?`<span>${esc(d.soon)}</span>`:''}${(d.alerts||[]).map(a=>`<span class="wx-al">${esc(a.name)}${a.until?' until '+esc(a.until):''}</span>`).join('')}<span class="wx-src">${esc(d.station||'NWS')} · ${age<1/30?'just now':age<1?'updated '+Math.round(age*60)+' min ago':age<=3?'updated '+Math.round(age)+' h ago':'<i>not updated for '+Math.round(age)+' hours</i>'}${d.shared&&!window.RP_HOST?' · shared reading':''}</span></div></div>
     <div class="wx-fc">${(d.periods||[]).slice(0,6).map(p=>`<div class="wx-p" title="${esc(p.short||'')}"><small>${esc(String(p.name||'').replace(/ Night$/,' night').replace(/^This /,''))}</small>${wxIcon(p.short,/night|tonight/i.test(p.name))}<b>${p.temp_f!=null?esc(p.temp_f)+'°':''}</b>${p.pop?`<span>${esc(p.pop)}%</span>`:''}</div>`).join('')}</div>`; }
 // rain and snow around the view
 let PR=null; const PN=5000;
@@ -6510,12 +6510,12 @@ if(hp){ const d=document.createElement('div'); d.innerHTML=`
   const plan=document.createElement('div'); plan.className='sec'; plan.dataset.own=''; plan.innerHTML=`<h2>Smart home plan</h2>
     <div class="sh-sum" id="sh-sum"></div><div id="sh-plan"></div>
     <p class="small">Prices are typical retail ranges (my estimates, late 2026), not quotes. Status comes from the gear list in Plan &gt; Network: set a device to Bought, Installed or Connected as you go.</p>
-    <details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
+    ${window.RP_HOST?'<p class="small">Home Assistant connects through this server. See <a href="/setup">Setup</a>.</p>':`<details class="more"><summary>Connecting Home Assistant later</summary><ul class="rules">
       <li>Step 1: run Home Assistant on its own box or a VM, with a Zigbee/Thread radio. The hub in Phase 1 is that.</li>
       <li>Step 2: in Home Assistant, add the Model Context Protocol Server integration, and expose only the devices you want an assistant to see or control.</li>
       <li>Step 3: add it to claude.ai as a custom connector. Then ask Claude to wire it into this page: live states on the 3D model, and switches in Ask the house.</li>
       <li>One catch: a page that uses your connectors can't be shared publicly. This page is public today, so that step means sharing it only with your household.</li>
-      <li>Until then, "Save house data" gives any assistant or local AI one file with the house, systems, maintenance and devices, and each device has a slot for its Home Assistant entity id.</li></ul></details>`;
+      <li>Until then, "Save house data" gives any assistant or local AI one file with the house, systems, maintenance and devices, and each device has a slot for its Home Assistant entity id.</li></ul></details>`}`;
   const due=$('h-due'); const sec=due&&due.closest('.sec'); if(sec) sec.after(plan); else hp.appendChild(plan);
   $('ask').addEventListener('submit',e=>{ e.preventDefault(); ask($('ask-q').value); });
   $('hos-tour').addEventListener('click',()=>{ if(typeof setTab==='function') setTab('explore'); Tour.start(); });
@@ -6915,7 +6915,7 @@ window.RP={hotHit,hotGrp,THREE,GEO,f1,f2,roof,clipU,scene,camera,renderer,contro
 <!-- 12/8/26 add-ons: each feature is its own file under x/ and talks to the page through window.RP -->
 <link rel="stylesheet" href="x/x.css?b=d65c279064">
 <script>if(!window.__NEXT) RPRUN();</script>
-<script src="x/all.js?b=3d73af003e"></script>
+<script src="x/all.js?b=2347bd6b44"></script>
 </body></html>
 
 </body></html>

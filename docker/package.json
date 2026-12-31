@@ -1,0 +1,15 @@
+{
+  "name": "river-park-host",
+  "private": true,
+  "description": "Hosts the site model at home. The packages are browser files served from /vendor/; the server itself uses only Node.",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test test/server.test.mjs" },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "jspdf": "2.5.1",
+    "three": "0.170.0",
+    "three128": "npm:three@0.128.0"
+  }
+}
