@@ -38,6 +38,7 @@
 //@include haptics.js
 //@include then-now.js
 //@include house-health.js
+//@include home-assistant.js
 //@include hold.js
 //@include scan-links.js
 //@include report.js
